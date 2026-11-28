@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Globe, GripVertical, Search, Sparkles } from "lucide-react";
+import { Check, ChevronDown, Globe, Search, Sparkles } from "lucide-react";
 import { formatPct } from "@/lib/format";
 import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
@@ -37,7 +37,7 @@ const MIN_WIDTH = 160;
 const WIDTH_STEP = 16;
 
 const tileClass =
-  "flex aspect-square w-full shrink-0 snap-start justify-center flex-col items-center gap-1 rounded-lg bg-surface p-3 text-center shadow-sm transition-transform duration-200 ease-out";
+  "flex w-full shrink-0 snap-start justify-center flex-col items-center gap-1 rounded-lg bg-surface p-3 text-center shadow-sm transition-transform duration-200 ease-out";
 
 function Tile({ tile, allocated }: { tile: OrganizationTile; allocated: boolean }) {
   const categoryLabel = tile.category && CATEGORY_LABEL[tile.category];
@@ -157,9 +157,9 @@ export function OrganizationRow({ tiles, selectedTypes, recommendationOn, onFilt
           event.preventDefault();
           resize(event.key === "Home" ? 0 : event.key === "End" ? maxIndex : widthIndex + (event.key === "ArrowLeft" ? 1 : -1));
         }}
-        className="absolute -left-3 top-1/2 z-10 flex h-12 w-6 -translate-y-1/2 touch-none cursor-ew-resize items-center justify-center rounded-full bg-surface text-primary shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="group absolute -left-3 top-1/2 z-10 flex h-12 w-6 -translate-y-1/2 touch-none cursor-ew-resize items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <GripVertical aria-hidden className="size-4" />
+        <span aria-hidden className="h-6 w-1 rounded-full bg-fg-subtle opacity-50 transition-colors group-hover:bg-primary group-hover:opacity-100 group-focus-visible:bg-primary group-focus-visible:opacity-100" />
       </div>
       <button
         ref={trigger}
