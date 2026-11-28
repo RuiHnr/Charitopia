@@ -1,11 +1,11 @@
 import {
-  Anchor,
   GraduationCap,
   Globe2,
   HeartPulse,
   Hospital,
   PawPrint,
   School,
+  Tent,
   Trees,
   Users,
   type LucideIcon,
@@ -58,7 +58,7 @@ export const BUILDINGS: Building[] = [
   { category: "animals", label: "Animal shelter", icon: PawPrint, iconClass: "text-cat-animals", borderClass: "border-cat-animals", home: { lat: 18, lng: 47 } },
   { category: "health", label: "Hospital", icon: Hospital, iconClass: "text-cat-health", borderClass: "border-cat-health", home: { lat: 57, lng: 42 } },
   { category: "community", label: "Community center", icon: Users, iconClass: "text-cat-community", borderClass: "border-cat-community", home: { lat: 53, lng: 10 } },
-  { category: "emergency", label: "Harbor", icon: Anchor, iconClass: "text-cat-emergency", borderClass: "border-cat-emergency", home: { lat: 36.5, lng: -11 } },
+  { category: "emergency", label: "Aid station", icon: Tent, iconClass: "text-cat-emergency", borderClass: "border-cat-emergency", home: { lat: 36.5, lng: -11 } },
 ];
 
 /**
@@ -82,43 +82,43 @@ export type ArchetypeCopy = { name: string; description: string; icon: LucideIco
 
 export const ARCHETYPE_COPY: Record<ArchetypeId, ArchetypeCopy> = {
   educator: {
-    name: "The Educator",
+    name: "Bookworm",
     description: "You believe every child deserves a classroom and a chance.",
     icon: GraduationCap,
     iconClass: "text-cat-education",
   },
   guardian: {
-    name: "The Guardian",
+    name: "Forest Friend",
     description: "You give for forests, climate and the planet we share.",
     icon: Trees,
     iconClass: "text-cat-environment",
   },
   protector: {
-    name: "The Protector",
+    name: "Paw Pal",
     description: "You stand up for animals that can't speak for themselves.",
     icon: PawPrint,
     iconClass: "text-cat-animals",
   },
   healer: {
-    name: "The Healer",
+    name: "Care Giver",
     description: "You want everyone to have care, medicine and clean water.",
     icon: HeartPulse,
     iconClass: "text-cat-health",
   },
   neighbor: {
-    name: "The Neighbor",
+    name: "Kind Neighbor",
     description: "You start close to home: food, shelter and strong communities.",
     icon: Users,
     iconClass: "text-cat-community",
   },
   "first-responder": {
-    name: "The First Responder",
-    description: "You're there first when disaster strikes.",
-    icon: Anchor,
+    name: "Humanitarian Hero",
+    description: "You stand by people when disaster or war turns their lives upside down.",
+    icon: Tent,
     iconClass: "text-cat-emergency",
   },
   "all-rounder": {
-    name: "The All-Rounder",
+    name: "World Hugger",
     description: "You care about it all, and you spread your help widely.",
     icon: Globe2,
     iconClass: "text-primary",

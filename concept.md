@@ -13,7 +13,7 @@
 ## Demo flow
 
 1. **Build your utopia (intro).** The globe is blurred and featureless. The user drops 5 helping hands onto 6 buildings. No coins and no money appear.
-2. **Archetype.** The user gets a charity archetype, e.g. "The Educator".
+2. **Archetype.** The user gets a charity archetype, e.g. "Bookworm".
 3. **Twist.** "Your utopia actually exists." The blur clears, continents appear, and the buildings turn into the real projects that build exactly that. The recommendation filter is on.
 4. **Donate.** The user drags coins from a €50 demo wallet onto project pins or organization tiles, checks the review summary and presses "Send".
 5. **Money flight (wow moment).** All arcs fly at the same time: Munich → the organization's headquarters (where the admin share drops off) → the project. Pins light up, and a flow receipt shows the breakdown.
@@ -32,7 +32,7 @@
 | Animal shelter | Animals |
 | Hospital | Health (incl. clean water) |
 | Community center | Community & Hunger |
-| Harbor | Emergency aid |
+| Aid station | Emergency aid |
 
 ### Intro: "Build your utopia"
 
@@ -48,21 +48,21 @@ As simple as possible: archetypes only, no axes or scores.
 
 | Most hands on | Archetype |
 |---|---|
-| School | The Educator |
-| Forest | The Guardian |
-| Animal shelter | The Protector |
-| Hospital | The Healer |
-| Community center | The Neighbor |
-| Harbor | The First Responder |
-| no building with 2 or more hands | The All-Rounder |
+| School | Bookworm |
+| Forest | Forest Friend |
+| Animal shelter | Paw Pal |
+| Hospital | Care Giver |
+| Community center | Kind Neighbor |
+| Aid station | Humanitarian Hero |
+| no building with 2 or more hands | World Hugger |
 
 - If two buildings tie, the one that got its first hand earlier wins.
-- Each archetype has a name, a one-line description and an illustration.
+- Each archetype has a name, a one-line description and its own decorative card frame (a thin line broken by two hand-drawn ornaments in its category color, e.g. leaf sprigs for Forest Friend).
 - The profile avatar (top right) shows the archetype. The user can retake the intro from there.
 
 ### Recommendation filter
 
-- **On (default after the intro):** the globe shows only organizations and projects in the categories the user put hands on, ordered by hand count. The All-Rounder sees every category, ordered by a featured score.
+- **On (default after the intro):** the globe shows only organizations and projects in the categories the user put hands on, ordered by hand count. World Hugger sees every category, ordered by a featured score.
 - **Off:** every organization and project in the DB is shown.
 - The toggle sits on the globe screen.
 
