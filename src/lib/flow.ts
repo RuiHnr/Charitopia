@@ -31,6 +31,9 @@ export type RiverLeg = {
   to: LatLng;
   amountEur: number;
   widthPx: number;
+  /** The course and its slow drift; draw it at a moment with `riverAt`. */
+  shape: RiverShape;
+  /** The course at rest. */
   points: LatLng[];
 };
 
@@ -126,21 +129,38 @@ const OCTAVES = [
   { minWaves: 6, maxWaves: 8.5, weight: 0.1 },
 ] as const;
 
+/** Gentle, never-repeating drift: periods of ~9 s to ~31 s, with no whole-number ratio between them. */
+const DRIFT_RAD_PER_S = [0.2, 0.317, 0.523, 0.701] as const;
+/** How far a river sways around its course while it flows, as a share of its allowed swing. */
+const DRIFT_SHARE = 0.3;
+
+/** Everything needed to draw one river at any moment: fixed course plus its slow, endless drift. */
+export type RiverShape = {
+  from: LatLng;
+  to: LatLng;
+  /** The straight path, sampled densely; the meander bends it sideways. */
+  base: LatLng[];
+  normal: Vec;
+  amplitudeRad: number;
+  /** Sideways offsets (−1..1) at evenly spaced control points; the ends are 0. */
+  controls: { rest: number; drift: { phase: number; weight: number }[] }[];
+};
+
 /**
- * The shortest path, bent into an irregular meander like a natural river. The sideways offset is
- * fractal noise whose strength also drifts along the river, faded to zero at both ends so the river
- * still starts and ends exactly at its places. `seed` (the leg id) makes every river its own.
+ * A river's course from `from` to `to`: fractal noise sampled at a handful of control points gives
+ * the meander, and a Catmull-Rom spline through them keeps every bend round. `seed` (the leg id)
+ * makes each river its own. Draw it at a moment with `riverAt`.
  */
-export function riverCourse(from: LatLng, to: LatLng, seed: string): LatLng[] {
+export function riverShape(from: LatLng, to: LatLng, seed: string): RiverShape {
   const a = toVec(from);
   const b = toVec(to);
   const lengthDeg = Math.acos(Math.min(1, Math.max(-1, dot(a, b)))) / RAD;
-  // Dense enough that the small wiggles still draw as smooth curves.
-  const base = greatCircle(from, to, Math.max(64, Math.ceil(lengthDeg * 2.5)));
+  // Dense, so the spline renders as one continuous curve at any zoom.
+  const base = greatCircle(from, to, Math.max(96, Math.ceil(lengthDeg * 4)));
   const normalRaw: Vec = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const normalLength = Math.hypot(...normalRaw);
-  if (lengthDeg < 1 || normalLength < 1e-9) return base;
-  const n: Vec = [normalRaw[0] / normalLength, normalRaw[1] / normalLength, normalRaw[2] / normalLength];
+  const normal: Vec = normalLength < 1e-9 ? [0, 0, 1] : [normalRaw[0] / normalLength, normalRaw[1] / normalLength, normalRaw[2] / normalLength];
+  const amplitudeRad = lengthDeg < 1 || normalLength < 1e-9 ? 0 : Math.min(MEANDER_MAX_DEG, lengthDeg * MEANDER_SHARE) * RAD;
 
   const random = randomFrom(seed);
   // A river of 5° (Munich to Bonn) only gets the broad sweep; long ones get every layer of wiggles.
@@ -150,30 +170,67 @@ export function riverCourse(from: LatLng, to: LatLng, seed: string): LatLng[] {
     phase: random() * Math.PI * 2,
     weight: o.weight * (0.6 + random() * 0.8),
   }));
-  // The strength itself drifts along the river: some stretches run straighter, others swing wide.
-  const drift = { waves: 0.5 + random(), phase: random() * Math.PI * 2 };
+  const strength = { waves: 0.5 + random(), phase: random() * Math.PI * 2 };
   const noise = (t: number) =>
     waves.reduce((sum, w) => sum + w.weight * Math.sin(w.waves * Math.PI * 2 * t + w.phase), 0) *
-    (0.65 + 0.35 * Math.sin(drift.waves * Math.PI * 2 * t + drift.phase));
+    (0.65 + 0.35 * Math.sin(strength.waves * Math.PI * 2 * t + strength.phase));
 
-  // Fade to zero at both ends, then scale so the widest swing is exactly the allowed amplitude.
-  const raw = base.map((_, i) => {
-    const t = i / (base.length - 1);
-    return Math.sin(Math.PI * t) ** 0.8 * noise(t);
+  // A few control points: big, calm bends like slow water, a few more on longer rivers.
+  const count = Math.min(9, Math.max(4, Math.round(4 + lengthDeg / 12)));
+  const rest = Array.from({ length: count }, (_, i) => {
+    const t = i / (count - 1);
+    return i === 0 || i === count - 1 ? 0 : Math.sin(Math.PI * t) ** 0.8 * noise(t);
   });
-  const peak = Math.max(...raw.map(Math.abs));
-  const amplitude = Math.min(MEANDER_MAX_DEG, lengthDeg * MEANDER_SHARE) * RAD;
+  const peak = Math.max(1e-9, ...rest.map(Math.abs));
+  const controls = rest.map((r, i) => ({
+    rest: (r / peak) * (1 - DRIFT_SHARE),
+    drift:
+      i === 0 || i === count - 1
+        ? []
+        : DRIFT_RAD_PER_S.map((_, k) => ({ phase: random() * Math.PI * 2, weight: (0.5 + random() * 0.5) / (k + 1) })),
+    // Normalized below, so the sway stays within ±1 and rest + sway never needs clipping.
+  }));
+  return { from, to, base, normal, amplitudeRad, controls };
+}
 
+/** Uniform Catmull-Rom through evenly spaced values: round through every control point, no corners. */
+function catmullRom(values: number[], t: number): number {
+  const last = values.length - 1;
+  const x = Math.min(last, Math.max(0, t * last));
+  const i = Math.min(last - 1, Math.floor(x));
+  const s = x - i;
+  const p0 = values[Math.max(0, i - 1)] ?? 0;
+  const p1 = values[i] ?? 0;
+  const p2 = values[i + 1] ?? 0;
+  const p3 = values[Math.min(last, i + 2)] ?? 0;
+  return 0.5 * (2 * p1 + (-p0 + p2) * s + (2 * p0 - 5 * p1 + 4 * p2 - p3) * s * s + (-p0 + 3 * p1 - 3 * p2 + p3) * s * s * s);
+}
+
+/** The river's points at `timeS` seconds: its course plus the slow drift, never wider than allowed. */
+export function riverAt(shape: RiverShape, timeS: number): LatLng[] {
+  const { base, normal, amplitudeRad, controls } = shape;
+  if (amplitudeRad === 0) return base;
+  const offsets = controls.map((c) => {
+    const total = c.drift.reduce((sum, d) => sum + d.weight, 0) || 1;
+    const sway = c.drift.reduce((sum, d, k) => sum + d.weight * Math.sin((DRIFT_RAD_PER_S[k] ?? 0) * timeS + d.phase), 0) / total;
+    // |rest| ≤ 1 − share and |sway| ≤ 1, so the sum stays within ±1 without clipping (clipping makes kinks).
+    return c.rest + DRIFT_SHARE * sway;
+  });
   return base.map((p, i) => {
-    if (i === 0 || i === base.length - 1 || peak < 1e-9) return p;
-    const offset = ((raw[i] ?? 0) / peak) * amplitude;
+    if (i === 0 || i === base.length - 1) return p;
+    const offset = Math.max(-1, Math.min(1, catmullRom(offsets, i / (base.length - 1)))) * amplitudeRad;
     const v = toVec(p);
     return toLatLng([
-      v[0] * Math.cos(offset) + n[0] * Math.sin(offset),
-      v[1] * Math.cos(offset) + n[1] * Math.sin(offset),
-      v[2] * Math.cos(offset) + n[2] * Math.sin(offset),
+      v[0] * Math.cos(offset) + normal[0] * Math.sin(offset),
+      v[1] * Math.cos(offset) + normal[1] * Math.sin(offset),
+      v[2] * Math.cos(offset) + normal[2] * Math.sin(offset),
     ]);
   });
+}
+
+/** A river's course at rest (time 0). */
+export function riverCourse(from: LatLng, to: LatLng, seed: string): LatLng[] {
+  return riverAt(riverShape(from, to, seed), 0);
 }
 
 /** A spherical point between two places; `t` = 0 is `from`, 1 is `to`. */
@@ -250,7 +307,8 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
     const widthPx = widthFor(amountEur);
     firstWidth.set(id, widthPx);
     if (angleBetween(MUNICH, hq) < SAME_PLACE_DEG) continue;
-    legs.push({ id: `hq:${id}`, stage: "toHeadquarters", from: MUNICH, to: hq, amountEur, widthPx, points: riverCourse(MUNICH, hq, `hq:${id}`) });
+    const shape = riverShape(MUNICH, hq, `hq:${id}`);
+    legs.push({ id: `hq:${id}`, stage: "toHeadquarters", from: MUNICH, to: hq, amountEur, widthPx, shape, points: riverAt(shape, 0) });
   }
 
   const landings: Landing[] = [];
@@ -266,7 +324,8 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
       const to = { lat: project.lat, lng: project.lng };
       // Narrower than the river into the headquarters: only the project share flows on.
       const widthPx = Math.max(2, Math.min(widthFor(row.projectEur), (firstWidth.get(organizationId) ?? 3) - 1.5));
-      legs.push({ id: `p:${row.key}`, stage: "toProject", from: hq, to, amountEur: row.projectEur, widthPx, points: riverCourse(hq, to, `p:${row.key}`) });
+      const shape = riverShape(hq, to, `p:${row.key}`);
+      legs.push({ id: `p:${row.key}`, stage: "toProject", from: hq, to, amountEur: row.projectEur, widthPx, shape, points: riverAt(shape, 0) });
       landings.push({ kind: "project", id: project.id });
       destinations.push(to);
     } else {

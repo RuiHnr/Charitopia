@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { emptyAllocation, addCoin } from "./allocation.ts";
-import { formatImpact, greatCircle, MUNICH, planFlow, riverCourse } from "./flow.ts";
+import { formatImpact, greatCircle, MUNICH, planFlow, riverAt, riverCourse, riverShape } from "./flow.ts";
 import { buildReview } from "./review.ts";
 import type { GlobeData } from "./types.ts";
 
@@ -162,14 +162,59 @@ test("planned river legs follow meandering courses", () => {
 test("a river course is irregular like nature, not one even wave", () => {
   for (const seed of ["leg-a", "leg-b", "leg-c", "leg-d"]) {
     const off = riverCourse({ lat: 0, lng: 0 }, { lat: 0, lng: 60 }, seed).map((p) => p.lat);
-    // Bends = local extrema of the sideways offset; a single wave has 3 to 5 of them.
+    // Bends = local extrema of the sideways offset.
     const bends: number[] = [];
     for (let i = 1; i < off.length - 1; i++) {
       const [a, b, c] = [off[i - 1] ?? 0, off[i] ?? 0, off[i + 1] ?? 0];
       if ((b > a && b > c) || (b < a && b < c)) bends.push(Math.abs(b));
     }
-    assert.ok(bends.length >= 6, `${seed}: should have many bends, got ${bends.length}`);
+    // Calm like slow water: a few bends, not a squiggle, but never a single even wave.
+    assert.ok(bends.length >= 3, `${seed}: should bend several times, got ${bends.length}`);
     // And they differ in size: big sweeps with small wiggles in between.
     assert.ok(Math.max(...bends) > 3 * Math.min(...bends), `${seed}: bends should vary in size`);
   }
+});
+
+/** Turning angle in degrees between consecutive segments, measured in the flat lat/lng plane. */
+function maxTurn(pts: { lat: number; lng: number }[]): number {
+  let max = 0;
+  for (let i = 2; i < pts.length; i++) {
+    const [a, b, c] = [pts[i - 2], pts[i - 1], pts[i]];
+    if (!a || !b || !c) continue;
+    const d1 = Math.atan2(b.lat - a.lat, b.lng - a.lng);
+    const d2 = Math.atan2(c.lat - b.lat, c.lng - b.lng);
+    let turn = Math.abs(d2 - d1) * (180 / Math.PI);
+    if (turn > 180) turn = 360 - turn;
+    max = Math.max(max, turn);
+  }
+  return max;
+}
+
+test("a river course is a smooth spline: no hard edges or abrupt turns", () => {
+  for (const seed of ["leg-a", "leg-b", "leg-c"]) {
+    const pts = riverCourse({ lat: 0, lng: 0 }, { lat: 0, lng: 60 }, seed);
+    assert.ok(maxTurn(pts) < 12, `${seed}: sharpest turn ${maxTurn(pts).toFixed(1)}°`);
+  }
+});
+
+test("a river keeps flowing: its course drifts slowly over time, ends fixed", () => {
+  const shape = riverShape({ lat: 0, lng: 0 }, { lat: 0, lng: 60 }, "leg-a");
+  const now = riverAt(shape, 0);
+  const soon = riverAt(shape, 0.05);
+  const later = riverAt(shape, 20);
+  const moved = (x: typeof now, y: typeof now) => Math.max(...x.map((p, i) => Math.abs(p.lat - (y[i]?.lat ?? 0))));
+  assert.ok(moved(now, later) > 0.1, "it moves over time");
+  assert.ok(moved(now, soon) < 0.05, "but calmly: almost nothing within a frame or two");
+  for (const pts of [now, later]) {
+    assert.deepEqual(pts[0], { lat: 0, lng: 0 });
+    assert.deepEqual(pts.at(-1), { lat: 0, lng: 60 });
+    assert.ok(Math.max(...pts.map((p) => Math.abs(p.lat))) <= 60 * 0.08 + 1e-9, "never wider than allowed");
+    assert.ok(maxTurn(pts) < 12, "and stays smooth while it moves");
+  }
+});
+
+test("the same river at the same moment is drawn the same way", () => {
+  const a = riverShape({ lat: 0, lng: 0 }, { lat: 0, lng: 60 }, "leg-a");
+  const b = riverShape({ lat: 0, lng: 0 }, { lat: 0, lng: 60 }, "leg-a");
+  assert.deepEqual(riverAt(a, 7.5), riverAt(b, 7.5));
 });

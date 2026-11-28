@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import { MeshLambertMaterial, MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
-import { useGlobeFlow, type ChipItem, type RiverPath } from "@/hooks/useGlobeFlow";
+import { useGlobeFlow, type ChipItem } from "@/hooks/useGlobeFlow";
 import { useLand } from "@/hooks/useLand";
 import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
@@ -150,11 +150,6 @@ type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: Headquarter
 const item = (d: object) => d as HtmlItem;
 const NO_BUILDINGS: readonly IntroBuilding[] = [];
 const NO_KEYS: ReadonlySet<string> = new Set();
-// react-globe.gl types path accessors as `(obj: object) => …` too.
-const river = (d: object) => d as RiverPath;
-const pointLat = (p: object) => (p as { lat: number }).lat;
-const pointLng = (p: object) => (p as { lng: number }).lng;
-const pointAlt = (p: object) => (p as { alt: number }).alt;
 // Given a modifier, globe.gl stops hiding markers itself. The intro buildings all stand on the side
 // facing the camera, so they skip the "behind the globe" check, which can lag after a camera jump.
 const keepVisible = () => {};
@@ -223,19 +218,6 @@ export const Globe = memo(function Globe({
   const introLook = useRef<IntroLook | null>(null);
   const toy = stage !== "real";
   const capStroke = useCallback(() => colors.coast, [colors.coast]);
-
-  // Liquid gold (DESIGN.md: gold = money), a light gold so it reads as calm, not loud.
-  const riverGold = useMemo(() => readToken("--flow-river"), []);
-  const { progress } = flowState;
-  // With reduced motion there is no flow to watch: no rivers, the pins just light up.
-  const pathsData = useMemo(() => (reduceMotion ? [] : flowState.paths), [reduceMotion, flowState.paths]);
-  const pathPoints = useCallback((d: object) => river(d).points, []);
-  const pathColor = useCallback(() => riverGold, [riverGold]);
-  const pathStroke = useCallback((d: object) => river(d).leg.widthPx, []);
-  // A dash as long as the progress plus a full-length gap shows exactly the part the gold has covered.
-  // The gap stays on even when complete (a dash of 1 already covers the river): switching dashes off
-  // would recompile the line shader, which shows as a blink.
-  const pathDashLength = useCallback((d: object) => progress(river(d).leg), [progress]);
 
   // globe.gl has one HTML layer, so pins and headquarters share it (and the buildings, in the intro).
   const htmlItems = useMemo<HtmlItem[]>(
@@ -378,17 +360,6 @@ export const Globe = memo(function Globe({
           htmlElement={htmlElement}
           htmlTransitionDuration={twisting && !reduceMotion ? GLIDE_MS : 0}
           htmlElementVisibilityModifier={stage === "intro" ? keepVisible : undefined}
-          pathsData={pathsData}
-          pathPoints={pathPoints}
-          pathPointLat={pointLat}
-          pathPointLng={pointLng}
-          pathPointAlt={pointAlt}
-          pathColor={pathColor}
-          pathStroke={pathStroke}
-          pathDashLength={pathDashLength}
-          pathDashGap={1}
-          pathDashInitialGap={0}
-          pathTransitionDuration={0}
         />
       )}
     </div>

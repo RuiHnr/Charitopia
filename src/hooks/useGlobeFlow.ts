@@ -2,23 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import type { GlobeMethods } from "react-globe.gl";
+import { createRivers } from "@/components/globe-river";
 import { formatEur } from "@/lib/format";
 import { FLOW_TIMING, MUNICH_VIEW, type AdminChip, type FlowPlan, type RiverLeg } from "@/lib/flow";
 
 // Plays a FlowPlan on the globe: camera back to Munich, frame the destinations, then golden rivers
 // grow from Munich to each headquarters, the admin share drops off there, and narrower rivers carry
-// on to the projects. Returns what the Globe hands to globe.gl's paths and HTML layers.
+// on to the projects. The rivers keep flowing gently until the plan is cleared. The clock runs in
+// requestAnimationFrame (no React render per frame), so the motion stays at the display's frame rate.
 
-const FRAME_MS = 16; // every frame: at this slow pace, skipped frames would show as a stutter
-// Just above the land (0.005). One line per river, no glow line around it: a fat line has no joins,
-// so a wider line under it shows its segment gaps as stripes along a curvy river.
-const RIVER_ALTITUDE = 0.008;
 const CHIP_HOLD_MS = 1200; // how long the chip lingers after the pause before it has dropped away
 const PULL_BACK_MS = 2000;
 
-/** One drawn river; `points` carry their altitude, since globe.gl hands that accessor only the point. */
-export type RiverPath = { leg: RiverLeg; points: { lat: number; lng: number; alt: number }[] };
 export type ChipItem = { kind: "chip"; chip: AdminChip; element: HTMLElement };
+type ChipPhase = "before" | "shown" | "dropped";
 
 /** Timeline offsets (ms from Send) for one plan; a fitted camera adds a framing move before the flow. */
 function timeline(plan: FlowPlan) {
@@ -59,20 +56,13 @@ type Options = {
 };
 
 export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, onLanded }: Options) {
-  const [elapsed, setElapsed] = useState(0);
+  const [chipPhase, setChipPhase] = useState<ChipPhase>("before");
   const landedRef = useRef(onLanded);
   useEffect(() => {
     landedRef.current = onLanded;
   }, [onLanded]);
 
-  // Stable per plan: globe.gl matches path and HTML objects by identity, so they are built once.
-  const paths = useMemo<RiverPath[]>(
-    () =>
-      plan
-        ? plan.legs.map((leg) => ({ leg, points: leg.points.map((p) => ({ ...p, alt: RIVER_ALTITUDE })) }))
-        : [],
-    [plan],
-  );
+  // Stable per plan: globe.gl matches HTML objects by identity, so they are built once.
   const chipItems = useMemo<ChipItem[]>(() => {
     if (!plan) return [];
     const seen: { lat: number; lng: number }[] = [];
@@ -83,13 +73,12 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, onLanded }: 
     });
   }, [plan]);
 
-  // The clock and the camera. Reduced motion: no flow at all, it has landed at once.
+  // Camera, rivers and the clock. Reduced motion: no flow at all, it has landed at once.
   useEffect(() => {
     const globe = globeRef.current;
     if (!plan || !ready || !globe) return;
     const t = timeline(plan);
     if (reduceMotion) {
-      setElapsed(t.landed);
       landedRef.current?.();
       return;
     }
@@ -106,6 +95,9 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, onLanded }: 
       timers.push(setTimeout(() => globe.pointOfView(camera.view, t.landed - t.start), t.start));
       timers.push(setTimeout(() => globe.pointOfView(camera.end, PULL_BACK_MS), t.landed));
     }
+    setChipPhase("before");
+    timers.push(setTimeout(() => setChipPhase("shown"), t.atHeadquarters));
+    timers.push(setTimeout(() => setChipPhase("dropped"), t.branchStart + CHIP_HOLD_MS));
     timers.push(
       setTimeout(() => {
         controls.enableRotate = true;
@@ -116,22 +108,32 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, onLanded }: 
       }, t.landed),
     );
 
+    const rivers = createRivers({
+      scene: globe.scene(),
+      legs: plan.legs,
+      color: getComputedStyle(document.documentElement).getPropertyValue("--flow-river").trim(),
+      toXYZ: (lat, lng, alt) => globe.getCoords(lat, lng, alt),
+    });
+    const progressAt = (ms: number) => (leg: RiverLeg) =>
+      easeInOut(
+        leg.stage === "toHeadquarters"
+          ? clamp01((ms - t.start) / FLOW_TIMING.toHeadquartersMs)
+          : clamp01((ms - t.branchStart) / FLOW_TIMING.toProjectMs),
+      );
+
     let frame = 0;
-    let last = 0;
     const begin = performance.now();
+    // Every frame, also after landing: the rivers keep flowing gently while the receipt is open.
     const tick = (now: number) => {
       const ms = now - begin;
-      if (ms - last >= FRAME_MS || ms >= t.landed) {
-        last = ms;
-        setElapsed(Math.min(ms, t.landed));
-      }
-      if (ms < t.landed) frame = requestAnimationFrame(tick);
+      rivers.update(ms / 1000, progressAt(ms));
+      frame = requestAnimationFrame(tick);
     };
-    setElapsed(0);
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
       timers.forEach(clearTimeout);
+      rivers.dispose();
       controls.enableRotate = true;
       controls.enableZoom = true;
     };
@@ -139,29 +141,14 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, onLanded }: 
 
   // Chips: pop up as the rivers reach the headquarters, then drop away (DESIGN.md: gold = money).
   useEffect(() => {
-    if (!plan) return;
-    const t = timeline(plan);
-    const phase = elapsed < t.atHeadquarters ? "before" : elapsed < t.branchStart + CHIP_HOLD_MS ? "shown" : "dropped";
     for (const { element } of chipItems) {
       const label = element.firstElementChild;
       if (!(label instanceof HTMLElement)) continue;
-      label.classList.toggle("opacity-0", phase !== "shown");
-      label.classList.toggle("opacity-100", phase === "shown");
-      label.classList.toggle("translate-y-4", phase === "dropped");
+      label.classList.toggle("opacity-0", chipPhase !== "shown");
+      label.classList.toggle("opacity-100", chipPhase === "shown");
+      label.classList.toggle("translate-y-4", chipPhase === "dropped");
     }
-  }, [plan, elapsed, chipItems]);
+  }, [chipPhase, chipItems]);
 
-  /** 0..1: how much of a leg the gold has covered at this moment. */
-  const progress = useMemo(() => {
-    if (!plan) return () => 0;
-    const t = timeline(plan);
-    return (leg: RiverLeg) =>
-      easeInOut(
-        leg.stage === "toHeadquarters"
-          ? clamp01((elapsed - t.start) / FLOW_TIMING.toHeadquartersMs)
-          : clamp01((elapsed - t.branchStart) / FLOW_TIMING.toProjectMs),
-      );
-  }, [plan, elapsed]);
-
-  return { paths, chipItems, progress };
+  return { chipItems };
 }
