@@ -315,8 +315,12 @@ function DonateLayer({
           <div className="pointer-events-auto">
             <RecommendationToggle on={recommendationOn} onChange={onRecommendationChange} />
           </div>
-          <div className="pointer-events-auto min-w-0">
-            <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} onShowAll={() => setSearchOpen(true)} />
+          {/* Its own full-width row: centered in a column, the row would size to its content and push
+              the page wider than a phone instead of scrolling inside. */}
+          <div className="flex w-full min-w-0 justify-center">
+            <div className="pointer-events-auto min-w-0">
+              <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} onShowAll={() => setSearchOpen(true)} />
+            </div>
           </div>
         </div>
       </div>
