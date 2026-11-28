@@ -83,6 +83,21 @@ test("no tokens falls back to every category in featured order", () => {
   ]);
 });
 
+test("one token on each of five buildings (World Hugger) falls back to every category", () => {
+  assert.deepEqual(rankCategories(countHands(hands("education", "environment", "animals", "health", "community")), data), [
+    "health",
+    "education",
+    "animals",
+    "environment",
+    "community",
+    "emergency",
+  ]);
+});
+
+test("all tokens on one building is a preference, not a tie", () => {
+  assert.deepEqual(rankCategories(countHands(hands("animals", "animals", "animals", "animals", "animals")), data), ["animals"]);
+});
+
 test("an equal token count in every category also falls back to featured order", () => {
   const counts = { education: 1, environment: 1, animals: 1, health: 1, community: 1, emergency: 1 };
   assert.deepEqual(rankCategories(counts, data), ["health", "education", "animals", "environment", "community", "emergency"]);

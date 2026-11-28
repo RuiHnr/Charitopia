@@ -22,13 +22,15 @@ function featuredOrder(data: GlobeData): Category[] {
 
 /**
  * The categories to show, in order: those with tokens, most tokens first (featured score breaks
- * ties). With no tokens, or the same count everywhere, there is no preference to follow, so every
- * category is shown in featured order (this replaces the old All-Rounder rule).
+ * ties). With no tokens, or an equal count on every category that has any (five hands on five
+ * buildings: the World Hugger), there is no preference to follow, so every category is shown in
+ * featured order. A single category with tokens is a clear preference, not a tie.
  */
 export function rankCategories(counts: HandCounts, data: GlobeData): Category[] {
   const featured = featuredOrder(data);
-  const values = CATEGORIES.map((c) => counts[c]);
-  if (values.every((v) => v === values[0])) return featured;
+  const used = CATEGORIES.map((c) => counts[c]).filter((v) => v > 0);
+  const noPreference = used.length === 0 || (used.length > 1 && used.every((v) => v === used[0]));
+  if (noPreference) return featured;
   return featured.filter((c) => counts[c] > 0).sort((a, b) => counts[b] - counts[a]);
 }
 

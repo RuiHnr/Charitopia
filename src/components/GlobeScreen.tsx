@@ -239,7 +239,8 @@ function DonateLayer({
     setSelectedProjectId(projectId);
   };
   const closeCard = useCallback(() => setSelectedProjectId(null), []);
-  const selectedProject = data.projects.find((p) => p.id === selectedProjectId);
+  // From `shown`: switching to Recommended closes a card whose pin it just hid.
+  const selectedProject = shown.projects.find((p) => p.id === selectedProjectId);
   const selectedOrganization = data.organizations.find((o) => o.id === selectedProject?.organizationId);
 
   const onPick = useCallback((result: SearchResult) => {
@@ -267,12 +268,6 @@ function DonateLayer({
         <Globe layers={layers} allocatedKeys={allocatedKeys} focus={focus} stage={stage} buildings={buildings} />
       </div>
       {real && <SrOnlyLists layers={layers} />}
-      {/* Below the top bar on the left: the globe stays clear in the middle (DESIGN.md §Layout). */}
-      {real && (
-        <div className="absolute top-20 left-4 z-10 sm:left-6">
-          <RecommendationToggle on={recommendationOn} onChange={onRecommendationChange} />
-        </div>
-      )}
 
       {/* reducedMotion="user": with the OS setting on, the card fades without sliding. */}
       <MotionConfig reducedMotion="user">
@@ -315,7 +310,11 @@ function DonateLayer({
             />
           )}
         </div>
-        <div className="flex min-w-0 flex-1 justify-center">
+        {/* The toggle sits on the row it filters; inside bottomUiRef, so the project card avoids it too. */}
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
+          <div className="pointer-events-auto">
+            <RecommendationToggle on={recommendationOn} onChange={onRecommendationChange} />
+          </div>
           <div className="pointer-events-auto min-w-0">
             <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} onShowAll={() => setSearchOpen(true)} />
           </div>
@@ -431,6 +430,12 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
     [data],
   );
 
+  const hands = profile.status === "ready" ? (profile.profile?.hands ?? null) : null;
+  const twistCategories = useMemo(
+    () => new Set(recommend(data, hands, true).projects.map((p) => p.category)),
+    [data, hands],
+  );
+
   useEffect(() => {
     if (phase === "globe") introDoneThisLoad = true;
   }, [phase]);
@@ -460,15 +465,18 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
   if (phase === "loading") return <IntroLoading />;
 
   const stage: GlobeStage = phase === "globe" ? "real" : phase;
+  // The twist lands on the recommended view, so only the discs that stay as pins glide out. Filtering
+  // (not rebuilding) keeps each item's identity, which globe.gl needs to tween it.
+  const globeBuildings =
+    phase === "twist" ? buildings.filter((b) => b.role === "building" || twistCategories.has(b.category)) : buildings;
   const archetype = profile.status === "ready" ? (profile.profile?.archetype ?? null) : null;
-  const hands = profile.status === "ready" ? (profile.profile?.hands ?? null) : null;
 
   return (
     <div className="relative size-full">
       <DonateLayer
         data={data}
         stage={stage}
-        buildings={buildings}
+        buildings={globeBuildings}
         archetype={archetype}
         hands={hands}
         recommendationOn={recommendation.on}
