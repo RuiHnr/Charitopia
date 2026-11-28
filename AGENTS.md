@@ -59,6 +59,7 @@ Use only this stack. New dependency → ask your human, then add a row here.
 | Validation | zod |
 | Hosting | Vercel, `main` auto-deploys |
 | Package manager | pnpm |
+| Globe texture | `@napi-rs/canvas` (dev only): `pnpm globe:texture` recolors Natural Earth II into `public/globe/earth.jpg` |
 
 ## Workflow
 

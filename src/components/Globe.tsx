@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import { MeshLambertMaterial, MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
-import { useLand } from "@/hooks/useLand";
+import { useLand, type LandFeature } from "@/hooks/useLand";
 import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
@@ -119,6 +119,13 @@ export type GlobeFocus = {
 // globe.gl parses this with polished, which doesn't know the `transparent` keyword.
 const CLEAR_CANVAS = "rgba(0, 0, 0, 0)";
 
+// Recolored from Natural Earth II by scripts/recolor-globe-texture.ts; bundled so it works offline.
+const GLOBE_TEXTURE_URL = "/globe/earth.jpg";
+/** How much the texture lights itself (0 = scene lights only); see the effect in Globe. */
+const TEXTURE_SELF_LIGHT = 0.5;
+/** A local file: if it takes longer than this, something is wrong and the plain ocean is better than nothing. */
+const TEXTURE_TIMEOUT_MS = 4000;
+
 /** Close enough to see the region around the target, far enough to keep the continent. */
 const FOCUS_ALTITUDE = 1.2;
 const FLY_MS = 1200;
@@ -132,16 +139,18 @@ type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: Headquarter
 // react-globe.gl types layer accessors as `(obj: object) => …`; this narrows to our data.
 const item = (d: object) => d as HtmlItem;
 const NO_BUILDINGS: readonly IntroBuilding[] = [];
+// The texture already paints the land, so the real globe drops the shapes.
+const NO_LAND: LandFeature[] = [];
 // Given a modifier, globe.gl stops hiding markers itself. The intro buildings all stand on the side
 // facing the camera, so they skip the "behind the globe" check, which can lag after a camera jump.
 const keepVisible = () => {};
 // The intro raises the land like a model globe; the twist lowers it back to the real globe's height.
 const INTRO_LAND_ALTITUDE = 0.012;
 const LAND_ALTITUDE = 0.005;
-// Country borders would break the toy look; the real globe draws them again after the twist.
+// Country borders would break the toy look; the twist draws them again until the texture takes over.
 const noStroke = () => null;
 
-// Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl redraw the land.
+// Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl rebuild its layers.
 export const Globe = memo(function Globe({
   layers,
   allocatedKeys,
@@ -196,6 +205,52 @@ export const Globe = memo(function Globe({
   const introLook = useRef<IntroLook | null>(null);
   const toy = stage !== "real";
   const capStroke = useCallback(() => colors.coast, [colors.coast]);
+
+  // The real globe wears a painted texture; the intro and the twist keep their land shapes and toy look.
+  // Only on the real globe: when globe.gl puts a texture on the material it drops the material's color,
+  // which the intro look blends. Until it loads (or if it never does) the plain ocean shows.
+  const [texture, setTexture] = useState<"loading" | "ok" | "missing">("loading");
+  useEffect(() => {
+    let settled = false;
+    const settle = (result: "ok" | "missing", reason?: string) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      if (reason) console.error(`Globe texture ${GLOBE_TEXTURE_URL}: ${reason}; showing the plain ocean`);
+      setTexture(result);
+    };
+    const timeout = setTimeout(() => settle("missing", `no response after ${TEXTURE_TIMEOUT_MS} ms`), TEXTURE_TIMEOUT_MS);
+    const img = new Image();
+    img.onload = () => settle("ok");
+    img.onerror = () => settle("missing", "failed to load");
+    img.src = GLOBE_TEXTURE_URL;
+    return () => {
+      settled = true;
+      clearTimeout(timeout);
+      img.onload = img.onerror = null;
+    };
+  }, []);
+  const showTexture = stage === "real" && texture === "ok";
+
+  // The default scene lights grey a texture out, so it also lights itself a little. globe.gl puts the
+  // texture on the material asynchronously after the URL arrives, so wait for it frame by frame.
+  useEffect(() => {
+    if (!ready || !showTexture) return;
+    let frame = 0;
+    const apply = () => {
+      const map = globeMaterial.map;
+      if (!map) {
+        frame = requestAnimationFrame(apply);
+        return;
+      }
+      globeMaterial.emissiveMap = map;
+      globeMaterial.emissive.set("#ffffff");
+      globeMaterial.emissiveIntensity = TEXTURE_SELF_LIGHT;
+      globeMaterial.needsUpdate = true;
+    };
+    apply();
+    return () => cancelAnimationFrame(frame);
+  }, [ready, showTexture, globeMaterial]);
 
   // globe.gl has one HTML layer, so pins and headquarters share it (and the buildings, in the intro).
   const htmlItems = useMemo<HtmlItem[]>(
@@ -325,9 +380,10 @@ export const Globe = memo(function Globe({
           height={height}
           backgroundColor={CLEAR_CANVAS}
           globeMaterial={globeMaterial}
+          globeImageUrl={showTexture ? GLOBE_TEXTURE_URL : undefined}
           showAtmosphere
           atmosphereColor={colors.ocean}
-          polygonsData={land}
+          polygonsData={showTexture ? NO_LAND : land}
           polygonCapColor={() => colors.land}
           polygonSideColor={() => colors.coast}
           polygonStrokeColor={toy ? noStroke : capStroke}
