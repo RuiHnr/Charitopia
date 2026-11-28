@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { useDonor } from "@/hooks/useDonor";
 import { useDonorProfile } from "@/hooks/useDonorProfile";
 import { useGlobeData } from "@/hooks/useGlobeData";
+import { useRecommendationFilter } from "@/hooks/useRecommendationFilter";
 import {
   addCoin,
   allocationTotal,
@@ -21,15 +22,17 @@ import { formatEur } from "@/lib/format";
 import { toGlobeLayers } from "@/lib/globe-layers";
 import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import { toOrganizationTiles } from "@/lib/organization-row";
+import { recommend } from "@/lib/recommendation";
 import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
 import type { SearchResult } from "@/lib/search";
-import type { ArchetypeId, DonorProfile, GlobeData, GlobeLayers } from "@/lib/types";
+import type { ArchetypeId, DonorProfile, GlobeData, GlobeLayers, PlacedHand } from "@/lib/types";
 import { CoinWallet } from "./CoinWallet";
 import type { GlobeFocus, GlobeStage } from "./Globe";
 import { GlobeSearch } from "./GlobeSearch";
 import { OrganizationRow } from "./OrganizationRow";
 import { OrganizationCard } from "./OrganizationCard";
 import { ProjectCard } from "./ProjectCard";
+import { RecommendationToggle } from "./RecommendationToggle";
 import { ReviewDialog } from "./ReviewDialog";
 import { TopBar } from "./TopBar";
 import { Button } from "./ui/Button";
@@ -107,13 +110,27 @@ type DonateLayerProps = {
   stage: GlobeStage;
   buildings: readonly IntroBuilding[];
   archetype: ArchetypeId | null;
+  /** The intro's helping hands (the donor's category tokens); null before the intro is done. */
+  hands: readonly PlacedHand[] | null;
+  recommendationOn: boolean;
+  onRecommendationChange: (on: boolean) => void;
   /** The hidden demo reset also forgets the archetype, so the intro starts over. */
   onReset: () => void;
   onRetake: () => void;
 };
 
 /** Wallet, coins, review and send: everything between "I have €50" and "the pins are filled". */
-function DonateLayer({ data, stage, buildings, archetype, onReset: onDonorReset, onRetake }: DonateLayerProps) {
+function DonateLayer({
+  data,
+  stage,
+  buildings,
+  archetype,
+  hands,
+  recommendationOn,
+  onRecommendationChange,
+  onReset: onDonorReset,
+  onRetake,
+}: DonateLayerProps) {
   const real = stage === "real";
   const donor = useDonor();
   const [allocation, setAllocation] = useState(emptyAllocation);
@@ -135,14 +152,17 @@ function DonateLayer({ data, stage, buildings, archetype, onReset: onDonorReset,
 
   const walletEur = donor.status === "ready" ? donor.donor.walletEur : 0;
   const fundedIds = donor.status === "ready" ? donor.donor.fundedProjectIds : null;
-  const layers = useMemo(() => toGlobeLayers(data, new Set(fundedIds)), [data, fundedIds]);
+  // What the globe and the organization row show. Review, names and search keep the full `data`, so
+  // coins on a target the filter hides still count and search still finds everything.
+  const shown = useMemo(() => recommend(data, hands, recommendationOn), [data, hands, recommendationOn]);
+  const layers = useMemo(() => toGlobeLayers(shown, new Set(fundedIds)), [shown, fundedIds]);
   const allocatedKeys = useMemo(() => new Set(allocation.coins.map((c) => targetKey(c.target))), [allocation]);
   const tiles = useMemo(() => {
     const ordered = focus?.selected.kind === "organization"
-      ? [...data.organizations.filter((o) => o.id === focus.selected.id), ...data.organizations.filter((o) => o.id !== focus.selected.id)]
-      : data.organizations;
-    return toOrganizationTiles({ ...data, organizations: ordered });
-  }, [data, focus]);
+      ? [...shown.organizations.filter((o) => o.id === focus.selected.id), ...shown.organizations.filter((o) => o.id !== focus.selected.id)]
+      : shown.organizations;
+    return toOrganizationTiles({ ...shown, organizations: ordered });
+  }, [shown, focus]);
   const review = useMemo(() => buildReview(allocation, data), [allocation, data]);
   const allocatedEur = allocationTotal(allocation);
 
@@ -204,10 +224,13 @@ function DonateLayer({ data, stage, buildings, archetype, onReset: onDonorReset,
   };
 
   const onPick = useCallback((result: Pick<SearchResult, "kind" | "id" | "lat" | "lng">) => {
+    // Flying to a hidden target would land on an empty spot, so show everything first.
+    const visible = result.kind === "project" ? shown.projects : shown.organizations;
+    if (!visible.some((item) => item.id === result.id)) onRecommendationChange(false);
     const target = { kind: result.kind, id: result.id };
     setFocus({ lat: result.lat, lng: result.lng, selected: target });
     setSelected(target);
-  }, []);
+  }, [shown, onRecommendationChange]);
 
   // Globe markers and organization tiles share delegation; tiles retain their coin drop areas.
   const pickFromEvent = (target: EventTarget) => {
@@ -229,9 +252,10 @@ function DonateLayer({ data, stage, buildings, archetype, onReset: onDonorReset,
     pickFromEvent(e.target);
   };
   const closeCard = useCallback(() => setSelected(null), []);
-  const selectedProject = selected?.kind === "project" ? data.projects.find((p) => p.id === selected.id) : undefined;
+  // From `shown`: switching to Recommended hides cards whose markers it just hid.
+  const selectedProject = selected?.kind === "project" ? shown.projects.find((p) => p.id === selected.id) : undefined;
   const projectOrganization = data.organizations.find((o) => o.id === selectedProject?.organizationId);
-  const selectedOrganization = selected?.kind === "organization" ? data.organizations.find((o) => o.id === selected.id) : undefined;
+  const selectedOrganization = selected?.kind === "organization" ? shown.organizations.find((o) => o.id === selected.id) : undefined;
 
   return (
     <div className="relative size-full" onClick={onPinClick} onKeyDown={onPinKeyDown}>
@@ -301,9 +325,17 @@ function DonateLayer({ data, stage, buildings, archetype, onReset: onDonorReset,
             />
           )}
         </div>
-        <div className="flex min-w-0 flex-1 justify-center">
-          <div className="pointer-events-auto min-w-0">
-            <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} onShowAll={() => setSearchOpen(true)} />
+        {/* The toggle sits on the row it filters; inside bottomUiRef, so the project card avoids it too. */}
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
+          <div className="pointer-events-auto">
+            <RecommendationToggle on={recommendationOn} onChange={onRecommendationChange} />
+          </div>
+          {/* Its own full-width row: centered in a column, the row would size to its content and push
+              the page wider than a phone instead of scrolling inside. */}
+          <div className="flex w-full min-w-0 justify-center">
+            <div className="pointer-events-auto min-w-0">
+              <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} onShowAll={() => setSearchOpen(true)} />
+            </div>
           </div>
         </div>
       </div>
@@ -391,6 +423,7 @@ let introDoneThisLoad = false;
 /** The utopia intro on the same globe the donor then gives on, so the twist is one continuous scene. */
 function IntroAndGlobe({ data }: { data: GlobeData }) {
   const profile = useDonorProfile();
+  const recommendation = useRecommendationFilter();
   const [chosenPhase, setChosenPhase] = useState<Phase | null>(() => (introDoneThisLoad ? "globe" : null));
   // First visit (no stored profile) gets the intro; returning donors land on the real globe.
   // Opening the app always starts in the game; a saved archetype only adds the "Skip" way out.
@@ -416,6 +449,12 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
     [data],
   );
 
+  const hands = profile.status === "ready" ? (profile.profile?.hands ?? null) : null;
+  const twistCategories = useMemo(
+    () => new Set(recommend(data, hands, true).projects.map((p) => p.category)),
+    [data, hands],
+  );
+
   useEffect(() => {
     if (phase === "globe") introDoneThisLoad = true;
   }, [phase]);
@@ -428,6 +467,8 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
 
   const completeIntro = (result: DonorProfile) => {
     profile.save(result);
+    // The twist promises "your utopia": always land on the recommended view (concept.md › Twist).
+    recommendation.set(true);
     setChosenPhase("twist");
   };
   const restartIntro = useCallback(() => {
@@ -443,6 +484,10 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
   if (phase === "loading") return <IntroLoading />;
 
   const stage: GlobeStage = phase === "globe" ? "real" : phase;
+  // The twist lands on the recommended view, so only the discs that stay as pins glide out. Filtering
+  // (not rebuilding) keeps each item's identity, which globe.gl needs to tween it.
+  const globeBuildings =
+    phase === "twist" ? buildings.filter((b) => b.role === "building" || twistCategories.has(b.category)) : buildings;
   const archetype = profile.status === "ready" ? (profile.profile?.archetype ?? null) : null;
 
   return (
@@ -450,8 +495,11 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
       <DonateLayer
         data={data}
         stage={stage}
-        buildings={buildings}
+        buildings={globeBuildings}
         archetype={archetype}
+        hands={hands}
+        recommendationOn={recommendation.on}
+        onRecommendationChange={recommendation.set}
         onReset={restartIntro}
         onRetake={retakeIntro}
       />
