@@ -3,7 +3,7 @@
 import { Coins } from "lucide-react";
 import { motion } from "motion/react";
 import type { FlowPlan, ReceiptRow } from "@/lib/flow";
-import { formatEur, plural } from "@/lib/format";
+import { formatEur, formatEurCents, formatPct, plural } from "@/lib/format";
 
 /** One donation: where it went, what the organization kept, what reached the project, and what that buys. */
 function Row({ row }: { row: ReceiptRow }) {
@@ -22,7 +22,7 @@ function Row({ row }: { row: ReceiptRow }) {
       </p>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-fg tabular-nums">
-          {formatEur(row.adminEur)} admin ({row.adminSharePct}%)
+          {formatEurCents(row.adminEur)} admin ({formatPct(row.adminSharePct)})
         </span>
         <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-medium text-success tabular-nums">
           {formatEur(row.projectEur)} to {row.kind === "organization" ? "its projects" : "the project"}
@@ -37,14 +37,15 @@ function Row({ row }: { row: ReceiptRow }) {
 export function FlowReceipt({ receipt, onDone }: { receipt: FlowPlan["receipt"]; onDone: () => void }) {
   const { total } = receipt;
   return (
-    // The box: between the top bar and the organization row on desktop (a bottom sheet on phones).
-    // The receipt grows with its rows up to the box and then scrolls, so it never runs under the row.
+    // The box: on desktop the free left side, between the top bar and the wallet (the organization
+    // panel takes the right side); a bottom sheet on phones. The receipt grows with its rows up to
+    // the box and then scrolls, so it never runs under the wallet or the panel.
     <motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 16 }}
       transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      className="pointer-events-none absolute inset-x-4 top-24 bottom-20 flex items-end sm:inset-x-auto sm:right-6 sm:bottom-48 sm:w-96 sm:items-start"
+      className="pointer-events-none absolute inset-x-4 top-24 bottom-20 flex items-end sm:inset-x-auto sm:left-6 sm:bottom-72 sm:w-96 sm:items-start"
     >
       <section
         aria-labelledby="flow-receipt-title"
@@ -75,7 +76,7 @@ export function FlowReceipt({ receipt, onDone }: { receipt: FlowPlan["receipt"];
           </div>
           <div>
             <dt className="text-xs text-fg-muted">Admin</dt>
-            <dd className="font-semibold text-fg tabular-nums">{formatEur(total.adminEur)}</dd>
+            <dd className="font-semibold text-fg tabular-nums">{formatEurCents(total.adminEur)}</dd>
           </div>
           <div>
             <dt className="text-xs text-fg-muted">To projects</dt>

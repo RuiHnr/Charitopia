@@ -29,3 +29,9 @@ export function dropTargetAt(clientX: number, clientY: number): { element: HTMLE
 export function findPin(projectId: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[${PROJECT_DROP_ATTRIBUTE}="${CSS.escape(projectId)}"]`);
 }
+
+/** HQ lookup excludes the organization row, which carries the same donation target ID. */
+export function findDetailMarker(target: DonationTarget): HTMLElement | null {
+  return target.kind === "project" ? findPin(target.id)
+    : document.querySelector<HTMLElement>(`[data-hq-id="${CSS.escape(target.id)}"]`);
+}

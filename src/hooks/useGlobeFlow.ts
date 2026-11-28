@@ -5,7 +5,7 @@ import type { GlobeMethods } from "react-globe.gl";
 import type { PerspectiveCamera } from "three";
 import { createArrivalRing } from "@/components/globe-arrival-ring";
 import { createRivers } from "@/components/globe-river";
-import { formatEur } from "@/lib/format";
+import { formatEurCents, formatPct } from "@/lib/format";
 import {
   FLOW_TIMING,
   FOLLOW_MAX_ALTITUDE,
@@ -91,7 +91,7 @@ function chipElement(chip: AdminChip, stack: number): HTMLElement {
     "transition duration-500 ease-out opacity-0",
     STACK[Math.min(stack, STACK.length - 1)],
   ].join(" ");
-  label.textContent = `${formatEur(chip.adminEur)} · ${chip.adminSharePct}% admin`;
+  label.textContent = `${formatEurCents(chip.adminEur)} · ${formatPct(chip.adminSharePct)} admin`;
   wrapper.append(drop, label);
   return wrapper;
 }

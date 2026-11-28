@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addCoin, allocationTotal, emptyAllocation, removeCoin, type DonationTarget } from "./allocation.ts";
+import { addCoin, allocationTotal, emptyAllocation, removeCoin, stackHeight, type DonationTarget } from "./allocation.ts";
 
 const project = (id: string): DonationTarget => ({ kind: "project", id });
 const organization = (id: string): DonationTarget => ({ kind: "organization", id });
@@ -66,4 +66,14 @@ test("a coin can go to a whole organization, next to project coins", () => {
     a.coins.map((c) => c.target),
     [project("proj-a"), organization("org-a")],
   );
+});
+
+test("a coin stack shows how many of that coin the wallet covers, at most 3", () => {
+  // €50 left: ten €5s, five €10s, two €20s, one €50, no €100.
+  assert.deepEqual(
+    ([5, 10, 20, 50, 100] as const).map((amount) => stackHeight(amount, 50)),
+    [3, 3, 2, 1, 0],
+  );
+  assert.equal(stackHeight(20, 19), 0);
+  assert.equal(stackHeight(100, 100), 1);
 });

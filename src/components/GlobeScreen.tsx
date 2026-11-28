@@ -21,19 +21,19 @@ import { TOP_UP_EUR } from "@/lib/donations";
 import { planFlow, type FlowPlan } from "@/lib/flow";
 import { formatEur } from "@/lib/format";
 import { toGlobeLayers } from "@/lib/globe-layers";
-import { PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
+import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import { toOrganizationTiles } from "@/lib/organization-row";
 import { recommend } from "@/lib/recommendation";
 import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
 import type { SearchResult } from "@/lib/search";
-import type { ArchetypeId, DonorProfile, GlobeData, GlobeLayers, PlacedHand } from "@/lib/types";
+import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, PlacedHand } from "@/lib/types";
 import { CoinWallet } from "./CoinWallet";
 import { FlowReceipt } from "./FlowReceipt";
 import type { GlobeFocus, GlobeStage } from "./Globe";
 import { GlobeSearch } from "./GlobeSearch";
 import { OrganizationRow } from "./OrganizationRow";
+import { OrganizationCard } from "./OrganizationCard";
 import { ProjectCard } from "./ProjectCard";
-import { RecommendationToggle } from "./RecommendationToggle";
 import { ReviewDialog } from "./ReviewDialog";
 import { TopBar } from "./TopBar";
 import { Button } from "./ui/Button";
@@ -140,13 +140,16 @@ function DonateLayer({
   const [sendError, setSendError] = useState<string | null>(null);
   const [toppingUp, setToppingUp] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<DonationTarget | null>(null);
   const bottomUiRef = useRef<HTMLDivElement>(null);
+  const organizationRailRef = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<GlobeFocus | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   // The money flow after Send; `landed` once the gold has reached every destination.
   const [flow, setFlow] = useState<FlowPlan | null>(null);
   const [landed, setLanded] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [organizationTypes, setOrganizationTypes] = useState<Category[]>([]);
 
   useEffect(() => {
     if (!message) return;
@@ -174,8 +177,8 @@ function DonateLayer({
     const ordered = focus?.selected.kind === "organization"
       ? [...shown.organizations.filter((o) => o.id === focus.selected.id), ...shown.organizations.filter((o) => o.id !== focus.selected.id)]
       : shown.organizations;
-    return toOrganizationTiles({ ...shown, organizations: ordered });
-  }, [shown, focus]);
+    return toOrganizationTiles({ ...shown, organizations: ordered }, undefined, organizationTypes.length ? organizationTypes : null);
+  }, [shown, focus, organizationTypes]);
   const review = useMemo(() => buildReview(allocation, data), [allocation, data]);
   const allocatedEur = allocationTotal(allocation);
 
@@ -218,7 +221,7 @@ function DonateLayer({
     if (!result.ok) return setSendError(result.message);
     setAllocation(emptyAllocation());
     setReviewOpen(false);
-    setSelectedProjectId(null);
+    setSelected(null);
     // The wow moment: golden rivers, then the flow receipt replaces a "sent" toast.
     setLanded(false);
     setFlow(plan);
@@ -243,41 +246,51 @@ function DonateLayer({
     onDonorReset();
   };
 
-  // Pins are plain DOM built by globe.gl, so their clicks and keys are caught here as they bubble up.
-  const pinFromEvent = (target: EventTarget) =>
-    target instanceof Element
-      ? target.closest(`[${PROJECT_DROP_ATTRIBUTE}]`)?.getAttribute(PROJECT_DROP_ATTRIBUTE)
-      : null;
-  const onPinClick = (e: MouseEvent) => {
-    const projectId = pinFromEvent(e.target);
-    if (projectId) setSelectedProjectId(projectId);
-  };
-  const onPinKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    const projectId = pinFromEvent(e.target);
-    if (!projectId) return;
-    e.preventDefault();
-    setSelectedProjectId(projectId);
-  };
-  const closeCard = useCallback(() => setSelectedProjectId(null), []);
-  // From `shown`: switching to Recommended closes a card whose pin it just hid.
-  const selectedProject = shown.projects.find((p) => p.id === selectedProjectId);
-  const selectedOrganization = data.organizations.find((o) => o.id === selectedProject?.organizationId);
-
-  const onPick = useCallback((result: SearchResult) => {
-    // Flying to something the filter hides would land on an empty spot, so show everything.
+  const onPick = useCallback((result: Pick<SearchResult, "kind" | "id" | "lat" | "lng">) => {
+    // Flying to a hidden target would land on an empty spot, so show everything first.
     const visible = result.kind === "project" ? shown.projects : shown.organizations;
     if (!visible.some((item) => item.id === result.id)) onRecommendationChange(false);
-    setFocus({ lat: result.lat, lng: result.lng, selected: { kind: result.kind, id: result.id } });
-    // A picked project also opens its card; an organization has no card, so any open one closes.
-    setSelectedProjectId(result.kind === "project" ? result.id : null);
+    const target = { kind: result.kind, id: result.id };
+    setFocus({ lat: result.lat, lng: result.lng, selected: target });
+    setSelected(target);
+    if (window.matchMedia("(max-width: 639px)").matches) setSidebarOpen(false);
   }, [shown, onRecommendationChange]);
+
+  // Globe markers and organization tiles share delegation; tiles retain their coin drop areas.
+  const pickFromEvent = (target: EventTarget) => {
+    if (!(target instanceof Element)) return;
+    const element = target.closest(`[${PROJECT_DROP_ATTRIBUTE}], [${ORGANIZATION_DROP_ATTRIBUTE}]`);
+    const projectId = element?.getAttribute(PROJECT_DROP_ATTRIBUTE);
+    const organizationId = element?.getAttribute(ORGANIZATION_DROP_ATTRIBUTE);
+    const project = data.projects.find((p) => p.id === projectId);
+    const organization = data.organizations.find((o) => o.id === organizationId);
+    if (project) onPick({ kind: "project", id: project.id, lat: project.lat, lng: project.lng });
+    else if (organization) onPick({ kind: "organization", id: organization.id, ...organization.headquarters });
+  };
+  const onPinClick = (e: MouseEvent) => pickFromEvent(e.target);
+  const onPinKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    // Native tile buttons already synthesize clicks; only globe.gl's role buttons need this.
+    if (!(e.target instanceof Element) || e.target.getAttribute("role") !== "button") return;
+    e.preventDefault();
+    pickFromEvent(e.target);
+  };
+  const closeCard = useCallback(() => setSelected(null), []);
+  // From `shown`: switching to Recommended hides cards whose markers it just hid.
+  const selectedProject = selected?.kind === "project" ? shown.projects.find((p) => p.id === selected.id) : undefined;
+  const projectOrganization = data.organizations.find((o) => o.id === selectedProject?.organizationId);
+  const selectedOrganization = selected?.kind === "organization" ? shown.organizations.find((o) => o.id === selected.id) : undefined;
 
   return (
     <div className="relative size-full" onClick={onPinClick} onKeyDown={onPinKeyDown}>
       {real && (
         <TopBar
           active="globe"
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => {
+            if (!sidebarOpen && window.matchMedia("(max-width: 639px)").matches) setSelected(null);
+            setSidebarOpen((open) => !open);
+          }}
           onReset={onReset}
           search={<GlobeSearch data={data} onPick={onPick} open={searchOpen} onOpenChange={setSearchOpen} />}
           archetype={archetype}
@@ -301,17 +314,32 @@ function DonateLayer({
 
       {/* reducedMotion="user": with the OS setting on, the card fades without sliding. */}
       <MotionConfig reducedMotion="user">
-        <AnimatePresence>
-          {real && selectedProject && selectedOrganization && (
+        <AnimatePresence mode="wait">
+          {real && selectedProject && projectOrganization && (
             <ProjectCard
               key={selectedProject.id}
               project={selectedProject}
-              organization={selectedOrganization}
+              organization={projectOrganization}
               funded={fundedIds?.includes(selectedProject.id) ?? false}
               avoidRef={bottomUiRef}
+              sideAvoidRef={organizationRailRef}
               onClose={closeCard}
             />
           )}
+          {real && selectedOrganization && (
+            <OrganizationCard
+              key={`organization-${selectedOrganization.id}`}
+              organization={selectedOrganization}
+              projects={data.projects.filter((p) => p.organizationId === selectedOrganization.id)}
+              avoidRef={bottomUiRef}
+              sideAvoidRef={organizationRailRef}
+              onClose={closeCard}
+              onProject={(project) => onPick({ kind: "project", id: project.id, lat: project.lat, lng: project.lng })}
+            />
+          )}
+        </AnimatePresence>
+        {/* Its own presence: the receipt can stay open next to a card (the cards swap with mode="wait"). */}
+        <AnimatePresence>
           {flow && landed && (
             <FlowReceipt
               key="receipt"
@@ -325,8 +353,7 @@ function DonateLayer({
         </AnimatePresence>
       </MotionConfig>
 
-      {/* Wallet bottom left, organization row centered in the space beside it. Phone: stacked,
-          above the bottom tab bar. */}
+      {/* The wallet stays below the globe; the organization rail has its own scroll area. */}
       <div
         ref={bottomUiRef}
         className={`pointer-events-none absolute inset-x-4 bottom-20 flex-col gap-4 sm:bottom-4 sm:flex-row sm:items-end ${
@@ -353,20 +380,22 @@ function DonateLayer({
             />
           )}
         </div>
-        {/* The toggle sits on the row it filters; inside bottomUiRef, so the project card avoids it too. */}
-        <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
-          <div className="pointer-events-auto">
-            <RecommendationToggle on={recommendationOn} onChange={onRecommendationChange} />
-          </div>
-          {/* Its own full-width row: centered in a column, the row would size to its content and push
-              the page wider than a phone instead of scrolling inside. */}
-          <div className="flex w-full min-w-0 justify-center">
-            <div className="pointer-events-auto min-w-0">
-              <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} onShowAll={() => setSearchOpen(true)} />
-            </div>
-          </div>
-        </div>
       </div>
+      {real && (
+        <div ref={organizationRailRef} className={`pointer-events-auto absolute right-4 top-24 bottom-1/2 max-w-full flex-col items-end sm:bottom-4 ${sidebarOpen ? "flex" : "hidden"}`}>
+          <OrganizationRow
+            selectedTypes={organizationTypes}
+            recommendationOn={recommendationOn}
+            onFilterChange={(mode, categories) => {
+              setOrganizationTypes(categories);
+              onRecommendationChange(mode === "recommended");
+            }}
+            tiles={tiles}
+            allocatedKeys={allocatedKeys}
+            onShowAll={() => setSearchOpen(true)}
+          />
+        </div>
+      )}
 
       <ReviewDialog
         open={reviewOpen}

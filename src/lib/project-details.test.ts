@@ -69,3 +69,11 @@ test("a project that publishes no progress has no funding", () => {
 test("a project the candidate doesn't hold has no details", () => {
   assert.equal(toProjectDetails(candidate(), "someone-else-1"), null);
 });
+
+test("previously seeded projects with no photos receive a sourced offline image", () => {
+  const original = candidate({ id: "apopo-tanzania-tb", photos: [] });
+  const details = toProjectDetails(original, "apopo-tanzania-tb");
+  assert.equal(details?.photos[0]?.src, "/demo/apopo-tanzania-tb.jpg");
+  assert.match(details?.photos[0]?.credit ?? "", /^Illustrative:/);
+  assert.equal(details?.photos[0]?.source, "https://apopo.org/what-we-do/detecting-tuberculosis/");
+});

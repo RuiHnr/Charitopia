@@ -72,7 +72,16 @@
         },
         "source": "https://www.actionaid.org.uk/charity-gifts/essentials-kit"
       },
-      "photos": []
+      "photos": [
+        {
+          "value": {
+            "url": "https://www.actionaid.org.uk/sites/default/files/styles/open_graph/public/2024-08/R291589.JPG?h=5d785c75&itok=wJpIoRsw",
+            "localPath": "/demo/actionaid-noakhali-flood-recovery.jpg",
+            "credit": "Published by ActionAid International; photographer not identified on the source page."
+          },
+          "source": "https://www.actionaid.org.uk/our-work/emergencies-disasters-humanitarian-response/bangladesh-floods"
+        }
+      ]
     },
     {
       "id": "actionaid-narayanganj-period-health",
@@ -102,7 +111,16 @@
         },
         "source": "https://www.actionaid.org.uk/sites/default/files/AAUK%20explains%20period%20poverty.pdf"
       },
-      "photos": []
+      "photos": [
+        {
+          "value": {
+            "url": "https://www.actionaid.org.uk/sites/default/files/styles/open_graph/public/2026-06/R305810_cropped.webp?h=761bfc5c&itok=HLzT3WdS",
+            "localPath": "/demo/actionaid-narayanganj-period-health.webp",
+            "credit": "Published by ActionAid International; photographer not identified on the source page."
+          },
+          "source": "https://www.actionaid.org.uk/our-work/womens-rights/period-poverty"
+        }
+      ]
     }
   ]
 }
