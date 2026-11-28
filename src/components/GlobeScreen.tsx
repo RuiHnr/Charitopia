@@ -2,7 +2,8 @@
 
 import { MapPinOff } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, MotionConfig } from "motion/react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useDonor } from "@/hooks/useDonor";
 import { useGlobeData } from "@/hooks/useGlobeData";
 import {
@@ -17,6 +18,7 @@ import {
 import { TOP_UP_EUR } from "@/lib/donations";
 import { formatEur } from "@/lib/format";
 import { toGlobeLayers } from "@/lib/globe-layers";
+import { PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import { toOrganizationTiles } from "@/lib/organization-row";
 import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
 import type { SearchResult } from "@/lib/search";
@@ -25,6 +27,7 @@ import { CoinWallet } from "./CoinWallet";
 import type { GlobeFocus } from "./Globe";
 import { GlobeSearch } from "./GlobeSearch";
 import { OrganizationRow } from "./OrganizationRow";
+import { ProjectCard } from "./ProjectCard";
 import { ReviewDialog } from "./ReviewDialog";
 import { TopBar } from "./TopBar";
 
@@ -90,6 +93,8 @@ function DonateLayer({ data }: { data: GlobeData }) {
   const [sendError, setSendError] = useState<string | null>(null);
   const [toppingUp, setToppingUp] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const bottomUiRef = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<GlobeFocus | null>(null);
 
   useEffect(() => {
@@ -162,20 +167,63 @@ function DonateLayer({ data }: { data: GlobeData }) {
     setMessage({ tone: "success", text: "Demo reset." });
   };
 
+  // Pins are plain DOM built by globe.gl, so their clicks and keys are caught here as they bubble up.
+  const pinFromEvent = (target: EventTarget) =>
+    target instanceof Element
+      ? target.closest(`[${PROJECT_DROP_ATTRIBUTE}]`)?.getAttribute(PROJECT_DROP_ATTRIBUTE)
+      : null;
+  const onPinClick = (e: MouseEvent) => {
+    const projectId = pinFromEvent(e.target);
+    if (projectId) setSelectedProjectId(projectId);
+  };
+  const onPinKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const projectId = pinFromEvent(e.target);
+    if (!projectId) return;
+    e.preventDefault();
+    setSelectedProjectId(projectId);
+  };
+  const closeCard = useCallback(() => setSelectedProjectId(null), []);
+  const selectedProject = data.projects.find((p) => p.id === selectedProjectId);
+  const selectedOrganization = data.organizations.find((o) => o.id === selectedProject?.organizationId);
+
   const onPick = useCallback((result: SearchResult) => {
-    // TODO(hackathon): also open the project card here once it exists (#4).
     setFocus({ lat: result.lat, lng: result.lng, selected: { kind: result.kind, id: result.id } });
+    // A picked project also opens its card; an organization has no card, so any open one closes.
+    setSelectedProjectId(result.kind === "project" ? result.id : null);
   }, []);
 
   return (
-    <div className="relative size-full">
+    <div className="relative size-full" onClick={onPinClick} onKeyDown={onPinKeyDown}>
       <TopBar active="globe" onReset={onReset} search={<GlobeSearch data={data} onPick={onPick} />} />
-      <Globe layers={layers} allocatedKeys={allocatedKeys} focus={focus} />
+      {/* isolate: globe.gl gives every pin its own z-index; contain them so the card stays on top. */}
+      <div className="isolate size-full">
+        <Globe layers={layers} allocatedKeys={allocatedKeys} focus={focus} />
+      </div>
       <SrOnlyLists layers={layers} />
+
+      {/* reducedMotion="user": with the OS setting on, the card fades without sliding. */}
+      <MotionConfig reducedMotion="user">
+        <AnimatePresence>
+          {selectedProject && selectedOrganization && (
+            <ProjectCard
+              key={selectedProject.id}
+              project={selectedProject}
+              organization={selectedOrganization}
+              funded={fundedIds?.includes(selectedProject.id) ?? false}
+              avoidRef={bottomUiRef}
+              onClose={closeCard}
+            />
+          )}
+        </AnimatePresence>
+      </MotionConfig>
 
       {/* Wallet bottom left, organization row centered in the space beside it. Phone: stacked,
           above the bottom tab bar. */}
-      <div className="pointer-events-none absolute inset-x-4 bottom-20 flex flex-col gap-4 sm:bottom-4 sm:flex-row sm:items-end">
+      <div
+        ref={bottomUiRef}
+        className="pointer-events-none absolute inset-x-4 bottom-20 flex flex-col gap-4 sm:bottom-4 sm:flex-row sm:items-end"
+      >
         <div className="pointer-events-auto shrink-0">
           {donor.status === "loading" && <WalletSkeleton />}
           {donor.status === "error" && <WalletError onRetry={donor.retry} />}

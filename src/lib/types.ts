@@ -73,6 +73,14 @@ export type DonorState = {
   fundedProjectIds: string[];
 };
 
+/** What the project card loads on open: the evidence kept out of the compact globe payload. Payload of GET /api/projects/[id]. */
+export type ProjectDetails = {
+  projectId: string;
+  photos: { src: string; credit: string; source: Source }[];
+  /** Null when the organization publishes no progress. Euro amounts are null when only the percentage is known. */
+  funding: { progressPct: number; raisedEur: number | null; goalEur: number | null; source: Source } | null;
+};
+
 /** Donor-scoped dashboard. Monetary totals include administration; units use the net project share. */
 export type ImpactData = {
   totals: { givenEur: number; projects: number; organizations: number; countries: number; adminEur: number; projectEur: number };

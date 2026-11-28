@@ -24,3 +24,8 @@ export function dropTargetAt(clientX: number, clientY: number): { element: HTMLE
   }
   return null;
 }
+
+/** A project's pin element on the globe, if it is rendered. */
+export function findPin(projectId: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[${PROJECT_DROP_ATTRIBUTE}="${CSS.escape(projectId)}"]`);
+}

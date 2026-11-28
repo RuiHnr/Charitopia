@@ -30,12 +30,16 @@ function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean): HTM
   // The transparent padding is a bigger drop area than the dot itself.
   const { border, fill } = PIN_COLOR_CLASSES[pin.colorToken];
   const wrapper = document.createElement("div");
-  wrapper.className = "group pointer-events-auto p-2";
+  wrapper.className = "group pointer-events-auto cursor-pointer p-2 outline-none";
   wrapper.setAttribute(PROJECT_DROP_ATTRIBUTE, pin.id);
   wrapper.title = pin.label;
+  // A real button for keyboards and screen readers; GlobeScreen opens the project card on activation.
+  wrapper.tabIndex = 0;
+  wrapper.setAttribute("role", "button");
+  wrapper.setAttribute("aria-label", `Open ${pin.label}`);
   const dot = document.createElement("div");
   dot.className = [
-    "size-4 rounded-full border-2 transition-transform duration-200 ease-out group-data-active:scale-150",
+    "size-4 rounded-full border-2 transition-transform duration-200 ease-out group-data-active:scale-150 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
     border,
     pin.funded ? fill : "bg-surface",
     // Selected (picked in search) wins over allocated: blue marks what the donor is looking at.
