@@ -31,7 +31,7 @@ const SOURCE_SHALLOWEST = 180;
 /** A pixel counts as water when its blue exceeds its red by more than this. */
 const WATER_BLUENESS = 35;
 
-const JPEG_QUALITY = 100;
+const JPEG_QUALITY = 90;
 
 // ===== Recolor =====
 
