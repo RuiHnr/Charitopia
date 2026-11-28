@@ -48,7 +48,7 @@ export function BuildingMarker({ building, handIds, highlighted, canPlace, locke
         className="group flex flex-col items-center gap-1 rounded-full focus-visible:outline-none disabled:cursor-default"
       >
         <span
-          className={`flex size-11 items-center justify-center rounded-full sm:size-14 text-surface shadow-md ring-offset-2 ring-offset-surface transition duration-200 ease-out group-hover:scale-105 group-focus-visible:ring-4 group-focus-visible:ring-ring group-disabled:group-hover:scale-100 ${building.discClass} ${
+          className={`flex size-11 items-center justify-center rounded-full bg-surface shadow-md transition duration-200 ease-out group-hover:scale-105 group-hover:shadow-lg group-focus-visible:ring-4 group-focus-visible:ring-ring group-disabled:group-hover:scale-100 sm:size-14 ${building.iconClass} ${
             highlighted ? "scale-110 ring-4 ring-primary" : ""
           }`}
         >

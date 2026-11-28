@@ -8,7 +8,7 @@ import { useElementSize } from "@/hooks/useElementSize";
 import { useLand } from "@/hooks/useLand";
 import { PIN_DROP_ATTRIBUTE } from "@/lib/pin-drop";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
-import { GLIDE_MS, INTRO_VIEW, INTRO_VIEW_PHONE, OVERVIEW, type IntroBuilding } from "./utopia-content";
+import { GLIDE_MS, INTRO_CENTER, introAltitude, OVERVIEW, type IntroBuilding } from "./utopia-content";
 
 /** WebGL can't read CSS variables, so token colors are resolved once at mount. */
 function readToken(name: string): string {
@@ -55,6 +55,15 @@ function headquartersElement(hq: HeadquartersMarker): HTMLElement {
 }
 
 /**
+ * An instant pointOfView jump leaves globe.gl's "behind the globe" check stale, so some markers stay
+ * hidden. A controls `change` event (what a manual rotation sends) makes it re-check every marker.
+ */
+function refreshVisibility(globe: GlobeMethods) {
+  // Next frame: the check reads the camera only after the renderer has applied the jump.
+  requestAnimationFrame(() => globe.controls().dispatchEvent({ type: "change" }));
+}
+
+/**
  * `intro`: the utopia. Buildings instead of pins, camera locked on Munich.
  * `twist`: the buildings glide to their real projects while the camera pulls back.
  * `real`: project pins and headquarters, free to rotate.
@@ -75,6 +84,9 @@ type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: Headquarter
 // react-globe.gl types layer accessors as `(obj: object) => …`; this narrows to our data.
 const item = (d: object) => d as HtmlItem;
 const NO_BUILDINGS: readonly IntroBuilding[] = [];
+// Given a modifier, globe.gl stops hiding markers itself. The intro buildings all stand on the side
+// facing the camera, so they skip the "behind the globe" check, which can lag after a camera jump.
+const keepVisible = () => {};
 
 // Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl redraw the land.
 export const Globe = memo(function Globe({
@@ -89,7 +101,6 @@ export const Globe = memo(function Globe({
   const [ready, setReady] = useState(false);
   const reduceMotion = useReducedMotion();
   const twisting = stage === "twist";
-  const narrow = width > 0 && width < 640;
 
   const colors = useMemo(
     () => ({
@@ -137,9 +148,9 @@ export const Globe = memo(function Globe({
     const controls = globe.controls();
     controls.enableRotate = stage === "real";
     controls.enableZoom = stage === "real";
-    if (stage === "intro") globe.pointOfView(narrow ? INTRO_VIEW_PHONE : INTRO_VIEW, 0);
+    if (stage === "intro") globe.pointOfView({ ...INTRO_CENTER, altitude: introAltitude(width, height) }, 0);
     if (stage === "twist") globe.pointOfView(OVERVIEW, reduceMotion ? 0 : GLIDE_MS);
-  }, [ready, stage, reduceMotion, narrow]);
+  }, [ready, stage, reduceMotion, width, height]);
 
   // Stable, so globe.gl only rebuilds the elements when the pins or the allocation change.
   const htmlElement = useCallback(
@@ -152,13 +163,19 @@ export const Globe = memo(function Globe({
   );
 
   return (
-    <div ref={containerRef} className="size-full">
+    // `isolate`: globe.gl gives each HTML marker a z-index by depth; without its own stacking context
+    // those markers would rise above overlays such as the archetype card.
+    <div ref={containerRef} className="isolate size-full">
       {width > 0 && (
         <GlobeGL
           ref={globeRef}
           onGlobeReady={() => {
             // Returning donors skip the intro; start them on the overview instead of 0°/0°.
-            if (stage === "real") globeRef.current?.pointOfView(OVERVIEW, 0);
+            const globe = globeRef.current;
+            if (stage === "real" && globe) {
+              globe.pointOfView(OVERVIEW, 0);
+              refreshVisibility(globe);
+            }
             setReady(true);
           }}
           width={width}
@@ -177,6 +194,7 @@ export const Globe = memo(function Globe({
           htmlLng={htmlLng}
           htmlElement={htmlElement}
           htmlTransitionDuration={twisting && !reduceMotion ? GLIDE_MS : 0}
+          htmlElementVisibilityModifier={stage === "intro" ? keepVisible : undefined}
         />
       )}
     </div>

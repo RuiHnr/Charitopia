@@ -73,23 +73,23 @@ export function UtopiaIntro({ buildings, twisting, onComplete }: Props) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: EASE_OUT }}
-            className="rounded-xl bg-surface px-6 py-4 text-center shadow-md"
+            className="rounded-xl bg-surface px-6 py-3 text-center shadow-md"
             aria-live="polite"
           >
-            <h2 className="font-display text-2xl font-bold text-fg sm:text-3xl">Your utopia actually exists.</h2>
-            <p className="mt-1 text-base text-fg-muted sm:text-lg">These are real projects building exactly that.</p>
+            <h2 className="font-display text-2xl font-bold text-fg">Your utopia actually exists.</h2>
+            <p className="text-sm text-fg-muted sm:text-base">These are real projects building exactly that.</p>
           </motion.header>
         ) : (
-          <header className="rounded-xl bg-surface px-6 py-4 text-center shadow-md">
-            <h2 className="font-display text-2xl font-bold text-fg sm:text-3xl">Build your utopia</h2>
-            <p className="mt-1 text-sm text-fg-muted sm:text-base">
-              Place {HANDS_PER_INTRO} helping hands on what matters most to you. No money involved.
+          <header className="rounded-xl bg-surface px-6 py-3 text-center shadow-md">
+            <h2 className="font-display text-2xl font-bold text-fg">Build your utopia</h2>
+            <p className="text-sm text-fg-muted sm:text-base">
+              Place {HANDS_PER_INTRO} helping hands on what matters most to you.
             </p>
           </header>
         )}
 
         {/* Fixed height, so swapping the tray for the button doesn't jump. */}
-        <div className="pointer-events-auto flex h-28 items-center justify-center">
+        <div className="pointer-events-auto flex h-24 items-end justify-center">
           <AnimatePresence mode="wait">
             {!locked && !allPlaced && (
               <motion.div key="tray" exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.2 }}>

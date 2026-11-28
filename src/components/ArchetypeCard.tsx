@@ -17,7 +17,7 @@ export function ArchetypeCard({ archetype, onContinue }: { archetype: ArchetypeI
       aria-labelledby="archetype-name"
       className="pointer-events-auto flex w-full max-w-md flex-col items-center gap-4 rounded-xl bg-surface-raised p-8 text-center shadow-lg"
     >
-      <span className={`flex size-16 items-center justify-center rounded-full text-surface ${copy.discClass}`}>
+      <span className={`flex size-16 items-center justify-center rounded-full bg-surface shadow-md ${copy.iconClass}`}>
         <Icon className="size-8" aria-hidden />
       </span>
       <p className="text-sm font-medium text-fg-muted">Your charity archetype</p>

@@ -20,10 +20,23 @@ export type LatLng = { lat: number; lng: number };
 /** How long the buildings glide to their projects (and the camera pulls back) in the twist. */
 export const GLIDE_MS = 1800;
 
-/** The intro camera: Europe, centered near Munich, where every donation's flight starts. */
-export const INTRO_VIEW = { lat: 40, lng: 12, altitude: 1.75 };
-/** Phones are narrow: pull back so all six buildings fit across. */
-export const INTRO_VIEW_PHONE = { lat: 38, lng: 16, altitude: 3 };
+/** The intro camera looks at Europe, centered near Munich, where every donation's flight starts. */
+export const INTRO_CENTER = { lat: 40, lng: 14 };
+/** Space the intro's header panel (top) and hand tray (bottom) each take; the globe fits between. */
+export const INTRO_CHROME_PX = 128;
+const CAMERA_FOV_DEG = 50; // three.js's default PerspectiveCamera, which globe.gl uses
+
+/**
+ * The camera altitude (in globe radii) at which the globe's outline fits between header and tray.
+ * The globe's apparent angular radius θ satisfies sin θ = 1 / (1 + altitude), and a sphere edge at
+ * angle θ lands tan θ / tan(fov / 2) of the half-height away from the center.
+ */
+export function introAltitude(width: number, height: number): number {
+  // On phones the height allows a globe wider than the screen; a little side overflow is fine.
+  const radiusPx = Math.max(80, Math.min(height / 2 - INTRO_CHROME_PX, width * 0.6));
+  const tanTheta = (radiusPx / (height / 2)) * Math.tan(((CAMERA_FOV_DEG / 2) * Math.PI) / 180);
+  return 1 / Math.sin(Math.atan(tanTheta)) - 1;
+}
 /** After the twist: pulled back so the demo projects (Europe, Africa, Middle East) are all in view. */
 export const OVERVIEW = { lat: 28, lng: 25, altitude: 2.3 };
 
@@ -31,19 +44,19 @@ export type Building = {
   category: Category;
   label: string;
   icon: LucideIcon;
-  /** Disc behind the icon. */
-  discClass: string;
+  /** Category color for the outline icon (DESIGN.md: colored outline icons on white). */
+  iconClass: string;
   /** Where the building stands in the utopia, spread around Munich (see references_pics/Intro_MockUp.png). */
   home: LatLng;
 };
 
 export const BUILDINGS: Building[] = [
-  { category: "education", label: "School", icon: School, discClass: "bg-cat-education", home: { lat: 14, lng: 15 } },
-  { category: "environment", label: "Forest", icon: Trees, discClass: "bg-cat-environment", home: { lat: 61, lng: -40 } },
-  { category: "animals", label: "Animal shelter", icon: PawPrint, discClass: "bg-cat-animals", home: { lat: 18, lng: 47 } },
-  { category: "health", label: "Hospital", icon: Hospital, discClass: "bg-cat-health", home: { lat: 57, lng: 42 } },
-  { category: "community", label: "Community center", icon: Users, discClass: "bg-cat-community", home: { lat: 51, lng: 8 } },
-  { category: "emergency", label: "Harbor", icon: Anchor, discClass: "bg-cat-emergency", home: { lat: 38, lng: -8.5 } },
+  { category: "education", label: "School", icon: School, iconClass: "text-cat-education", home: { lat: 14, lng: 15 } },
+  { category: "environment", label: "Forest", icon: Trees, iconClass: "text-cat-environment", home: { lat: 61, lng: -40 } },
+  { category: "animals", label: "Animal shelter", icon: PawPrint, iconClass: "text-cat-animals", home: { lat: 18, lng: 47 } },
+  { category: "health", label: "Hospital", icon: Hospital, iconClass: "text-cat-health", home: { lat: 57, lng: 42 } },
+  { category: "community", label: "Community center", icon: Users, iconClass: "text-cat-community", home: { lat: 53, lng: 10 } },
+  { category: "emergency", label: "Harbor", icon: Anchor, iconClass: "text-cat-emergency", home: { lat: 36.5, lng: -11 } },
 ];
 
 /**
@@ -59,49 +72,49 @@ export type IntroBuilding = {
   element: HTMLElement;
 };
 
-export type ArchetypeCopy = { name: string; description: string; icon: LucideIcon; discClass: string };
+export type ArchetypeCopy = { name: string; description: string; icon: LucideIcon; iconClass: string };
 
 export const ARCHETYPE_COPY: Record<ArchetypeId, ArchetypeCopy> = {
   educator: {
     name: "The Educator",
     description: "You believe every child deserves a classroom and a chance.",
     icon: GraduationCap,
-    discClass: "bg-cat-education",
+    iconClass: "text-cat-education",
   },
   guardian: {
     name: "The Guardian",
     description: "You give for forests, climate and the planet we share.",
     icon: Trees,
-    discClass: "bg-cat-environment",
+    iconClass: "text-cat-environment",
   },
   protector: {
     name: "The Protector",
     description: "You stand up for animals that can't speak for themselves.",
     icon: PawPrint,
-    discClass: "bg-cat-animals",
+    iconClass: "text-cat-animals",
   },
   healer: {
     name: "The Healer",
     description: "You want everyone to have care, medicine and clean water.",
     icon: HeartPulse,
-    discClass: "bg-cat-health",
+    iconClass: "text-cat-health",
   },
   neighbor: {
     name: "The Neighbor",
     description: "You start close to home: food, shelter and strong communities.",
     icon: Users,
-    discClass: "bg-cat-community",
+    iconClass: "text-cat-community",
   },
   "first-responder": {
     name: "The First Responder",
     description: "You're there first when disaster strikes.",
     icon: Anchor,
-    discClass: "bg-cat-emergency",
+    iconClass: "text-cat-emergency",
   },
   "all-rounder": {
     name: "The All-Rounder",
     description: "You care about it all, and you spread your help widely.",
     icon: Globe2,
-    discClass: "bg-primary",
+    iconClass: "text-primary",
   },
 };
