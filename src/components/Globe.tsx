@@ -1,7 +1,9 @@
 "use client";
 
+import type { LucideIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import { MeshLambertMaterial, MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
@@ -9,8 +11,10 @@ import { useGlobeFlow, type OverlayItem } from "@/hooks/useGlobeFlow";
 import { useLand, type LandFeature } from "@/hooks/useLand";
 import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
+import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
 import type { FlowPlan } from "@/lib/flow";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
+import { CATEGORY_ICON } from "./category-icons";
 import { createIntroLook, type IntroLook } from "./globe-intro-look";
 import { GLIDE_MS, INTRO_CENTER, introAltitude, OVERVIEW, type IntroBuilding } from "./utopia-content";
 
@@ -19,14 +23,18 @@ function readToken(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
+// Pins are plain DOM built by globe.gl, not React, so each category's lucide icon (the same one the
+// project card shows) is rendered to SVG markup once.
+const iconSvg = (icon: LucideIcon) => renderToStaticMarkup(createElement(icon, { className: "size-full", "aria-hidden": true }));
+
 // Full class names (not built from the category) so Tailwind sees them in the source.
-const PIN_COLOR_CLASSES: Record<ProjectPin["colorToken"], { border: string; fill: string }> = {
-  "--cat-education": { border: "border-cat-education", fill: "bg-cat-education" },
-  "--cat-environment": { border: "border-cat-environment", fill: "bg-cat-environment" },
-  "--cat-animals": { border: "border-cat-animals", fill: "bg-cat-animals" },
-  "--cat-health": { border: "border-cat-health", fill: "bg-cat-health" },
-  "--cat-community": { border: "border-cat-community", fill: "bg-cat-community" },
-  "--cat-emergency": { border: "border-cat-emergency", fill: "bg-cat-emergency" },
+const PIN_CATEGORY: Record<ProjectPin["colorToken"], { border: string; text: string; svg: string }> = {
+  "--cat-education": { border: "border-cat-education", text: "text-cat-education", svg: iconSvg(CATEGORY_ICON.education) },
+  "--cat-environment": { border: "border-cat-environment", text: "text-cat-environment", svg: iconSvg(CATEGORY_ICON.environment) },
+  "--cat-animals": { border: "border-cat-animals", text: "text-cat-animals", svg: iconSvg(CATEGORY_ICON.animals) },
+  "--cat-health": { border: "border-cat-health", text: "text-cat-health", svg: iconSvg(CATEGORY_ICON.health) },
+  "--cat-community": { border: "border-cat-community", text: "text-cat-community", svg: iconSvg(CATEGORY_ICON.community) },
+  "--cat-emergency": { border: "border-cat-emergency", text: "text-cat-emergency", svg: iconSvg(CATEGORY_ICON.emergency) },
 };
 
 /** A steady, soft gold halo around a marker the money just reached (the flow's "light up"; no blinking). */
@@ -37,10 +45,10 @@ function landedPulse(): HTMLElement {
 }
 
 function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean, landed = false): HTMLElement {
-  // HTML instead of WebGL points: hollow vs filled is plain CSS, and a coin drop can find the pin
+  // HTML instead of WebGL points: unfunded vs funded is plain CSS, and a coin drop can find the pin
   // with elementsFromPoint (globe.gl hides elements on the far side, so only visible pins match).
-  // The transparent padding is a bigger drop area than the dot itself.
-  const { border, fill } = PIN_COLOR_CLASSES[pin.colorToken];
+  // The transparent padding is a bigger drop area than the pin itself.
+  const { border, text, svg } = PIN_CATEGORY[pin.colorToken];
   const wrapper = document.createElement("div");
   wrapper.className = "group pointer-events-auto cursor-pointer p-2 outline-none";
   wrapper.setAttribute(PROJECT_DROP_ATTRIBUTE, pin.id);
@@ -49,20 +57,37 @@ function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean, land
   wrapper.tabIndex = 0;
   wrapper.setAttribute("role", "button");
   wrapper.setAttribute("aria-label", `Open ${pin.label}`);
-  const dot = document.createElement("div");
-  dot.className = [
-    "relative size-4 rounded-full border-2 transition-transform duration-200 ease-out group-data-active:scale-150 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
-    border,
-    pin.funded ? fill : "bg-surface",
+  // Both states are a white disc with a ring and the category icon. Unfunded is all grey (the icon's
+  // shape still names the category); funded has ring and icon in the category colour and grows with
+  // the euros given (pinSizePx): the donor gave here, but one donation doesn't finish the project.
+  // A funded pin is already bigger, so it grows less when selected or hovered by a coin. The
+  // unfunded 28px is mirrored by ProjectDisc's PIN_SCALE.
+  const look = pin.funded
+    ? { marker: `${border} group-data-active:scale-125`, selected: "scale-125", icon: text }
+    : { marker: "border-fg-muted/60 group-data-active:scale-150", selected: "scale-150", icon: "text-fg-muted opacity-60" };
+  const sizePx = pinSizePx(pin.givenEur);
+  const marker = document.createElement("div");
+  // The size is continuous, so it can't be a Tailwind class.
+  marker.style.width = marker.style.height = `${sizePx}px`;
+  marker.className = [
+    "relative flex items-center justify-center rounded-full border-2 bg-surface shadow-sm transition-transform duration-200 ease-out group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
+    look.marker,
     // Selected (picked in search) wins over allocated: blue marks what the donor is looking at.
+    // Otherwise the gold ring while a coin hovers is the DESIGN.md drop-target cue, as on headquarters.
     selected
-      ? "scale-150 ring-2 ring-primary ring-offset-1 ring-offset-surface"
+      ? `${look.selected} ring-2 ring-primary ring-offset-1 ring-offset-surface`
       : allocated
         ? "ring-2 ring-accent ring-offset-1 ring-offset-surface"
-        : "",
+        : "group-data-active:ring-2 group-data-active:ring-accent group-data-active:ring-offset-1 group-data-active:ring-offset-surface",
   ].join(" ");
-  if (landed) dot.append(landedPulse());
-  wrapper.append(dot);
+  const icon = document.createElement("span");
+  icon.className = `flex ${look.icon}`;
+  // The icon keeps 4/7 of the pin (16px in the 28px base pin).
+  icon.style.width = icon.style.height = `${Math.round((sizePx * 4) / 7)}px`;
+  icon.innerHTML = svg;
+  marker.append(icon);
+  if (landed) marker.append(landedPulse());
+  wrapper.append(marker);
   return wrapper;
 }
 
@@ -80,8 +105,10 @@ function headquartersElement(hq: HeadquartersMarker, allocated: boolean, selecte
   wrapper.setAttribute(ORGANIZATION_DROP_ATTRIBUTE, hq.id);
   wrapper.title = hq.label;
   const square = document.createElement("div");
+  // Grows with everything the donor sent through this organization (headquartersSizePx).
+  square.style.width = square.style.height = `${headquartersSizePx(hq.givenEur)}px`;
   square.className = [
-    "relative size-3 rounded-sm border-2 border-surface bg-fg group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring transition-transform duration-200 ease-out group-data-active:scale-150",
+    "relative rounded-sm border-2 border-surface bg-fg group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring transition-transform duration-200 ease-out group-data-active:scale-150",
     // Selected (picked in search) wins over allocated, as on pins. Otherwise the gold ring while a
     // coin hovers is the DESIGN.md drop-target cue: money goes here, it isn't a click.
     selected

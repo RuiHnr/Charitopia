@@ -18,12 +18,23 @@ async function ensureDonor(ex: Executor, donorId: string) {
 async function readDonorState(ex: Executor, donorId: string): Promise<DonorState> {
   const [donor] = await ex.select({ topUpEur: donors.topUpEur }).from(donors).where(eq(donors.id, donorId));
   const rows = await ex
-    .select({ projectId: donations.projectId, amountEur: donations.amountEur })
+    .select({ projectId: donations.projectId, organizationId: donations.organizationId, amountEur: donations.amountEur })
     .from(donations)
     .where(eq(donations.donorId, donorId));
   const donatedEur = rows.reduce((s, r) => s + r.amountEur, 0);
-  const fundedProjectIds = [...new Set(rows.flatMap((r) => (r.projectId ? [r.projectId] : [])))];
-  return { walletEur: walletBalance({ topUpEur: donor?.topUpEur ?? 0, donatedEur }), fundedProjectIds };
+  // A project only counts its own earmarked money; an organization counts everything that passed its
+  // headquarters, project donations included.
+  const givenByProjectEur: Record<string, number> = {};
+  const givenByOrganizationEur: Record<string, number> = {};
+  for (const r of rows) {
+    if (r.projectId) givenByProjectEur[r.projectId] = (givenByProjectEur[r.projectId] ?? 0) + r.amountEur;
+    givenByOrganizationEur[r.organizationId] = (givenByOrganizationEur[r.organizationId] ?? 0) + r.amountEur;
+  }
+  return {
+    walletEur: walletBalance({ topUpEur: donor?.topUpEur ?? 0, donatedEur }),
+    givenByProjectEur,
+    givenByOrganizationEur,
+  };
 }
 
 export async function getDonorState(donorId: string): Promise<DonorState> {

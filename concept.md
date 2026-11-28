@@ -68,7 +68,7 @@ As simple as possible: archetypes only, no axes or scores.
 
 ### Globe
 
-- **Project pins** use their category color. They are hollow when the user hasn't funded them yet, and filled with a soft glow once the user has.
+- **Project pins** use their category color. Each pin is a white disc with a ring and the category's icon, the same one the project card shows. Until the user funds a project, ring and icon are grey. Once the user has made a project donation, ring and icon take the category colour and the pin grows logarithmically with the euros given (28 px, about +6 px per doubling, at most 56 px). Headquarters markers grow the same way with everything sent through the organization (12 px up to 24 px): "I gave here", not "this project is done" (see [ADR 0003](docs/adr/0003-pins-use-category-icons.md)).
 - **Headquarters** have their own marker (square or logo).
 - Clicking a pin opens the **project card**, anchored to its pin on the globe like an in-game callout (see the spike). It shows:
   - photos

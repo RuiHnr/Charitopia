@@ -158,15 +158,17 @@ function DonateLayer({
   }, [message]);
 
   const walletEur = donor.status === "ready" ? donor.donor.walletEur : 0;
-  const fundedIds = donor.status === "ready" ? donor.donor.fundedProjectIds : null;
+  const given = donor.status === "ready" ? donor.donor : undefined;
   // What the globe and the organization row show. Review, names and search keep the full `data`, so
   // coins on a target the filter hides still count and search still finds everything.
   const shown = useMemo(() => recommend(data, hands, recommendationOn), [data, hands, recommendationOn]);
   // The server already counts the new donations as funded; the pins wait until the gold arrives.
   const layers = useMemo(() => {
     const inFlight = flow && !landed ? new Set(flow.landings.filter((l) => l.kind === "project").map((l) => l.id)) : null;
-    return toGlobeLayers(shown, new Set(fundedIds?.filter((id) => !inFlight?.has(id))));
-  }, [shown, fundedIds, flow, landed]);
+    if (!given || !inFlight) return toGlobeLayers(shown, given);
+    const givenByProjectEur = Object.fromEntries(Object.entries(given.givenByProjectEur).filter(([id]) => !inFlight.has(id)));
+    return toGlobeLayers(shown, { ...given, givenByProjectEur });
+  }, [shown, given, flow, landed]);
   const landedKeys = useMemo(
     () => new Set(flow && landed ? flow.landings.map((l) => targetKey(l)) : []),
     [flow, landed],
@@ -320,7 +322,7 @@ function DonateLayer({
               key={selectedProject.id}
               project={selectedProject}
               organization={projectOrganization}
-              funded={fundedIds?.includes(selectedProject.id) ?? false}
+              funded={(given?.givenByProjectEur[selectedProject.id] ?? 0) > 0}
               avoidRef={bottomUiRef}
               sideAvoidRef={organizationRailRef}
               onClose={closeCard}
