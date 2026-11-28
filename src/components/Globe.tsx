@@ -3,11 +3,13 @@
 import { useReducedMotion } from "motion/react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
-import { MeshLambertMaterial, MeshPhongMaterial } from "three";
+import { Color, MeshLambertMaterial, MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
+import { useGlobeFlow, type ChipItem, type RiverPath } from "@/hooks/useGlobeFlow";
 import { useLand } from "@/hooks/useLand";
 import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
+import type { FlowPlan } from "@/lib/flow";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
 import { createIntroLook, type IntroLook } from "./globe-intro-look";
 import { GLIDE_MS, INTRO_CENTER, introAltitude, OVERVIEW, type IntroBuilding } from "./utopia-content";
@@ -27,7 +29,14 @@ const PIN_COLOR_CLASSES: Record<ProjectPin["colorToken"], { border: string; fill
   "--cat-emergency": { border: "border-cat-emergency", fill: "bg-cat-emergency" },
 };
 
-function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean): HTMLElement {
+/** A gold ring that keeps pinging around a marker the money just reached (the flow's "light up"). */
+function landedPulse(): HTMLElement {
+  const ring = document.createElement("span");
+  ring.className = "absolute -inset-1 animate-ping rounded-full bg-accent opacity-60 motion-reduce:animate-none motion-reduce:opacity-40";
+  return ring;
+}
+
+function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean, landed = false): HTMLElement {
   // HTML instead of WebGL points: hollow vs filled is plain CSS, and a coin drop can find the pin
   // with elementsFromPoint (globe.gl hides elements on the far side, so only visible pins match).
   // The transparent padding is a bigger drop area than the dot itself.
@@ -42,7 +51,7 @@ function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean): HTM
   wrapper.setAttribute("aria-label", `Open ${pin.label}`);
   const dot = document.createElement("div");
   dot.className = [
-    "size-4 rounded-full border-2 transition-transform duration-200 ease-out group-data-active:scale-150 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
+    "relative size-4 rounded-full border-2 transition-transform duration-200 ease-out group-data-active:scale-150 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
     border,
     pin.funded ? fill : "bg-surface",
     // Selected (picked in search) wins over allocated: blue marks what the donor is looking at.
@@ -52,11 +61,12 @@ function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean): HTM
         ? "ring-2 ring-accent ring-offset-1 ring-offset-surface"
         : "",
   ].join(" ");
+  if (landed) dot.append(landedPulse());
   wrapper.append(dot);
   return wrapper;
 }
 
-function headquartersElement(hq: HeadquartersMarker, allocated: boolean, selected: boolean): HTMLElement {
+function headquartersElement(hq: HeadquartersMarker, allocated: boolean, selected: boolean, landed = false): HTMLElement {
   // Squares, so headquarters read differently from round project pins. A coin dropped here is an
   // organization donation; like pins, the padded wrapper is the drop area. globe.gl positions the
   // wrapper with `transform`, so the scale lives on the inner square: scaling the positioned
@@ -67,7 +77,7 @@ function headquartersElement(hq: HeadquartersMarker, allocated: boolean, selecte
   wrapper.title = hq.label;
   const square = document.createElement("div");
   square.className = [
-    "size-3 rounded-sm border-2 border-surface bg-fg transition-transform duration-200 ease-out group-data-active:scale-150",
+    "relative size-3 rounded-sm border-2 border-surface bg-fg transition-transform duration-200 ease-out group-data-active:scale-150",
     // Selected (picked in search) wins over allocated, as on pins. Otherwise the gold ring while a
     // coin hovers is the DESIGN.md drop-target cue: money goes here, it isn't a click.
     selected
@@ -76,6 +86,7 @@ function headquartersElement(hq: HeadquartersMarker, allocated: boolean, selecte
         ? "ring-2 ring-accent ring-offset-1 ring-offset-surface"
         : "group-data-active:ring-2 group-data-active:ring-accent group-data-active:ring-offset-1 group-data-active:ring-offset-surface",
   ].join(" ");
+  if (landed) square.append(landedPulse());
   wrapper.append(square);
   return wrapper;
 }
@@ -106,6 +117,12 @@ type GlobeProps = {
   stage?: GlobeStage;
   /** Stable objects: globe.gl tracks elements by object identity, which is what lets them glide. */
   buildings?: readonly IntroBuilding[];
+  /** The money flow after Send: golden rivers via each headquarters; a new plan plays again. */
+  flow?: FlowPlan | null;
+  /** The gold has reached every destination (immediately with reduced motion). */
+  onFlowLanded?: () => void;
+  /** `targetKey`s of pins and headquarters the money just reached; they pulse gold. */
+  landedKeys?: ReadonlySet<string>;
 };
 
 /** A camera target on the globe; `selected` marks that pin or headquarters marker in blue. */
@@ -127,11 +144,16 @@ function isSelected(focus: GlobeFocus | null, kind: GlobeFocus["selected"]["kind
   return focus?.selected.kind === kind && focus.selected.id === id;
 }
 
-type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: HeadquartersMarker } | IntroBuilding;
+type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: HeadquartersMarker } | IntroBuilding | ChipItem;
 
 // react-globe.gl types layer accessors as `(obj: object) => …`; this narrows to our data.
 const item = (d: object) => d as HtmlItem;
 const NO_BUILDINGS: readonly IntroBuilding[] = [];
+const NO_KEYS: ReadonlySet<string> = new Set();
+// react-globe.gl types path accessors as `(obj: object) => …` too.
+const river = (d: object) => d as RiverPath;
+const pointLat = (p: object) => (p as { lat: number }).lat;
+const pointLng = (p: object) => (p as { lng: number }).lng;
 // Given a modifier, globe.gl stops hiding markers itself. The intro buildings all stand on the side
 // facing the camera, so they skip the "behind the globe" check, which can lag after a camera jump.
 const keepVisible = () => {};
@@ -148,6 +170,9 @@ export const Globe = memo(function Globe({
   focus,
   stage = "real",
   buildings = NO_BUILDINGS,
+  flow = null,
+  onFlowLanded,
+  landedKeys = NO_KEYS,
 }: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const land = useLand();
@@ -157,6 +182,7 @@ export const Globe = memo(function Globe({
   const reduceMotion = useReducedMotion();
   const twisting = stage === "twist";
   const lastStage = useRef(stage);
+  const flowState = useGlobeFlow({ globeRef, ready, plan: flow, reduceMotion: !!reduceMotion, onLanded: onFlowLanded });
 
   useEffect(() => {
     if (!focus || !ready) return;
@@ -197,6 +223,34 @@ export const Globe = memo(function Globe({
   const toy = stage !== "real";
   const capStroke = useCallback(() => colors.coast, [colors.coast]);
 
+  // Liquid gold (DESIGN.md: gold = money): a soft glow under the river, a bright shimmer flowing on it.
+  const gold = useMemo(() => {
+    const accent = readToken("--accent");
+    const { r, g, b } = new Color(accent);
+    return { river: accent, glow: `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, 0.35)`, shimmer: readToken("--accent-soft") };
+  }, []);
+  const { progress, riverAltitude } = flowState;
+  // With reduced motion there is no flow to watch: no rivers, the pins just light up.
+  const pathsData = useMemo(() => (reduceMotion ? [] : flowState.paths), [reduceMotion, flowState.paths]);
+  const pathPoints = useCallback((d: object) => river(d).leg.points, []);
+  const pathAltitude = useCallback(() => riverAltitude, [riverAltitude]);
+  const pathColor = useCallback((d: object) => gold[river(d).layer], [gold]);
+  const pathStroke = useCallback((d: object) => {
+    const { leg, layer } = river(d);
+    return layer === "glow" ? leg.widthPx + 6 : layer === "shimmer" ? Math.max(1, leg.widthPx * 0.4) : leg.widthPx;
+  }, []);
+  // A dash as long as the progress plus a full-length gap shows exactly the part the gold has covered.
+  // The shimmer only starts once its river is complete, as short dashes flowing downstream.
+  const pathDashLength = useCallback(
+    (d: object) => (river(d).layer === "shimmer" ? (progress(river(d).leg) < 1 ? 0 : 0.04) : progress(river(d).leg)),
+    [progress],
+  );
+  const pathDashGap = useCallback(
+    (d: object) => (river(d).layer === "shimmer" ? (progress(river(d).leg) < 1 ? 1 : 0.1) : progress(river(d).leg) < 1 ? 1 : 0),
+    [progress],
+  );
+  const pathDashAnimateTime = useCallback((d: object) => (river(d).layer === "shimmer" ? 1600 : 0), []);
+
   // globe.gl has one HTML layer, so pins and headquarters share it (and the buildings, in the intro).
   const htmlItems = useMemo<HtmlItem[]>(
     () =>
@@ -204,9 +258,10 @@ export const Globe = memo(function Globe({
         ? [
             ...layers.pins.map((pin) => ({ kind: "pin" as const, pin })),
             ...layers.headquarters.map((hq) => ({ kind: "hq" as const, hq })),
+            ...flowState.chipItems,
           ]
         : [...buildings], // a new array is fine: globe.gl matches the building objects inside it
-    [layers, stage, buildings],
+    [layers, stage, buildings, flowState.chipItems],
   );
 
   // In the twist a building's position becomes its projects' spot; globe.gl tweens the change.
@@ -214,6 +269,7 @@ export const Globe = memo(function Globe({
     (d: object) => {
       const i = item(d);
       if (i.kind === "building") return twisting && i.target ? i.target : i.home;
+      if (i.kind === "chip") return i.chip.at;
       return i.kind === "pin" ? i.pin : i.hq;
     },
     [twisting],
@@ -289,20 +345,15 @@ export const Globe = memo(function Globe({
   const htmlElement = useCallback(
     (d: object) => {
       const i = item(d);
-      if (i.kind === "building") return i.element;
-      return i.kind === "pin"
-        ? pinElement(
-            i.pin,
-            allocatedKeys.has(targetKey({ kind: "project", id: i.pin.id })),
-            isSelected(focus, "project", i.pin.id),
-          )
-        : headquartersElement(
-            i.hq,
-            allocatedKeys.has(targetKey({ kind: "organization", id: i.hq.id })),
-            isSelected(focus, "organization", i.hq.id),
-          );
+      if (i.kind === "building" || i.kind === "chip") return i.element;
+      if (i.kind === "pin") {
+        const key = targetKey({ kind: "project", id: i.pin.id });
+        return pinElement(i.pin, allocatedKeys.has(key), isSelected(focus, "project", i.pin.id), landedKeys.has(key));
+      }
+      const key = targetKey({ kind: "organization", id: i.hq.id });
+      return headquartersElement(i.hq, allocatedKeys.has(key), isSelected(focus, "organization", i.hq.id), landedKeys.has(key));
     },
-    [allocatedKeys, focus],
+    [allocatedKeys, focus, landedKeys],
   );
 
   return (
@@ -341,6 +392,18 @@ export const Globe = memo(function Globe({
           htmlElement={htmlElement}
           htmlTransitionDuration={twisting && !reduceMotion ? GLIDE_MS : 0}
           htmlElementVisibilityModifier={stage === "intro" ? keepVisible : undefined}
+          pathsData={pathsData}
+          pathPoints={pathPoints}
+          pathPointLat={pointLat}
+          pathPointLng={pointLng}
+          pathPointAlt={pathAltitude}
+          pathColor={pathColor}
+          pathStroke={pathStroke}
+          pathDashLength={pathDashLength}
+          pathDashGap={pathDashGap}
+          pathDashInitialGap={0}
+          pathDashAnimateTime={pathDashAnimateTime}
+          pathTransitionDuration={0}
         />
       )}
     </div>
