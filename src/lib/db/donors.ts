@@ -4,11 +4,15 @@ import type { DonorState } from "../types.ts";
 import { db } from "./client.ts";
 import { donations, donors, organizations, projects } from "./schema.ts";
 
-type Executor = Pick<typeof db, "select" | "insert" | "update" | "delete">;
+type Executor = Pick<typeof db, "select" | "insert" | "update" | "delete" | "run">;
 
 /** Creates the donor row on first use, so every query below can assume it exists. */
 async function ensureDonor(ex: Executor, donorId: string) {
-  await ex.insert(donors).values({ id: donorId, createdAt: new Date() }).onConflictDoNothing();
+  // Keep wallet loading compatible with databases created before profile columns were added.
+  // Drizzle's typed insert includes every schema column, even when the omitted values are null.
+  await ex.run(
+    sql`insert into donors (id, top_up_eur, created_at) values (${donorId}, 0, ${Date.now()}) on conflict do nothing`,
+  );
 }
 
 async function readDonorState(ex: Executor, donorId: string): Promise<DonorState> {

@@ -18,7 +18,7 @@ import Image from "next/image";
 import { useEffect, useRef, type RefObject } from "react";
 import { useProjectDetails, type ProjectDetailsResult } from "@/hooks/useProjectDetails";
 import { placeCallout, type Placement } from "@/lib/callout";
-import { formatEur } from "@/lib/format";
+import { formatEur, formatPct } from "@/lib/format";
 import { findPin } from "@/lib/drop-target";
 import type { Category, Organization, Project, ProjectDetails } from "@/lib/types";
 
@@ -338,7 +338,7 @@ export function ProjectCard({ project, organization, funded, avoidRef, onClose }
 
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-fg tabular-nums">
-                {organization.adminSharePct}% admin share
+                {formatPct(organization.adminSharePct)} admin share
               </span>
               <SourceLink href={organization.adminShareSource} label={`Source of ${organization.name}'s admin share`} />
               {/* Phone: a small pill at the end of the row. Desktop: a full-width button on its own row. */}
