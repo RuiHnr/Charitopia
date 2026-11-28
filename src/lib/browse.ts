@@ -4,6 +4,9 @@
 import { handOrder, orderByCategories, recommend } from "./recommendation.ts";
 import type { Category, GlobeData, PlacedHand } from "./types.ts";
 
+/** The side panel's tab; the globe follows it (ADR 0004). */
+export type BrowseView = "organizations" | "projects";
+
 export const BROWSE_SORTS = ["recommended", "name", "admin-share"] as const;
 export type BrowseSort = (typeof BROWSE_SORTS)[number];
 

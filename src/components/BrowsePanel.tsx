@@ -3,7 +3,7 @@
 import { ArrowDownAZ, Building2, Check, ChevronDown, CircleCheck, Globe, Hand, MapPin, Percent, Search, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { targetKey } from "@/lib/allocation";
-import type { BrowseSort } from "@/lib/browse";
+import type { BrowseSort, BrowseView } from "@/lib/browse";
 import { formatPct } from "@/lib/format";
 import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { OrganizationTile } from "@/lib/organization-row";
@@ -11,8 +11,6 @@ import type { ProjectTile } from "@/lib/project-row";
 import { type Category } from "@/lib/types";
 import { BUILDINGS } from "./utopia-content";
 import { OrganizationLogo } from "./OrganizationLogo";
-
-export type BrowseView = "organizations" | "projects";
 
 // Full class names (not built from the category) so Tailwind sees them in the source.
 const CATEGORY_RING: Record<Category, string> = {
@@ -43,9 +41,10 @@ const SORT_OPTIONS: { sort: BrowseSort; label: string; icon: typeof Hand }[] = [
   { sort: "admin-share", label: "Lowest admin share", icon: Percent },
 ];
 
+// Projects first: it is the default tab, the one the twist lands on.
 const VIEWS: { view: BrowseView; label: string; icon: typeof Hand }[] = [
-  { view: "organizations", label: "Organizations", icon: Building2 },
   { view: "projects", label: "Projects", icon: MapPin },
+  { view: "organizations", label: "Organizations", icon: Building2 },
 ];
 
 // Discrete Tailwind widths keep resize styling in the design scale (160–320px).

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { toGlobeLayers } from "./globe-layers.ts";
+import { scopeLayers, toGlobeLayers } from "./globe-layers.ts";
 import type { GlobeData } from "./types.ts";
 
 const data: GlobeData = {
@@ -61,4 +61,23 @@ test("each organization's headquarters becomes a marker showing its admin share"
       label: "Schools for Tomorrow · Headquarters, Berlin · 8% admin share",
     },
   ]);
+});
+
+test("the globe follows the side panel's tab, keeping open, allocated and funded targets", () => {
+  const pin = (id: string, funded = false) => ({ id, lat: 0, lng: 0, label: id, colorToken: "--cat-education" as const, funded });
+  const hq = (id: string) => ({ id, lat: 0, lng: 0, label: id });
+  const layers = { pins: [pin("p-open"), pin("p-coins"), pin("p-funded", true), pin("p-other")], headquarters: [hq("o-open"), hq("o-coins"), hq("o-other")] };
+  const allocatedKeys = new Set(["project:p-coins", "organization:o-coins"]);
+
+  const organizations = scopeLayers(layers, "organizations", { selected: { kind: "project", id: "p-open" }, allocatedKeys });
+  assert.deepEqual(organizations.pins.map((p) => p.id), ["p-open", "p-coins", "p-funded"]);
+  assert.equal(organizations.headquarters.length, 3);
+
+  // Card closed: the temporary pin is gone again (ADR 0004, option A).
+  const closed = scopeLayers(layers, "organizations", { selected: null, allocatedKeys });
+  assert.deepEqual(closed.pins.map((p) => p.id), ["p-coins", "p-funded"]);
+
+  const projects = scopeLayers(layers, "projects", { selected: { kind: "organization", id: "o-open" }, allocatedKeys });
+  assert.equal(projects.pins.length, 4);
+  assert.deepEqual(projects.headquarters.map((h) => h.id), ["o-open", "o-coins"]);
 });

@@ -19,16 +19,16 @@ import {
 } from "@/lib/allocation";
 import { TOP_UP_EUR } from "@/lib/donations";
 import { formatEur } from "@/lib/format";
-import { toGlobeLayers } from "@/lib/globe-layers";
+import { scopeLayers, toGlobeLayers } from "@/lib/globe-layers";
 import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
-import { browse, type BrowseSort } from "@/lib/browse";
+import { browse, type BrowseSort, type BrowseView } from "@/lib/browse";
 import { toOrganizationTiles } from "@/lib/organization-row";
 import { toProjectTiles } from "@/lib/project-row";
 import { recommend } from "@/lib/recommendation";
 import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
 import type { SearchResult } from "@/lib/search";
 import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, PlacedHand } from "@/lib/types";
-import { BrowsePanel, type BrowseView } from "./BrowsePanel";
+import { BrowsePanel } from "./BrowsePanel";
 import { CoinWallet } from "./CoinWallet";
 import type { GlobeFocus, GlobeStage } from "./Globe";
 import { GlobeSearch } from "./GlobeSearch";
@@ -148,7 +148,8 @@ function DonateLayer({
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [categories, setCategories] = useState<Category[]>([]);
   const [sort, setSort] = useState<BrowseSort>("recommended");
-  const [view, setView] = useState<BrowseView>("organizations");
+  // Projects by default: the twist promises the buildings become real project pins (AGENTS.md demo step 2).
+  const [view, setView] = useState<BrowseView>("projects");
 
   useEffect(() => {
     if (!message) return;
@@ -166,9 +167,14 @@ function DonateLayer({
     [data, hands, recommendationOn, categories, sort],
   );
   const fundedSet = useMemo(() => new Set(fundedIds), [fundedIds]);
-  const layers = useMemo(() => toGlobeLayers(shown, fundedSet), [shown, fundedSet]);
+  const allLayers = useMemo(() => toGlobeLayers(shown, fundedSet), [shown, fundedSet]);
   const projectTiles = useMemo(() => toProjectTiles(shown, fundedSet), [shown, fundedSet]);
   const allocatedKeys = useMemo(() => new Set(allocation.coins.map((c) => targetKey(c.target))), [allocation]);
+  // The globe follows the panel's tab; an open card's target shows as a temporary marker (ADR 0004).
+  const layers = useMemo(
+    () => scopeLayers(allLayers, view, { selected, allocatedKeys }),
+    [allLayers, view, selected, allocatedKeys],
+  );
   const tiles = useMemo(() => {
     const ordered = focus?.selected.kind === "organization"
       ? [...shown.organizations.filter((o) => o.id === focus.selected.id), ...shown.organizations.filter((o) => o.id !== focus.selected.id)]

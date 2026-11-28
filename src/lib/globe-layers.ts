@@ -1,3 +1,5 @@
+import { targetKey, type DonationTarget } from "./allocation.ts";
+import type { BrowseView } from "./browse.ts";
 import type { GlobeData, GlobeLayers } from "./types.ts";
 import { formatPct } from "./format.ts";
 
@@ -22,4 +24,23 @@ export function toGlobeLayers(data: GlobeData, fundedProjectIds: ReadonlySet<str
   }));
 
   return { pins, headquarters };
+}
+
+/**
+ * The globe follows the side panel's tab (ADR 0004): Projects shows pins, Organizations shows
+ * headquarters. The other kind still shows where it matters: the target whose card is open (a
+ * temporary pin, gone again on close), targets with coins in the allocation, and funded projects,
+ * so money on the globe always has a visible destination.
+ */
+export function scopeLayers(
+  layers: GlobeLayers,
+  view: BrowseView,
+  keep: { selected: DonationTarget | null; allocatedKeys: ReadonlySet<string> },
+): GlobeLayers {
+  const kept = (target: DonationTarget) =>
+    (keep.selected?.kind === target.kind && keep.selected.id === target.id) || keep.allocatedKeys.has(targetKey(target));
+  return {
+    pins: view === "projects" ? layers.pins : layers.pins.filter((p) => p.funded || kept({ kind: "project", id: p.id })),
+    headquarters: view === "organizations" ? layers.headquarters : layers.headquarters.filter((h) => kept({ kind: "organization", id: h.id })),
+  };
 }
