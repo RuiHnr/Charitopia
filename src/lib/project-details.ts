@@ -6,7 +6,7 @@ import type { ProjectDetails } from "./types.ts";
 const GOAL = /EUR\s+([\d.]+)\s+fundraising target/i;
 const RAISED = /EUR\s+([\d.]+)\s+raised/i;
 
-function eur(text: string, pattern: RegExp): number | null {
+function parseEurAmount(text: string, pattern: RegExp): number | null {
   const match = pattern.exec(text);
   return match?.[1] ? Number(match[1]) : null;
 }
@@ -18,13 +18,12 @@ export function toProjectDetails(candidate: Candidate, projectId: string): Proje
   const goal = project.goal?.value ?? "";
   return {
     projectId,
-    projectUrl: project.title.source,
     // Bundled copies first, so the card works offline at the demo.
     photos: project.photos.map((p) => ({ src: p.value.localPath ?? p.value.url, credit: p.value.credit, source: p.source })),
     funding: project.progressPct && {
       progressPct: project.progressPct.value,
-      raisedEur: eur(goal, RAISED),
-      goalEur: eur(goal, GOAL),
+      raisedEur: parseEurAmount(goal, RAISED),
+      goalEur: parseEurAmount(goal, GOAL),
       source: project.progressPct.source,
     },
   };

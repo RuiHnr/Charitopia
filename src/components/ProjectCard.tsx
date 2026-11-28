@@ -16,7 +16,7 @@ import {
 import { motion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useRef, type RefObject } from "react";
-import { useProjectDetails } from "@/hooks/useProjectDetails";
+import { useProjectDetails, type ProjectDetailsResult } from "@/hooks/useProjectDetails";
 import { placeCallout, type Placement } from "@/lib/callout";
 import { formatEur } from "@/lib/format";
 import { findPin } from "@/lib/pin-drop";
@@ -32,6 +32,7 @@ const CATEGORY: Record<Category, { label: string; icon: LucideIcon; text: string
   emergency: { label: "Emergency", icon: Siren, text: "text-cat-emergency" },
 };
 
+// Offset in surface white, not bg: everything focusable here sits on the white card, where a sky gap would look like a hole.
 const focusRing =
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none";
 
@@ -75,19 +76,34 @@ function usePinAnchor(
       const pinRect = pin.getBoundingClientRect();
       const avoid = avoidRef.current?.getBoundingClientRect();
       const bottomInset = avoid && avoid.height > 0 ? area.bottom - avoid.top + GAP : MARGIN;
+      const anchor = { x: pinRect.left + pinRect.width / 2 - area.left, y: pinRect.top + pinRect.height / 2 - area.top };
+
+      // A pin under the header or the wallet has nothing to attach to; wait until it comes back out.
+      const pinInView = anchor.y >= HEADER_INSET && anchor.y <= area.height - bottomInset;
+      positioner.toggleAttribute("data-hidden", !pinInView);
+      if (!pinInView) return;
+
+      // Never taller than the free space, so it can't cover the bottom UI or its own pin; it scrolls instead.
+      // Phone stacks the card above or below the pin, so only the bigger of those two gaps counts.
+      const phone = area.width < PHONE_MAX_WIDTH;
+      const freeHeight = phone
+        ? Math.max(anchor.y - GAP - HEADER_INSET, area.height - bottomInset - anchor.y - GAP)
+        : area.height - HEADER_INSET - bottomInset;
+      const card = positioner.firstElementChild?.querySelector<HTMLElement>("[role=dialog]");
+      if (card) card.style.maxHeight = `${Math.max(0, Math.floor(freeHeight))}px`;
 
       const { left, top, placement, arrowOffset } = placeCallout({
-        anchor: { x: pinRect.left + pinRect.width / 2 - area.left, y: pinRect.top + pinRect.height / 2 - area.top },
+        anchor,
         card: { width: positioner.offsetWidth, height: positioner.offsetHeight },
         area: { width: area.width, height: area.height },
         insets: { top: HEADER_INSET, bottom: bottomInset },
-        placements: area.width < PHONE_MAX_WIDTH ? PHONE_PLACEMENTS : DESKTOP_PLACEMENTS,
+        placements: phone ? PHONE_PLACEMENTS : DESKTOP_PLACEMENTS,
         gap: GAP,
         margin: MARGIN,
       });
 
       positioner.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
-      // The arrow sits on the edge facing the pin; the card grows out of that point.
+      // The arrow sits on the edge facing the pin.
       const vertical = placement === "above" || placement === "below";
       const along = `${arrowOffset - ARROW_HALF}px`;
       const edge = `${-ARROW_HALF}px`;
@@ -95,10 +111,6 @@ function usePinAnchor(
       arrow.style.right = placement === "left" ? edge : "";
       arrow.style.top = vertical ? (placement === "below" ? edge : "") : along;
       arrow.style.bottom = placement === "above" ? edge : "";
-      const origin = vertical ? `${arrowOffset}px ${placement === "above" ? "100%" : "0"}` : `${placement === "right" ? "0" : "100%"} ${arrowOffset}px`;
-      positioner.style.transformOrigin = origin;
-      const content = positioner.firstElementChild;
-      if (content instanceof HTMLElement) content.style.transformOrigin = origin;
     };
     update();
     return () => cancelAnimationFrame(frame);
@@ -140,7 +152,7 @@ function SourceLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-function Photos({ state }: { state: ReturnType<typeof useProjectDetails> }) {
+function Photos({ state }: { state: ProjectDetailsResult }) {
   const box = "relative h-28 w-full shrink-0 snap-center bg-muted sm:h-44";
   if (state.status === "loading") return <div className={`${box} animate-pulse`} aria-hidden />;
   const photos = state.status === "ready" ? state.details.photos : [];
@@ -171,7 +183,7 @@ function Photos({ state }: { state: ReturnType<typeof useProjectDetails> }) {
 }
 
 /** The compact form's photo: one small square next to the title, credit on hover and for screen readers. */
-function Thumbnail({ state }: { state: ReturnType<typeof useProjectDetails> }) {
+function Thumbnail({ state }: { state: ProjectDetailsResult }) {
   const box = "relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted sm:hidden";
   if (state.status === "loading") return <div className={`${box} animate-pulse`} aria-hidden />;
   const photo = state.status === "ready" ? state.details.photos[0] : undefined;
@@ -189,7 +201,7 @@ function Thumbnail({ state }: { state: ReturnType<typeof useProjectDetails> }) {
   );
 }
 
-function Funding({ state, retry }: { state: ReturnType<typeof useProjectDetails>; retry: () => void }) {
+function Funding({ state }: { state: ProjectDetailsResult }) {
   if (state.status === "loading") {
     return (
       <div className="flex flex-col gap-2" aria-busy="true">
@@ -203,7 +215,7 @@ function Funding({ state, retry }: { state: ReturnType<typeof useProjectDetails>
     return (
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-danger">We couldn&apos;t load photos and progress.</p>
-        <button type="button" onClick={retry} className={`h-8 shrink-0 rounded-full px-3 text-sm font-medium text-fg-muted transition-colors duration-200 ease-out hover:bg-muted hover:text-fg ${focusRing}`}>
+        <button type="button" onClick={state.retry} className={`h-8 shrink-0 rounded-full px-3 text-sm font-medium text-fg-muted transition-colors duration-200 ease-out hover:bg-muted hover:text-fg ${focusRing}`}>
           Try again
         </button>
       </div>
@@ -270,10 +282,9 @@ export function ProjectCard({ project, organization, funded, avoidRef, onClose }
       className="absolute top-0 left-0 z-10 w-72 transition-opacity duration-200 ease-out data-hidden:pointer-events-none data-hidden:opacity-0 sm:w-96"
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.96 }}
-        transition={{ type: "spring", bounce: 0, duration: 0.3 }}
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] } }}
+        exit={{ opacity: 0, transition: { duration: 0.12 } }}
         className="relative"
       >
         <div ref={arrowRef} className="absolute size-3 rotate-45 rounded-xs bg-surface" aria-hidden />
@@ -282,7 +293,7 @@ export function ProjectCard({ project, organization, funded, avoidRef, onClose }
           role="dialog"
           aria-labelledby={titleId}
           tabIndex={-1}
-          className="relative max-h-full overflow-hidden rounded-xl bg-surface text-fg shadow-md outline-none"
+          className="relative overflow-y-auto overscroll-contain rounded-xl bg-surface text-fg shadow-md outline-none"
         >
           {/* Phone uses the compact form: a thumbnail instead of the photo strip, so it fits above the pin. */}
           <div className="hidden sm:block">
@@ -293,13 +304,13 @@ export function ProjectCard({ project, organization, funded, avoidRef, onClose }
             type="button"
             onClick={onClose}
             aria-label="Close project card"
-            className={`absolute top-2 right-2 flex size-9 items-center justify-center rounded-full bg-surface text-fg shadow-sm transition-shadow duration-200 ease-out hover:shadow-md sm:size-11 ${focusRing}`}
+            className={`absolute top-2 right-2 flex size-11 items-center justify-center rounded-full bg-surface text-fg shadow-sm transition-shadow duration-200 ease-out hover:shadow-md ${focusRing}`}
           >
             <X className="size-5" aria-hidden />
           </button>
 
           <div className="flex flex-col gap-3 p-3 sm:gap-4 sm:p-5">
-            <div className="flex items-start gap-3 pr-10 sm:pr-0">
+            <div className="flex items-start gap-3 pr-12 sm:pr-0">
               <Thumbnail state={details} />
               <div className="flex min-w-0 flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -311,7 +322,7 @@ export function ProjectCard({ project, organization, funded, avoidRef, onClose }
                     <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-medium text-success">Funded by you</span>
                   )}
                 </div>
-                <h3 id={titleId} className="line-clamp-2 text-base font-semibold sm:text-lg">
+                <h3 id={titleId} className="line-clamp-2 text-lg font-semibold">
                   {project.title}
                 </h3>
                 <p className="flex items-center gap-1 text-sm text-fg-muted">
@@ -323,7 +334,7 @@ export function ProjectCard({ project, organization, funded, avoidRef, onClose }
               </div>
             </div>
 
-            <Funding state={details} retry={details.retry} />
+            <Funding state={details} />
 
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-fg tabular-nums">

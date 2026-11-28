@@ -76,8 +76,6 @@ export type DonorState = {
 /** What the project card loads on open: the evidence kept out of the compact globe payload. Payload of GET /api/projects/[id]. */
 export type ProjectDetails = {
   projectId: string;
-  /** The real project page, where the donor can read more or check the facts. */
-  projectUrl: Source;
   photos: { src: string; credit: string; source: Source }[];
   /** Null when the organization publishes no progress. Euro amounts are null when only the percentage is known. */
   funding: { progressPct: number; raisedEur: number | null; goalEur: number | null; source: Source } | null;

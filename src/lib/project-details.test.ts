@@ -41,10 +41,9 @@ function candidate(project: Partial<Candidate["projects"][number]> = {}): Candid
   };
 }
 
-test("a project's details carry its bundled photo, euro funding progress and real project page", () => {
+test("a project's details carry its bundled photo and euro funding progress", () => {
   assert.deepEqual(toProjectDetails(candidate(), "welthungerhilfe-148716"), {
     projectId: "welthungerhilfe-148716",
-    projectUrl: PROJECT_URL,
     photos: [{ src: "/demo/148716.jpg", credit: "Published by Welthungerhilfe", source: API_URL }],
     funding: { progressPct: 75, raisedEur: 35708, goalEur: 47608, source: API_URL },
   });

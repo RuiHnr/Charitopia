@@ -178,7 +178,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
       </div>
       <SrOnlyLists layers={layers} />
 
-      {/* reducedMotion="user": with the OS setting on, the card fades without scaling. */}
+      {/* reducedMotion="user": with the OS setting on, the card fades without sliding. */}
       <MotionConfig reducedMotion="user">
         <AnimatePresence>
           {selectedProject && selectedOrganization && (

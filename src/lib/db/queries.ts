@@ -28,8 +28,12 @@ export async function getProjectDetails(projectId: string): Promise<ProjectDetai
     .where(eq(ingestionRecords.organizationId, project.organizationId))
     .orderBy(desc(sql`rowid`));
   for (const record of records) {
-    const details = toProjectDetails(parseCandidate(record.candidateJson), projectId);
-    if (details) return details;
+    try {
+      const details = toProjectDetails(parseCandidate(record.candidateJson), projectId);
+      if (details) return details;
+    } catch (err) {
+      console.error(`Skipping an unreadable ingestion record for ${project.organizationId}`, err);
+    }
   }
   return null;
 }

@@ -8,7 +8,6 @@ const TIMEOUT_MS = 8000;
 
 const detailsSchema: z.ZodType<ProjectDetails> = z.object({
   projectId: z.string(),
-  projectUrl: z.string().url(),
   photos: z.array(z.object({ src: z.string().min(1), credit: z.string(), source: z.string().url() })),
   funding: z
     .object({
@@ -24,9 +23,12 @@ const responseSchema = z.object({ data: detailsSchema });
 // Details don't change during a session, so reopening a card is instant.
 const cache = new Map<string, ProjectDetails>();
 
-type ProjectDetailsState = { status: "loading" } | { status: "error" } | { status: "ready"; details: ProjectDetails };
+export type ProjectDetailsState = { status: "loading" } | { status: "error" } | { status: "ready"; details: ProjectDetails };
 
-export function useProjectDetails(projectId: string): ProjectDetailsState & { retry: () => void } {
+export type ProjectDetailsResult = ProjectDetailsState & { retry: () => void };
+
+// TODO(hackathon): no offline fallback yet; with the server down the card shows its error state (the globe can't load either).
+export function useProjectDetails(projectId: string): ProjectDetailsResult {
   const [state, setState] = useState<ProjectDetailsState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -41,8 +43,11 @@ export function useProjectDetails(projectId: string): ProjectDetailsState & { re
 
     fetch(`/api/projects/${encodeURIComponent(projectId)}`, { signal: controller.signal })
       .then(async (res) => {
+        if (res.status === 404) return { projectId, photos: [], funding: null };
         if (!res.ok) throw new Error(`GET /api/projects/${projectId} returned ${res.status}`);
-        const { data } = responseSchema.parse(await res.json());
+        return responseSchema.parse(await res.json()).data;
+      })
+      .then((data) => {
         cache.set(projectId, data);
         if (!cancelled) setState({ status: "ready", details: data });
       })
