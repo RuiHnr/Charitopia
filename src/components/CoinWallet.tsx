@@ -92,7 +92,7 @@ export function CoinWallet({
           <p className="text-sm text-fg-muted">Demo wallet</p>
           <p className="text-3xl font-bold tabular-nums">{formatEur(availableEur)}</p>
         </div>
-        <Button variant="raised" size="sm" on="surface" onClick={onTopUp} disabled={toppingUp}>
+        <Button variant="raised" size="sm" ringOffset="surface" onClick={onTopUp} disabled={toppingUp}>
           <Plus className="size-4" aria-hidden />
           Top up {formatEur(TOP_UP_EUR)}
         </Button>
@@ -110,7 +110,7 @@ export function CoinWallet({
       </p>
 
       {allocatedEur > 0 && (
-        <Button variant="solid" size="lg" on="surface" onClick={onReview}>
+        <Button variant="solid" size="lg" ringOffset="surface" onClick={onReview}>
           Review {formatEur(allocatedEur)} for {targetSummary}
         </Button>
       )}

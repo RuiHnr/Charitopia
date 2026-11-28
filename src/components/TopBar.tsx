@@ -4,6 +4,7 @@ import { ChartPie, Globe as GlobeIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRef, type ReactNode } from "react";
 import { ArchetypeAvatar } from "./ArchetypeAvatar";
+import { depthLook } from "./ui/button-classes";
 
 const TRIPLE_CLICK_MS = 800;
 
@@ -79,12 +80,10 @@ export function TopBar({ active, onReset, search }: TopBarProps) {
                 aria-selected={selected}
                 aria-current={selected ? "page" : undefined}
                 className={[
-                  "flex h-11 flex-1 items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors duration-200 ease-out",
+                  "flex h-11 flex-1 items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors ease-out",
                   focusRing,
                   // Soft depth like the soft button (docs/adr/0002-soft-depth-on-interactive-elements.md).
-                  selected
-                    ? "bg-linear-to-b from-primary-soft-start to-primary-soft text-primary shadow-depth-soft"
-                    : "text-fg-muted hover:text-fg",
+                  selected ? depthLook.soft : "text-fg-muted hover:text-fg",
                 ].join(" ")}
               >
                 <Icon className={selected ? "size-5 drop-shadow-depth-icon" : "size-5"} aria-hidden />

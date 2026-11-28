@@ -33,7 +33,7 @@ Personality: airy, calm and trustworthy. Sky-to-white backgrounds, floating whit
 | `glass` / `glass-border` | The organization row only (see Components) |
 | `fg` / `fg-muted` / `fg-subtle` | Navy text / labels and second lines / placeholders and disabled only (3:1) |
 | `primary` (+ `-hover`, `-fg`, `-soft`) | Blue: selected text and icons, links, focus. `primary-soft` is the pale pill behind a selected or primary item |
-| `primary-start` / `primary-soft-start` | Gradient starts of the solid (`→ primary-hover`) and soft (`→ primary-soft`) buttons only |
+| `primary-start` / `primary-soft-start` | Gradient starts of the solid (`→ primary → primary-hover`) and soft (`→ primary-soft`) buttons only |
 | `shadow-depth-{solid,soft,raised}` (+ `-hover`, `-pressed`), `drop-shadow-depth-icon` | Depth on pressable things only: inner highlight + tinted glow; pressed turns inset |
 | `accent` (+ `-fg`, `-soft`) | Gold, money only: coins, flight arcs, the admin-share chip, drop-target ring, the Send icon, total-given icon |
 | `success` (+ `-soft`) | Green, impact: progress bars, funded states, positive numbers. Never a button color |
@@ -79,8 +79,8 @@ Inter (sans) + Plus Jakarta Sans (display) + JetBrains Mono via `next/font` in `
 
 Primitives live in `src/components/ui/`. Buttons, chips and tabs are pills. **Soft depth marks what you can press** ([ADR 0002](docs/adr/0002-soft-depth-on-interactive-elements.md)): buttons and the selected tab get a gradient, a white inner highlight and a blue-tinted glow; panels, cards, tiles, chips and coins stay flat.
 
-- **Button** (`<Button variant size on>` from `src/components/ui/Button.tsx`; links that look like a button use `buttonClasses(variant, size, on)`). Pill, `font-medium`, `focus-visible:ring-2 ring-ring ring-offset-2`, `disabled:opacity-50`. `on="surface"` when it sits on a white panel so the ring gap matches. Sizes `sm` h-8 px-3 text-sm · `md` h-10 px-4 · `lg` h-12 px-6 · `icon` size-11 (+ `aria-label`). Icon left, `size-5`. Loading shows a spinner at fixed width.
-  - `solid`: diagonal gradient `primary-start → primary-hover`, white text, blue glow. **The one main action per view**: Send, Review, error-state "Try again", empty-state action, the intro's Continue
+- **Button** (`<Button variant size ringOffset>` from `src/components/ui/Button.tsx`; links that look like a button use `buttonClasses(variant, size, ringOffset)`). Pill, `font-medium`, `focus-visible:ring-2 ring-ring ring-offset-2`, `disabled:opacity-50`. `ringOffset="surface"` when it sits on a white panel so the ring gap matches. Sizes `sm` h-8 px-3 text-sm · `md` h-10 px-4 · `lg` h-12 px-6 · `icon` size-11 (+ `aria-label`). Icon left, `size-5`. Loading shows a spinner at fixed width.
+  - `solid`: diagonal gradient `primary-start → primary → primary-hover` (light sky corner, primary under the label), white text, blue glow. **The one main action per view**: Send, Review, error-state "Try again", empty-state action, the intro's Continue
   - `soft`: `primary-soft-start → primary-soft` top to bottom, `text-primary`, inner highlight. Normal actions (project page link)
   - `raised`: `surface → muted` top to bottom, `text-fg`, white highlight, blue-tinted shadow. Round icon buttons (search, close card), Top up, the remove-coin buttons in review
   - `ghost`: flat, `text-fg-muted hover:bg-muted hover:text-fg`. Quiet actions (Keep editing, close search, inline retry)

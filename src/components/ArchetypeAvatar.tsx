@@ -1,4 +1,5 @@
 import { UserRound } from "lucide-react";
+import { depthLook } from "./ui/button-classes";
 
 type ArchetypeAvatarProps = {
   /** e.g. { name: "The Educator", initial: "E" }; null until the donor has done the intro. */
@@ -15,7 +16,7 @@ export function ArchetypeAvatar({ archetype }: ArchetypeAvatarProps) {
       aria-label={label}
       title={label}
       // Same raised white as the search button beside it, without hover or press: it isn't clickable.
-      className="flex size-11 items-center justify-center rounded-full bg-linear-to-b from-surface to-muted text-primary shadow-depth-raised"
+      className={`flex size-11 items-center justify-center rounded-full text-primary ${depthLook.raised}`}
     >
       {archetype ? (
         <span className="font-display text-lg font-bold">{archetype.initial}</span>

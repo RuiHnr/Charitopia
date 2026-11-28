@@ -21,7 +21,7 @@ export function ImpactDashboard() {
   if (state.status === "error") return (
     <section role="alert" className="flex flex-col items-center gap-4 rounded-xl bg-surface p-6 text-center shadow-md">
       <p className="text-danger">We couldn’t load your impact. Please try again.</p>
-      <Button variant="solid" on="surface" onClick={state.retry}>Try again</Button>
+      <Button variant="solid" ringOffset="surface" onClick={state.retry}>Try again</Button>
     </section>
   );
   const { data } = state;

@@ -6,7 +6,7 @@ const classes = (...args: Parameters<typeof buttonClasses>) => buttonClasses(...
 
 test("solid is a blue diagonal gradient with white text and a glow that reacts to hover and press", () => {
   const solid = classes("solid");
-  for (const c of ["bg-linear-to-br", "from-primary-start", "to-primary-hover", "text-primary-fg", "shadow-depth-solid", "hover:shadow-depth-solid-hover", "active:shadow-depth-solid-pressed"]) {
+  for (const c of ["bg-linear-to-br", "from-primary-start", "via-primary", "to-primary-hover", "text-primary-fg", "shadow-depth-solid", "hover:shadow-depth-solid-hover", "active:shadow-depth-solid-pressed"]) {
     assert.ok(solid.includes(c), `missing ${c}`);
   }
 });
@@ -60,4 +60,10 @@ test("the focus ring offset matches what the button sits on", () => {
   assert.ok(classes("solid").includes("focus-visible:ring-offset-bg"), "page background by default");
   const onPanel = classes("solid", "md", "surface");
   assert.ok(onPanel.includes("focus-visible:ring-offset-surface") && !onPanel.includes("focus-visible:ring-offset-bg"));
+});
+
+test("transitions use the duration token, so reduced motion zeroes them", () => {
+  for (const variant of ["solid", "soft", "raised", "ghost", "danger"] as const) {
+    assert.ok(!classes(variant).some((c) => /^duration-\d/.test(c)), `${variant} hard-codes a duration`);
+  }
 });

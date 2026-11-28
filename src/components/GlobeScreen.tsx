@@ -75,7 +75,7 @@ function WalletError({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="flex w-80 max-w-full flex-col gap-4 rounded-lg border border-border bg-surface p-6 shadow-md">
       <p className="text-danger">We couldn&apos;t load your wallet.</p>
-      <Button variant="solid" on="surface" onClick={onRetry}>
+      <Button variant="solid" ringOffset="surface" onClick={onRetry}>
         Try again
       </Button>
     </div>

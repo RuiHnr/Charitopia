@@ -217,7 +217,7 @@ function Funding({ state }: { state: ProjectDetailsResult }) {
     return (
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-danger">We couldn&apos;t load photos and progress.</p>
-        <Button variant="ghost" size="sm" on="surface" onClick={state.retry}>
+        <Button variant="ghost" size="sm" ringOffset="surface" onClick={state.retry}>
           Try again
         </Button>
       </div>
@@ -305,7 +305,7 @@ export function ProjectCard({ project, organization, funded, avoidRef, onClose }
           <Button
             variant="raised"
             size="icon"
-            on="surface"
+            ringOffset="surface"
             onClick={onClose}
             aria-label="Close project card"
             className="absolute top-2 right-2"

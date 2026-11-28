@@ -4,12 +4,20 @@ export type ButtonVariant = "solid" | "soft" | "raised" | "ghost" | "danger";
 const press =
   "motion-safe:not-disabled:hover:-translate-y-px motion-safe:not-disabled:active:translate-y-0 motion-safe:not-disabled:active:scale-97";
 
-// Depth (gradient + inner highlight + tinted glow) marks what can be pressed; ghost and danger stay flat
-// (docs/adr/0002-soft-depth-on-interactive-elements.md).
+/** The resting depth looks, without hover or press, for pressable-looking things that aren't buttons
+ *  (the selected tab, the avatar). Depth marks what can be pressed; ghost and danger stay flat
+ *  (docs/adr/0002-soft-depth-on-interactive-elements.md). */
+export const depthLook = {
+  // The light corner is too pale for white text, so primary sits in the middle where the label is.
+  solid: "bg-linear-to-br from-primary-start via-primary to-primary-hover text-primary-fg shadow-depth-solid",
+  soft: "bg-linear-to-b from-primary-soft-start to-primary-soft text-primary shadow-depth-soft",
+  raised: "bg-linear-to-b from-surface to-muted shadow-depth-raised",
+} as const;
+
 const variants: Record<ButtonVariant, string> = {
-  solid: `bg-linear-to-br from-primary-start to-primary-hover text-primary-fg shadow-depth-solid hover:shadow-depth-solid-hover active:shadow-depth-solid-pressed ${press}`,
-  soft: `bg-linear-to-b from-primary-soft-start to-primary-soft text-primary shadow-depth-soft hover:shadow-depth-soft-hover active:shadow-depth-soft-pressed ${press}`,
-  raised: `bg-linear-to-b from-surface to-muted text-fg shadow-depth-raised hover:shadow-depth-raised-hover active:shadow-depth-raised-pressed ${press}`,
+  solid: `${depthLook.solid} hover:shadow-depth-solid-hover active:shadow-depth-solid-pressed ${press}`,
+  soft: `${depthLook.soft} hover:shadow-depth-soft-hover active:shadow-depth-soft-pressed ${press}`,
+  raised: `${depthLook.raised} text-fg hover:shadow-depth-raised-hover active:shadow-depth-raised-pressed ${press}`,
   ghost: "text-fg-muted hover:bg-muted hover:text-fg",
   danger: "bg-danger text-danger-fg hover:opacity-90",
 };
@@ -32,9 +40,9 @@ const ringOffset: Record<ButtonSurface, string> = {
 };
 
 const base =
-  "inline-flex shrink-0 items-center justify-center rounded-full font-medium select-none transition duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex shrink-0 items-center justify-center rounded-full font-medium select-none transition ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Classes for anything that looks like a button: the Button component, and links styled as one. */
-export function buttonClasses(variant: ButtonVariant, size: ButtonSize = "md", on: ButtonSurface = "bg"): string {
-  return `${base} ${ringOffset[on]} ${sizes[size]} ${variants[variant]}`;
+export function buttonClasses(variant: ButtonVariant, size: ButtonSize = "md", ringOffsetOn: ButtonSurface = "bg"): string {
+  return `${base} ${ringOffset[ringOffsetOn]} ${sizes[size]} ${variants[variant]}`;
 }

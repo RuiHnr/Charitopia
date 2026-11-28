@@ -140,7 +140,7 @@ export function GlobeSearch({ data, onPick }: GlobeSearchProps) {
                     className="h-11 min-w-0 flex-1 bg-transparent text-base text-fg placeholder:text-fg-subtle focus:outline-none"
                   />
                 </div>
-                <Button variant="ghost" size="icon" on="surface" aria-label="Close search" onClick={close}>
+                <Button variant="ghost" size="icon" ringOffset="surface" aria-label="Close search" onClick={close}>
                   <X className="size-5" aria-hidden />
                 </Button>
               </div>

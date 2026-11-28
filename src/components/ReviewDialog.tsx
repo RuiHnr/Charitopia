@@ -73,7 +73,7 @@ export function ReviewDialog({ open, review, sending, error, onRemoveCoin, onSen
                     key={coin.id}
                     variant="raised"
                     size="sm"
-                    on="surface"
+                    ringOffset="surface"
                     onClick={() => onRemoveCoin(coin.id)}
                     disabled={sending}
                     aria-label={`Remove a ${formatEur(coin.amountEur)} coin from ${row.title}`}
@@ -104,13 +104,13 @@ export function ReviewDialog({ open, review, sending, error, onRemoveCoin, onSen
         )}
 
         <div className="flex justify-end gap-3">
-          <Button variant="ghost" size="lg" on="surface" onClick={onClose} disabled={sending}>
+          <Button variant="ghost" size="lg" ringOffset="surface" onClick={onClose} disabled={sending}>
             Keep editing
           </Button>
           <Button
             variant="solid"
             size="lg"
-            on="surface"
+            ringOffset="surface"
             onClick={onSend}
             disabled={sending || review.rows.length === 0}
             className="min-w-32"
