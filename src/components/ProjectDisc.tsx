@@ -4,8 +4,8 @@ import { motion } from "motion/react";
 import { GLIDE_MS, type Building } from "./utopia-content";
 
 const GLIDE_S = GLIDE_MS / 1000;
-// A project pin is a 16px ring (Globe.tsx › pinElement); the disc starts at the building's 56px.
-const PIN_SCALE = 16 / 56;
+// An unfunded project pin is a 28px ring (Globe.tsx › pinElement); the disc starts at the building's 56px.
+const PIN_SCALE = 28 / 56;
 
 /**
  * One of a building's real projects. Invisible on its building during the intro; in the twist it

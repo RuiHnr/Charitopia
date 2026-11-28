@@ -18,6 +18,7 @@ import {
   type DonationTarget,
 } from "@/lib/allocation";
 import { TOP_UP_EUR } from "@/lib/donations";
+import { planFlow, type FlowPlan } from "@/lib/flow";
 import { formatEur } from "@/lib/format";
 import { scopeLayers, toGlobeLayers } from "@/lib/globe-layers";
 import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
@@ -30,6 +31,7 @@ import type { SearchResult } from "@/lib/search";
 import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, Organization, PlacedHand } from "@/lib/types";
 import { BrowsePanel } from "./BrowsePanel";
 import { CoinWallet } from "./CoinWallet";
+import { FlowReceipt } from "./FlowReceipt";
 import type { GlobeFocus, GlobeStage } from "./Globe";
 import { GlobeSearch } from "./GlobeSearch";
 import { OrganizationCard } from "./OrganizationCard";
@@ -145,6 +147,9 @@ function DonateLayer({
   const organizationRailRef = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<GlobeFocus | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  // The money flow after Send; `landed` once the gold has reached every destination.
+  const [flow, setFlow] = useState<FlowPlan | null>(null);
+  const [landed, setLanded] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [categories, setCategories] = useState<Category[]>([]);
   const [sort, setSort] = useState<BrowseSort>("recommended");
@@ -169,7 +174,7 @@ function DonateLayer({
   }, [message]);
 
   const walletEur = donor.status === "ready" ? donor.donor.walletEur : 0;
-  const fundedIds = donor.status === "ready" ? donor.donor.fundedProjectIds : null;
+  const given = donor.status === "ready" ? donor.donor : undefined;
   // What the globe and the side panel show, so pins, headquarters and tiles always agree. Review,
   // names and search keep the full `data`, so coins on a target the filter hides still count and
   // search still finds everything.
@@ -177,14 +182,38 @@ function DonateLayer({
     () => browse(data, hands, { recommendationOn, categories, sort }),
     [data, hands, recommendationOn, categories, sort],
   );
-  const fundedSet = useMemo(() => new Set(fundedIds), [fundedIds]);
-  const allLayers = useMemo(() => toGlobeLayers(shown, fundedSet), [shown, fundedSet]);
+  // The server already counts the new donations as funded; the pins wait until the gold arrives.
+  const allLayers = useMemo(() => {
+    const inFlight = flow && !landed ? new Set(flow.landings.filter((l) => l.kind === "project").map((l) => l.id)) : null;
+    if (!given || !inFlight) return toGlobeLayers(shown, given);
+    const givenByProjectEur = Object.fromEntries(Object.entries(given.givenByProjectEur).filter(([id]) => !inFlight.has(id)));
+    return toGlobeLayers(shown, { ...given, givenByProjectEur });
+  }, [shown, given, flow, landed]);
+  const fundedSet = useMemo(() => new Set(allLayers.pins.filter((p) => p.funded).map((p) => p.id)), [allLayers]);
   const projectTiles = useMemo(() => toProjectTiles(shown, fundedSet), [shown, fundedSet]);
+  const landedKeys = useMemo(
+    () => new Set(flow && landed ? flow.landings.map((l) => targetKey(l)) : []),
+    [flow, landed],
+  );
+  const onFlowLanded = useCallback(() => setLanded(true), []);
   const allocatedKeys = useMemo(() => new Set(allocation.coins.map((c) => targetKey(c.target))), [allocation]);
   // The globe follows the panel's tab; an open card's target shows as a temporary marker (ADR 0004).
+  // While the money flows (and its receipt is open), every headquarters and destination on its way
+  // stays visible on either tab: the admin share drops at the headquarters, the gold lands on pins.
+  const keptKeys = useMemo(
+    () =>
+      flow
+        ? new Set([
+            ...allocatedKeys,
+            ...flow.landings.map((l) => targetKey(l)),
+            ...flow.chips.map((c) => targetKey({ kind: "organization", id: c.organizationId })),
+          ])
+        : allocatedKeys,
+    [flow, allocatedKeys],
+  );
   const layers = useMemo(
-    () => scopeLayers(allLayers, view, { selected, allocatedKeys }),
-    [allLayers, view, selected, allocatedKeys],
+    () => scopeLayers(allLayers, view, { selected, allocatedKeys: keptKeys }),
+    [allLayers, view, selected, keptKeys],
   );
   const tiles = useMemo(() => {
     const ordered = focus?.selected.kind === "organization"
@@ -227,12 +256,17 @@ function DonateLayer({
   const onSend = async () => {
     setSending(true);
     setSendError(null);
+    // Planned from the review being sent, before the allocation is cleared.
+    const plan = planFlow(review, data);
     const result = await donor.send({ items: toDonationItems(review) });
     setSending(false);
     if (!result.ok) return setSendError(result.message);
     setAllocation(emptyAllocation());
     setReviewOpen(false);
-    setMessage({ tone: "success", text: `Sent ${formatEur(review.total.amountEur)}. Thank you!` });
+    setSelected(null);
+    // The wow moment: golden rivers, then the flow receipt replaces a "sent" toast.
+    setLanded(false);
+    setFlow(plan);
   };
 
   const onTopUp = async () => {
@@ -248,6 +282,8 @@ function DonateLayer({
     if (!result.ok) return setMessage({ tone: "danger", text: result.message });
     setAllocation(emptyAllocation());
     setReviewOpen(false);
+    setFlow(null);
+    setLanded(false);
     setMessage({ tone: "success", text: "Demo reset." });
     onDonorReset();
   };
@@ -317,7 +353,16 @@ function DonateLayer({
       )}
       {/* isolate: globe.gl gives every pin its own z-index; contain them so the card stays on top. */}
       <div className="isolate size-full">
-        <Globe layers={layers} allocatedKeys={allocatedKeys} focus={focus} stage={stage} buildings={buildings} />
+        <Globe
+          layers={layers}
+          allocatedKeys={allocatedKeys}
+          focus={focus}
+          stage={stage}
+          buildings={buildings}
+          flow={flow}
+          onFlowLanded={onFlowLanded}
+          landedKeys={landedKeys}
+        />
       </div>
       {real && <SrOnlyLists layers={layers} />}
 
@@ -329,7 +374,7 @@ function DonateLayer({
               key={selectedProject.id}
               project={selectedProject}
               organization={projectOrganization}
-              funded={fundedIds?.includes(selectedProject.id) ?? false}
+              funded={(given?.givenByProjectEur[selectedProject.id] ?? 0) > 0}
               avoidRef={bottomUiRef}
               sideAvoidRef={organizationRailRef}
               onClose={closeCard}
@@ -350,12 +395,28 @@ function DonateLayer({
             />
           )}
         </AnimatePresence>
+        {/* Its own presence: the receipt can stay open next to a card (the cards swap with mode="wait"). */}
+        <AnimatePresence>
+          {flow && landed && (
+            <FlowReceipt
+              key="receipt"
+              receipt={flow.receipt}
+              onDone={() => {
+                setFlow(null);
+                setLanded(false);
+              }}
+            />
+          )}
+        </AnimatePresence>
       </MotionConfig>
 
       {/* The wallet stays below the globe; the side panel has its own scroll area. */}
       <div
         ref={bottomUiRef}
-        className={`pointer-events-none absolute inset-x-4 bottom-20 flex flex-col gap-4 sm:bottom-4 sm:flex-row sm:items-end ${real ? "" : "hidden"}`}
+        className={`pointer-events-none absolute inset-x-4 bottom-20 flex-col gap-4 sm:bottom-4 sm:flex-row sm:items-end ${
+          // Hidden while the money flows; back next to the receipt (on phones the receipt needs the space).
+          !real || (flow && !landed) ? "hidden" : flow ? "hidden sm:flex" : "flex"
+        }`}
       >
         <div className="pointer-events-auto shrink-0">
           {donor.status === "loading" && <WalletSkeleton />}

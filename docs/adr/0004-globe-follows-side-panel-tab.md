@@ -7,6 +7,7 @@ Three things show regardless of the tab, so the globe never hides where money is
 - **The open card's target.** Opening a project from an organization's card (or from search) on the Organizations tab shows a temporary pin, so the project card has something to anchor to. When the card closes, the pin disappears again (option A).
 - **Targets with coins in the allocation**, so every coin has a visible destination before Send and during the flight.
 - **Funded projects**, whose filled pins are the donor's impact on the map.
+- **Everything on a flight's way** while it flies and its flow receipt is open: the headquarters where the admin share drops and every destination, so the wow moment plays out in full on either tab.
 
 We rejected keeping the temporary pin after the card closes, and switching the panel to Projects when a project is opened from an organization (option B). Both mean the globe no longer matches the tab the donor chose, and switching would change the tab under the donor without them asking.
 

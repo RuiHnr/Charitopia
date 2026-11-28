@@ -54,20 +54,20 @@ test("the wallet loads before the donor profile schema upgrade", () => {
     encoding: "utf8",
   });
 
-  assert.deepEqual(JSON.parse(output), { walletEur: 50, fundedProjectIds: [] });
+  assert.deepEqual(JSON.parse(output), { walletEur: 50, givenByProjectEur: {}, givenByOrganizationEur: {} });
 });
 
 test("a new donor starts with a €50 wallet and no funded projects", async () => {
-  assert.deepEqual(await getDonorState("new-donor"), { walletEur: 50, fundedProjectIds: [] });
+  assert.deepEqual(await getDonorState("new-donor"), { walletEur: 50, givenByProjectEur: {}, givenByOrganizationEur: {} });
 });
 
 test("each top-up adds €50 to the wallet", async () => {
-  assert.deepEqual(await topUpWallet("topping-donor"), { walletEur: 100, fundedProjectIds: [] });
-  assert.deepEqual(await topUpWallet("topping-donor"), { walletEur: 150, fundedProjectIds: [] });
-  assert.deepEqual(await getDonorState("topping-donor"), { walletEur: 150, fundedProjectIds: [] });
+  assert.deepEqual(await topUpWallet("topping-donor"), { walletEur: 100, givenByProjectEur: {}, givenByOrganizationEur: {} });
+  assert.deepEqual(await topUpWallet("topping-donor"), { walletEur: 150, givenByProjectEur: {}, givenByOrganizationEur: {} });
+  assert.deepEqual(await getDonorState("topping-donor"), { walletEur: 150, givenByProjectEur: {}, givenByOrganizationEur: {} });
 });
 
-test("sending debits the wallet and marks only project donations as funded projects", async () => {
+test("sending debits the wallet and tracks euros per project (project donations only) and per organization (all of them)", async () => {
   const result = await sendDonations("sending-donor", {
     items: [
       { projectId: "schools-for-all-chikwawa", amountEur: 20 },
@@ -75,9 +75,14 @@ test("sending debits the wallet and marks only project donations as funded proje
       { organizationId: "forests-now", amountEur: 10 },
     ],
   });
-  // €50 − (€20 + €5 + €10) = €15; the whole-organization donation funds no single project.
-  assert.deepEqual(result, { ok: true, state: { walletEur: 15, fundedProjectIds: ["schools-for-all-chikwawa"] } });
-  assert.deepEqual(await getDonorState("sending-donor"), { walletEur: 15, fundedProjectIds: ["schools-for-all-chikwawa"] });
+  // €50 − (€20 + €5 + €10) = €15. The whole-organization donation counts for Forests Now but for no project.
+  const state = {
+    walletEur: 15,
+    givenByProjectEur: { "schools-for-all-chikwawa": 25 },
+    givenByOrganizationEur: { "schools-for-all": 25, "forests-now": 10 },
+  };
+  assert.deepEqual(result, { ok: true, state });
+  assert.deepEqual(await getDonorState("sending-donor"), state);
 });
 
 test("a later send spends what an earlier send left", async () => {
@@ -88,7 +93,11 @@ test("a later send spends what an earlier send left", async () => {
   });
   assert.deepEqual(await sendDonations("repeat-donor", { items: [{ projectId: "schools-for-all-chikwawa", amountEur: 20 }] }), {
     ok: true,
-    state: { walletEur: 0, fundedProjectIds: ["forests-now-kenya", "schools-for-all-chikwawa"] },
+    state: {
+      walletEur: 0,
+      givenByProjectEur: { "forests-now-kenya": 30, "schools-for-all-chikwawa": 20 },
+      givenByOrganizationEur: { "forests-now": 30, "schools-for-all": 20 },
+    },
   });
 });
 
@@ -100,7 +109,7 @@ test("an allocation larger than the wallet is rejected and nothing is sent", asy
     ],
   });
   assert.deepEqual(result, { ok: false, code: "insufficient_balance" });
-  assert.deepEqual(await getDonorState("overspending-donor"), { walletEur: 50, fundedProjectIds: [] });
+  assert.deepEqual(await getDonorState("overspending-donor"), { walletEur: 50, givenByProjectEur: {}, givenByOrganizationEur: {} });
 });
 
 test("an allocation with an unknown project or organization is rejected and nothing is sent", async () => {
@@ -110,7 +119,7 @@ test("an allocation with an unknown project or organization is rejected and noth
     });
     assert.deepEqual(result, { ok: false, code: "unknown_target" });
   }
-  assert.deepEqual(await getDonorState("confused-donor"), { walletEur: 50, fundedProjectIds: [] });
+  assert.deepEqual(await getDonorState("confused-donor"), { walletEur: 50, givenByProjectEur: {}, givenByOrganizationEur: {} });
 });
 
 test("the demo reset forgets the donor's donations, top-ups and archetype", async () => {
@@ -123,15 +132,23 @@ test("the demo reset forgets the donor's donations, top-ups and archetype", asyn
   ]);
   await topUpWallet("resetting-donor");
   await sendDonations("resetting-donor", { items: [{ projectId: "forests-now-kenya", amountEur: 20 }] });
-  assert.deepEqual(await getDonorState("resetting-donor"), { walletEur: 80, fundedProjectIds: ["forests-now-kenya"] });
+  assert.deepEqual(await getDonorState("resetting-donor"), {
+    walletEur: 80,
+    givenByProjectEur: { "forests-now-kenya": 20 },
+    givenByOrganizationEur: { "forests-now": 20 },
+  });
 
-  assert.deepEqual(await resetDonor("resetting-donor"), { walletEur: 50, fundedProjectIds: [] });
-  assert.deepEqual(await getDonorState("resetting-donor"), { walletEur: 50, fundedProjectIds: [] });
+  assert.deepEqual(await resetDonor("resetting-donor"), { walletEur: 50, givenByProjectEur: {}, givenByOrganizationEur: {} });
+  assert.deepEqual(await getDonorState("resetting-donor"), { walletEur: 50, givenByProjectEur: {}, givenByOrganizationEur: {} });
   assert.equal(await getDonorProfile("resetting-donor"), null);
 });
 
 test("resetting one donor leaves other donors untouched", async () => {
   await sendDonations("bystander-donor", { items: [{ projectId: "forests-now-kenya", amountEur: 10 }] });
   await resetDonor("other-donor");
-  assert.deepEqual(await getDonorState("bystander-donor"), { walletEur: 40, fundedProjectIds: ["forests-now-kenya"] });
+  assert.deepEqual(await getDonorState("bystander-donor"), {
+    walletEur: 40,
+    givenByProjectEur: { "forests-now-kenya": 10 },
+    givenByOrganizationEur: { "forests-now": 10 },
+  });
 });

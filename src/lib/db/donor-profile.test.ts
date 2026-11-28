@@ -46,5 +46,5 @@ test("retaking the intro overwrites the archetype and hands but keeps the wallet
   await saveDonorProfile("retaking-donor", educatorHands);
   assert.deepEqual(await saveDonorProfile("retaking-donor", guardianHands), { archetype: "guardian", hands: guardianHands });
   assert.deepEqual(await getDonorProfile("retaking-donor"), { archetype: "guardian", hands: guardianHands });
-  assert.deepEqual(await getDonorState("retaking-donor"), { walletEur: 100, fundedProjectIds: [] });
+  assert.deepEqual(await getDonorState("retaking-donor"), { walletEur: 100, givenByProjectEur: {}, givenByOrganizationEur: {} });
 });

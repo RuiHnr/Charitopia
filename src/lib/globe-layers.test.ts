@@ -40,14 +40,30 @@ test("each project becomes a pin in its category's color", () => {
       label: "Chikwawa classrooms · Schools for Tomorrow",
       colorToken: "--cat-education",
       funded: false,
+      givenEur: 0,
     },
   ]);
 });
 
-test("a pin is filled once the donor has funded its project", () => {
-  const { pins } = toGlobeLayers(data, new Set(["proj-chikwawa"]));
+test("a pin is funded and carries the euros once the donor has earmarked money for its project", () => {
+  const { pins } = toGlobeLayers(data, {
+    givenByProjectEur: { "proj-chikwawa": 15 },
+    givenByOrganizationEur: { "schools-for-tomorrow": 15 },
+  });
 
   assert.equal(pins[0]!.funded, true);
+  assert.equal(pins[0]!.givenEur, 15);
+});
+
+test("an organization donation reaches the headquarters marker but leaves its project pins unfunded", () => {
+  const { pins, headquarters } = toGlobeLayers(data, {
+    givenByProjectEur: {},
+    givenByOrganizationEur: { "schools-for-tomorrow": 20 },
+  });
+
+  assert.equal(pins[0]!.funded, false);
+  assert.equal(pins[0]!.givenEur, 0);
+  assert.equal(headquarters[0]!.givenEur, 20);
 });
 
 test("each organization's headquarters becomes a marker showing its admin share", () => {
@@ -59,13 +75,14 @@ test("each organization's headquarters becomes a marker showing its admin share"
       lat: 52.52,
       lng: 13.405,
       label: "Schools for Tomorrow · Headquarters, Berlin · 8% admin share",
+      givenEur: 0,
     },
   ]);
 });
 
 test("the globe follows the side panel's tab, keeping open, allocated and funded targets", () => {
-  const pin = (id: string, funded = false) => ({ id, lat: 0, lng: 0, label: id, colorToken: "--cat-education" as const, funded });
-  const hq = (id: string) => ({ id, lat: 0, lng: 0, label: id });
+  const pin = (id: string, funded = false) => ({ id, lat: 0, lng: 0, label: id, colorToken: "--cat-education" as const, funded, givenEur: funded ? 10 : 0 });
+  const hq = (id: string) => ({ id, lat: 0, lng: 0, label: id, givenEur: 0 });
   const layers = { pins: [pin("p-open"), pin("p-coins"), pin("p-funded", true), pin("p-other")], headquarters: [hq("o-open"), hq("o-coins"), hq("o-other")] };
   const allocatedKeys = new Set(["project:p-coins", "organization:o-coins"]);
 
