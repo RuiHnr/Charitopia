@@ -51,3 +51,13 @@ test("organization donations stay unassigned and cent rounding matches the revie
     assert.deepEqual(impact.units, []);
   } finally { client.close(); }
 });
+
+test("a small positive impact estimate is never presented as zero", async () => {
+  const { client, db } = await fixture();
+  try {
+    await client.execute("UPDATE projects SET impact_amount_eur = 9999 WHERE id = 'school'");
+    await client.execute("INSERT INTO donations VALUES ('7','dora','school','a',20,5.8,0)");
+    const impact = await getImpact(db, "dora");
+    assert.equal(impactSentence(impact.units), "Your project share is equivalent to approximately 0.00188 × school desk.");
+  } finally { client.close(); }
+});

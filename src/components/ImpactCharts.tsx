@@ -37,14 +37,14 @@ export function ImpactCharts({ data }: { data: ImpactData }) {
     <div className="grid gap-6 lg:grid-cols-2">
       <ChartPanel title="By category" rows={categories.map((row) => ({ label: row.name, value: row.amountEur }))}>
         <ResponsiveContainer width="100%" height="100%">
-          <PieChart><Pie data={categories} dataKey="amountEur" nameKey="name" innerRadius="55%" outerRadius="85%" isAnimationActive={false}>
+          <PieChart accessibilityLayer={false}><Pie data={categories} dataKey="amountEur" nameKey="name" innerRadius="55%" outerRadius="85%" isAnimationActive={false}>
             {categories.map((row) => <Cell key={row.name} fill={row.color} />)}
-          </Pie><Tooltip /><Legend /></PieChart>
+          </Pie><Tooltip /><Legend formatter={(value: string) => <span className="text-fg">{value}</span>} /></PieChart>
         </ResponsiveContainer>
       </ChartPanel>
       <ChartPanel title="By organization" rows={data.byOrganization.map((row) => ({ label: row.name, value: row.amountEur }))}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data.byOrganization} layout="vertical" margin={{ left: 0, right: 16 }}>
+          <BarChart accessibilityLayer={false} data={data.byOrganization} layout="vertical" margin={{ left: 0, right: 16 }}>
             <XAxis type="number" tickFormatter={(value: number) => formatEur(value)} stroke="var(--fg-muted)" />
             <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 12 }} stroke="var(--fg-muted)" />
             <Tooltip /><Bar dataKey="amountEur" name="Given (€)" fill="var(--primary)" isAnimationActive={false} />
@@ -53,7 +53,7 @@ export function ImpactCharts({ data }: { data: ImpactData }) {
       </ChartPanel>
       <ChartPanel title="Over time" rows={data.overTime.map((row) => ({ label: `${row.date} (UTC)`, value: row.amountEur }))}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data.overTime} margin={{ left: 0, right: 16, top: 8 }}>
+          <LineChart accessibilityLayer={false} data={data.overTime} margin={{ left: 0, right: 16, top: 8 }}>
             <CartesianGrid stroke="var(--border)" vertical={false} />
             <XAxis dataKey="date" tick={{ fontSize: 12 }} stroke="var(--fg-muted)" />
             <YAxis width={48} tickFormatter={(value: number) => formatEur(value)} stroke="var(--fg-muted)" />
@@ -63,9 +63,9 @@ export function ImpactCharts({ data }: { data: ImpactData }) {
       </ChartPanel>
       <ChartPanel title="Where your money went" caption="Projects include the program share of whole-organization donations." rows={[{ label: "Projects", value: data.totals.projectEur }, { label: "Admin", value: data.totals.adminEur }]}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={money} layout="vertical" margin={{ left: 0, right: 16 }}>
+          <BarChart accessibilityLayer={false} data={money} layout="vertical" margin={{ left: 0, right: 16 }}>
             <XAxis type="number" tickFormatter={(value: number) => formatEur(value)} stroke="var(--fg-muted)" /><YAxis type="category" dataKey="name" hide />
-            <Tooltip /><Legend /><Bar dataKey="Projects" name="Projects (€)" stackId="money" fill="var(--success)" isAnimationActive={false} />
+            <Tooltip /><Legend formatter={(value: string) => <span className="text-fg">{value}</span>} /><Bar dataKey="Projects" name="Projects (€)" stackId="money" fill="var(--success)" isAnimationActive={false} />
             <Bar dataKey="Admin" name="Admin (€)" stackId="money" fill="var(--accent)" isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>

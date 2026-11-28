@@ -14,5 +14,7 @@ export const impactSchema: z.ZodType<ImpactData> = z.object({
 export function impactSentence(units: ImpactData["units"]): string {
   if (!units.length) return "Your donations support work distributed by the organizations.";
   const number = new Intl.NumberFormat("en-IE", { maximumFractionDigits: 2 });
-  return `Your project share is equivalent to approximately ${units.map((unit) => `${number.format(unit.quantity)} × ${unit.label}`).join("; ")}.`;
+  const smallNumber = new Intl.NumberFormat("en-IE", { maximumSignificantDigits: 3 });
+  const quantity = (value: number) => (value > 0 && value < 0.01 ? smallNumber : number).format(value);
+  return `Your project share is equivalent to approximately ${units.map((unit) => `${quantity(unit.quantity)} × ${unit.label}`).join("; ")}.`;
 }
