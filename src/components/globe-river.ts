@@ -72,11 +72,6 @@ export type Rivers = {
   dispose(): void;
 };
 
-const smoothstep = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-
 export function createRivers({
   scene,
   legs,
@@ -168,10 +163,9 @@ export function createRivers({
           tangent.subVectors(xyz(b.lat, b.lng, next), xyz(a.lat, a.lng, prev)).normalize();
           up.copy(point).normalize();
           side.crossVectors(tangent, up).normalize();
-          // Narrower at the source, opening up as it flows (the waterfall: thin above, fuller below).
-          const t = i / (n - 1);
+          // The same width along the whole river.
           const core = leg.widthPx * unitsPerPx * point.distanceTo(camera.position);
-          const half = (core * GLOW_SCALE * (0.6 + 0.4 * smoothstep(0, 0.35, t))) / 2;
+          const half = (core * GLOW_SCALE) / 2;
           positions.set([point.x + side.x * half, point.y + side.y * half, point.z + side.z * half], i * 6);
           positions.set([point.x - side.x * half, point.y - side.y * half, point.z - side.z * half], i * 6 + 3);
         }
