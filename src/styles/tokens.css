@@ -26,6 +26,7 @@
   --sand-300: #D2D0BA;
 
   --gold-100: #FBF1D6;
+  --gold-200: #F6DC8E;
   --gold-400: #E9B949;
 
   /* Navy ink, taken from the notification icon in the reference design. */
@@ -102,6 +103,9 @@
   --globe-intro-coast:  var(--toy-grass-600);
   --globe-intro-cloud:  var(--white);
   --globe-intro-shadow: var(--navy-900);
+
+  /* The money flow after Send: a light, liquid gold river. */
+  --flow-river: var(--gold-200);
 
   /* Categories (one per utopia building). Clear hues, readable as icons on white
      and as white icons on the color. Always paired with an icon or label. */

@@ -12,16 +12,16 @@ export const MUNICH: LatLng = { lat: 48.137, lng: 11.575 };
 /** Where the camera returns before the flow starts, whatever the donor rotated to. */
 export const MUNICH_VIEW: View = { ...MUNICH, altitude: 2.2 };
 
-/** Milliseconds for each step of the flow, in order. */
+/** Milliseconds for each step of the flow, in order. Slow on purpose: a calm, magical moment. */
 export const FLOW_TIMING = {
   /** Camera back to Munich. */
-  returnMs: 1000,
+  returnMs: 1400,
   /** Camera to the framing view (fit only; a pan happens during the flow). */
-  frameMs: 900,
-  toHeadquartersMs: 1600,
+  frameMs: 1400,
+  toHeadquartersMs: 3200,
   /** At the headquarters: the admin share drops off. */
-  pauseMs: 600,
-  toProjectMs: 1600,
+  pauseMs: 1400,
+  toProjectMs: 3400,
 } as const;
 
 export type RiverLeg = {
@@ -81,11 +81,11 @@ const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const angleBetween = (a: LatLng, b: LatLng) => Math.acos(Math.min(1, Math.max(-1, dot(toVec(a), toVec(b))))) / RAD;
 
 /** Points along the shortest path on the globe, about every 2°, so the river hugs the surface. */
-export function greatCircle(from: LatLng, to: LatLng): LatLng[] {
+export function greatCircle(from: LatLng, to: LatLng, minSteps = 8): LatLng[] {
   const a = toVec(from);
   const b = toVec(to);
   const omega = Math.acos(Math.min(1, Math.max(-1, dot(a, b))));
-  const steps = Math.max(8, Math.ceil(omega / RAD / 2));
+  const steps = Math.max(minSteps, Math.ceil(omega / RAD / 2));
   if (omega < 1e-9) return [from, to];
   const points: LatLng[] = [];
   for (let i = 0; i <= steps; i++) {
@@ -97,14 +97,61 @@ export function greatCircle(from: LatLng, to: LatLng): LatLng[] {
   return points;
 }
 
+/** Small seeded hash, so a river's wiggle is the same every time it is drawn. */
+function seedOf(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return (h >>> 0) / 4294967296;
+}
+
+/** At most this share of a river's length sideways: a gentle meander, never a squiggle. */
+const MEANDER_SHARE = 0.08;
+const MEANDER_MAX_DEG = 5;
+
+/**
+ * The shortest path, bent into a calm meander like a natural river: a sine wave across the path,
+ * fading to zero at both ends so the river still starts and ends exactly at its places. `seed` (the
+ * leg id) gives each river its own number of bends and phase.
+ */
+export function riverCourse(from: LatLng, to: LatLng, seed: string): LatLng[] {
+  // Dense enough that even a short river draws its bends as a smooth curve.
+  const base = greatCircle(from, to, 48);
+  const a = toVec(from);
+  const b = toVec(to);
+  const lengthDeg = Math.acos(Math.min(1, Math.max(-1, dot(a, b)))) / RAD;
+  const normalRaw: Vec = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const normalLength = Math.hypot(...normalRaw);
+  if (lengthDeg < 1 || normalLength < 1e-9) return base;
+  const n: Vec = [normalRaw[0] / normalLength, normalRaw[1] / normalLength, normalRaw[2] / normalLength];
+
+  const r = seedOf(seed);
+  // 1.5 to 2.5 waves along a long river; a short one (Munich to Bonn) gets one gentle bend, not a squiggle.
+  const bends = lengthDeg < 15 ? 0.5 : 1.5 + Math.floor(r * 3) * 0.5;
+  const phase = r * Math.PI * 2;
+  const amplitude = Math.min(MEANDER_MAX_DEG, lengthDeg * MEANDER_SHARE) * RAD;
+
+  return base.map((p, i) => {
+    if (i === 0 || i === base.length - 1) return p;
+    const t = i / (base.length - 1);
+    // sin(πt) holds the ends in place; the inner sine is the meander itself.
+    const offset = amplitude * Math.sin(Math.PI * t) * Math.sin(bends * Math.PI * 2 * t + phase);
+    const v = toVec(p);
+    return toLatLng([
+      v[0] * Math.cos(offset) + n[0] * Math.sin(offset),
+      v[1] * Math.cos(offset) + n[1] * Math.sin(offset),
+      v[2] * Math.cos(offset) + n[2] * Math.sin(offset),
+    ]);
+  });
+}
+
 /** A spherical point between two places; `t` = 0 is `from`, 1 is `to`. */
 function along(from: LatLng, to: LatLng, t: number): LatLng {
   const pts = greatCircle(from, to);
   return pts[Math.round(t * (pts.length - 1))] ?? to;
 }
 
-/** Wider rivers for more money: 3 px for a coin, up to 8 px from €50. */
-const widthFor = (eur: number) => 3 + 5 * Math.min(1, eur / 50);
+/** Wider rivers for more money: 4 px for a coin, up to 9 px from €50. */
+const widthFor = (eur: number) => 4 + 5 * Math.min(1, eur / 50);
 /** Below this a headquarters counts as "in Munich": no first river, the money is already there. */
 const SAME_PLACE_DEG = 0.5;
 /** Within this angle from their middle, all destinations fit one view. */
@@ -171,7 +218,7 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
     const widthPx = widthFor(amountEur);
     firstWidth.set(id, widthPx);
     if (angleBetween(MUNICH, hq) < SAME_PLACE_DEG) continue;
-    legs.push({ id: `hq:${id}`, stage: "toHeadquarters", from: MUNICH, to: hq, amountEur, widthPx, points: greatCircle(MUNICH, hq) });
+    legs.push({ id: `hq:${id}`, stage: "toHeadquarters", from: MUNICH, to: hq, amountEur, widthPx, points: riverCourse(MUNICH, hq, `hq:${id}`) });
   }
 
   const landings: Landing[] = [];
@@ -187,7 +234,7 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
       const to = { lat: project.lat, lng: project.lng };
       // Narrower than the river into the headquarters: only the project share flows on.
       const widthPx = Math.max(2, Math.min(widthFor(row.projectEur), (firstWidth.get(organizationId) ?? 3) - 1.5));
-      legs.push({ id: `p:${row.key}`, stage: "toProject", from: hq, to, amountEur: row.projectEur, widthPx, points: greatCircle(hq, to) });
+      legs.push({ id: `p:${row.key}`, stage: "toProject", from: hq, to, amountEur: row.projectEur, widthPx, points: riverCourse(hq, to, `p:${row.key}`) });
       landings.push({ kind: "project", id: project.id });
       destinations.push(to);
     } else {

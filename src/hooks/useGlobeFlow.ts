@@ -9,12 +9,15 @@ import { FLOW_TIMING, MUNICH_VIEW, type AdminChip, type FlowPlan, type RiverLeg 
 // grow from Munich to each headquarters, the admin share drops off there, and narrower rivers carry
 // on to the projects. Returns what the Globe hands to globe.gl's paths and HTML layers.
 
-const FRAME_MS = 33; // ~30 fps is plenty for growing rivers and keeps re-renders cheap
-const RIVER_ALTITUDE = 0.007; // just above the land (0.005)
-const CHIP_HOLD_MS = 800; // how long the chip lingers after the pause before it has dropped away
-const PULL_BACK_MS = 1200;
+const FRAME_MS = 16; // every frame: at this slow pace, skipped frames would show as a stutter
+// Just above the land (0.005). One line per river, no glow line around it: a fat line has no joins,
+// so a wider line under it shows its segment gaps as stripes along a curvy river.
+const RIVER_ALTITUDE = 0.008;
+const CHIP_HOLD_MS = 1200; // how long the chip lingers after the pause before it has dropped away
+const PULL_BACK_MS = 2000;
 
-export type RiverPath = { leg: RiverLeg; layer: "glow" | "river" | "shimmer" };
+/** One drawn river; `points` carry their altitude, since globe.gl hands that accessor only the point. */
+export type RiverPath = { leg: RiverLeg; points: { lat: number; lng: number; alt: number }[] };
 export type ChipItem = { kind: "chip"; chip: AdminChip; element: HTMLElement };
 
 /** Timeline offsets (ms from Send) for one plan; a fitted camera adds a framing move before the flow. */
@@ -27,6 +30,8 @@ function timeline(plan: FlowPlan) {
 }
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+/** Starts gently, flows, and settles: the gold eases into each place instead of arriving at speed. */
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 // Several organizations share a city (three in Bonn): their chips stack upwards instead of overlapping.
 const STACK = ["-translate-y-8", "-translate-y-16", "-translate-y-24", "-translate-y-32"];
@@ -37,7 +42,7 @@ function chipElement(chip: AdminChip, stack: number): HTMLElement {
   const label = document.createElement("div");
   label.className = [
     "rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-fg shadow-md tabular-nums",
-    "transition duration-500 ease-out opacity-0",
+    "transition duration-1000 ease-out opacity-0",
     STACK[Math.min(stack, STACK.length - 1)],
   ].join(" ");
   label.textContent = `${formatEur(chip.adminEur)} · ${chip.adminSharePct}% admin`;
@@ -62,7 +67,10 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, onLanded }: 
 
   // Stable per plan: globe.gl matches path and HTML objects by identity, so they are built once.
   const paths = useMemo<RiverPath[]>(
-    () => (plan ? plan.legs.flatMap((leg) => (["glow", "river", "shimmer"] as const).map((layer) => ({ leg, layer }))) : []),
+    () =>
+      plan
+        ? plan.legs.map((leg) => ({ leg, points: leg.points.map((p) => ({ ...p, alt: RIVER_ALTITUDE })) }))
+        : [],
     [plan],
   );
   const chipItems = useMemo<ChipItem[]>(() => {
@@ -148,10 +156,12 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, onLanded }: 
     if (!plan) return () => 0;
     const t = timeline(plan);
     return (leg: RiverLeg) =>
-      leg.stage === "toHeadquarters"
-        ? clamp01((elapsed - t.start) / FLOW_TIMING.toHeadquartersMs)
-        : clamp01((elapsed - t.branchStart) / FLOW_TIMING.toProjectMs);
+      easeInOut(
+        leg.stage === "toHeadquarters"
+          ? clamp01((elapsed - t.start) / FLOW_TIMING.toHeadquartersMs)
+          : clamp01((elapsed - t.branchStart) / FLOW_TIMING.toProjectMs),
+      );
   }, [plan, elapsed]);
 
-  return { paths, chipItems, progress, riverAltitude: RIVER_ALTITUDE };
+  return { paths, chipItems, progress };
 }

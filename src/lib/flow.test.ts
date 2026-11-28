@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { emptyAllocation, addCoin } from "./allocation.ts";
-import { formatImpact, greatCircle, MUNICH, planFlow } from "./flow.ts";
+import { formatImpact, greatCircle, MUNICH, planFlow, riverCourse } from "./flow.ts";
 import { buildReview } from "./review.ts";
 import type { GlobeData } from "./types.ts";
 
@@ -121,4 +121,40 @@ test("close destinations are framed in one view", () => {
 test("destinations on opposite sides of the world make the camera pan", () => {
   const { camera } = plan([["project", "peru", 10], ["project", "borneo", 10]]);
   assert.equal(camera.kind, "pan");
+});
+
+/** Angular distance of a point from the great circle through a and b (both on the equator here). */
+const offEquator = (p: { lat: number }) => Math.abs(p.lat);
+
+test("a river course starts and ends exactly at its places", () => {
+  const from = { lat: 0, lng: 0 };
+  const to = { lat: 0, lng: 60 };
+  const pts = riverCourse(from, to, "leg-a");
+  assert.deepEqual(pts[0], from);
+  assert.deepEqual(pts.at(-1), to);
+});
+
+test("a river course meanders gently: off the straight path, but never far", () => {
+  const pts = riverCourse({ lat: 0, lng: 0 }, { lat: 0, lng: 60 }, "leg-a");
+  const max = Math.max(...pts.map(offEquator));
+  assert.ok(max > 0.5, `should curve, max offset ${max}°`);
+  assert.ok(max <= 60 * 0.08 + 1e-9, `should stay close, max offset ${max}°`);
+  // Smooth: neighbouring points never jump sideways.
+  for (let i = 1; i < pts.length; i++) assert.ok(Math.abs((pts[i]?.lat ?? 0) - (pts[i - 1]?.lat ?? 0)) < 1.5);
+});
+
+test("each river has its own, but repeatable, course", () => {
+  const a1 = riverCourse({ lat: 0, lng: 0 }, { lat: 0, lng: 60 }, "leg-a");
+  const a2 = riverCourse({ lat: 0, lng: 0 }, { lat: 0, lng: 60 }, "leg-a");
+  const b = riverCourse({ lat: 0, lng: 0 }, { lat: 0, lng: 60 }, "leg-b");
+  assert.deepEqual(a1, a2);
+  assert.notDeepEqual(a1, b);
+});
+
+test("planned river legs follow meandering courses", () => {
+  const { legs } = plan([["project", "malawi", 20]]);
+  for (const leg of legs) {
+    assert.deepEqual(leg.points[0], leg.from);
+    assert.deepEqual(leg.points.at(-1), leg.to);
+  }
 });
