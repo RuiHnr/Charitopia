@@ -1,11 +1,13 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Check, ChevronDown, Globe, Search, Sparkles } from "lucide-react";
 import { formatPct } from "@/lib/format";
 import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { OrganizationTile } from "@/lib/organization-row";
-import { CATEGORIES, type Category } from "@/lib/types";
+import { type Category } from "@/lib/types";
+import { useEffect, useRef, useState } from "react";
+import { BUILDINGS } from "./utopia-content";
 import { OrganizationLogo } from "./OrganizationLogo";
 
 // Full class names (not built from the category) so Tailwind sees them in the source.
@@ -69,8 +71,9 @@ function Tile({ tile, allocated }: { tile: OrganizationTile; allocated: boolean 
 
 type OrganizationRowProps = {
   tiles: OrganizationTile[];
-  selectedType: Category | null;
-  onTypeChange: (category: Category | null) => void;
+  selectedTypes: Category[];
+  recommendationOn: boolean;
+  onFilterChange: (mode: "all" | "recommended" | "categories", categories: Category[]) => void;
   /** `targetKey`s with coins in the allocation; those organizations' tiles keep the gold ring until sent. */
   allocatedKeys: ReadonlySet<string>;
   /** Opens organization search. */
@@ -78,30 +81,67 @@ type OrganizationRowProps = {
 };
 
 /** The Organization row (GLOSSARY): drop a coin on a tile to give to the whole organization. */
-export function OrganizationRow({ tiles, selectedType, onTypeChange, allocatedKeys, onShowAll }: OrganizationRowProps) {
+export function OrganizationRow({ tiles, selectedTypes, recommendationOn, onFilterChange, allocatedKeys, onShowAll }: OrganizationRowProps) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [open]);
+  const label = recommendationOn ? "Recommended" : selectedTypes.length ? selectedTypes.map((category) => CATEGORY_LABEL[category]).join(", ") : "All";
+  function toggleCategory(category: Category) {
+    const next = selectedTypes.includes(category) ? selectedTypes.filter((value) => value !== category) : [...selectedTypes, category];
+    onFilterChange(next.length ? "categories" : "all", next);
+  }
   return (
     <section
+      ref={root}
       aria-label="Organizations"
-      className="max-w-full overflow-x-auto rounded-xl border border-glass-border bg-glass p-2 shadow-md backdrop-blur-xl"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); }
+      }}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+      className="relative flex min-h-0 flex-1 flex-col rounded-xl border border-glass-border bg-glass p-2 shadow-md backdrop-blur-xl"
     >
-      <label className="mb-2 flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
-        Charity type
-        <select
-          value={selectedType ?? ""}
-          onChange={(event) => onTypeChange(CATEGORIES.find((category) => category === event.target.value) ?? null)}
-          className="h-11 rounded-md bg-surface px-4 text-fg shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="">All types</option>
-          {CATEGORIES.map((category) => (
-            <option key={category} value={category}>{CATEGORY_LABEL[category]}</option>
+      <button
+        ref={trigger}
+        type="button"
+        aria-label={`Charity filter: ${label}`}
+        aria-expanded={open}
+        aria-controls="organization-filters"
+        onClick={() => setOpen(!open)}
+        className="mb-2 flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-surface px-3 py-2 text-sm font-medium text-fg shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="min-w-0 flex-1 text-left">{label}</span>
+        <ChevronDown aria-hidden className="size-4 shrink-0 text-primary" />
+      </button>
+      {open && (
+        <div id="organization-filters" role="group" aria-label="Charity filters" className="absolute right-0 top-14 z-20 flex max-h-80 w-64 flex-col gap-1 overflow-y-auto rounded-xl bg-surface p-2 shadow-lg">
+          {[{mode: "all" as const, label: "All", icon: Globe}, {mode: "recommended" as const, label: "Recommended", icon: Sparkles}].map(({mode, label: option, icon: Icon}) => {
+            const selected = mode === "recommended" ? recommendationOn : !recommendationOn && selectedTypes.length === 0;
+            return <button key={mode} type="button" aria-pressed={selected} onClick={() => { onFilterChange(mode, []); setOpen(false); }} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-left text-sm text-fg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Icon aria-hidden className="size-5 text-primary" /><span className="flex-1">{option}</span>{selected && <Check aria-hidden className="size-4 text-primary" />}
+            </button>;
+          })}
+          <p className="border-t border-border px-3 pt-2 text-xs text-fg-muted">Or choose multiple types</p>
+          {BUILDINGS.map(({category, icon: Icon, iconClass}) => (
+            <label key={category} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm text-fg hover:bg-muted focus-within:ring-2 focus-within:ring-ring">
+              <Icon aria-hidden className={`size-5 ${iconClass}`} />
+              <span className="flex-1">{CATEGORY_LABEL[category]}</span>
+              <input type="checkbox" checked={!recommendationOn && selectedTypes.includes(category)} onChange={() => toggleCategory(category)} className="size-4 accent-primary" />
+            </label>
           ))}
-        </select>
-      </label>
-      {tiles.length === 0 && (
-        <p role="status" className="p-3 text-sm text-fg-muted">No organizations match these filters. Try All types or turn off recommendations.</p>
+        </div>
       )}
-      {/* Phone: a horizontal scroll strip that snaps tile by tile. */}
-      <ul className="flex snap-x snap-mandatory gap-2">
+      {tiles.length === 0 && (
+        <p role="status" className="p-3 text-sm text-fg-muted">No organizations match. Choose All to see more.</p>
+      )}
+      <ul className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto p-1">
         {tiles.map((tile) => (
           <Tile key={tile.id} tile={tile} allocated={allocatedKeys.has(targetKey({ kind: "organization", id: tile.id }))} />
         ))}

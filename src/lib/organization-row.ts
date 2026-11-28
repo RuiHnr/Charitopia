@@ -28,12 +28,13 @@ export function organizationInitials(name: string): string {
 export function toOrganizationTiles(
   data: GlobeData,
   limit = ORGANIZATION_ROW_LIMIT,
-  selectedType: Category | null = null,
+  selectedTypes: Category | readonly Category[] | null = null,
 ): OrganizationTile[] {
   // Use the caller's recommended projects so the manual choice intersects with recommendations.
   // Match any project category, and filter before limiting so later organizations remain reachable.
-  const matchingIds = selectedType === null ? null : new Set(
-    data.projects.filter((project) => project.category === selectedType).map((project) => project.organizationId),
+  const categories = selectedTypes === null ? null : typeof selectedTypes === "string" ? [selectedTypes] : selectedTypes;
+  const matchingIds = categories === null ? null : new Set(
+    data.projects.filter((project) => categories.includes(project.category)).map((project) => project.organizationId),
   );
   return data.organizations.filter((organization) => matchingIds === null || matchingIds.has(organization.id)).slice(0, limit).map((o) => {
     const projects = data.projects.filter((p) => p.organizationId === o.id);
