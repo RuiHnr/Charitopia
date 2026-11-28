@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { useRef, type RefObject } from "react";
 import { usePinAnchor, useCardFocus } from "@/hooks/useDetailCard";
 import { organizationInitials } from "@/lib/organization-row";
+import { organizationProfiles } from "@/lib/organization-profiles";
 import { formatPct } from "@/lib/format";
 import type { Organization, Project } from "@/lib/types";
 import { OrganizationLogo } from "./OrganizationLogo";
@@ -27,6 +28,7 @@ export function OrganizationCard({ organization, projects, avoidRef, onClose, on
   const marker = { kind: "organization" as const, id: organization.id };
   usePinAnchor(marker, positionerRef, arrowRef, avoidRef);
   useCardFocus(marker, cardRef, onClose);
+  const profile = organizationProfiles[organization.id];
   const titleId = `organization-card-${organization.id}`;
 
   return (
@@ -69,7 +71,10 @@ export function OrganizationCard({ organization, projects, avoidRef, onClose, on
                   : "Mailing address used for routing"}
               </p>
             )}
-            <p className="text-sm text-fg-muted">An organization description is not available yet.</p>
+            <p className="text-sm text-fg-muted">
+              {profile?.description ?? "An organization description is not available yet."}
+              {profile && <a href={profile.source} target="_blank" rel="noopener noreferrer" aria-label={`Source of ${organization.name}'s description`} className="ml-2 rounded-sm text-xs text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring">Source</a>}
+            </p>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium tabular-nums">
                 {formatPct(organization.adminSharePct)} admin share
@@ -86,9 +91,9 @@ export function OrganizationCard({ organization, projects, avoidRef, onClose, on
                 <ul className="flex flex-col gap-2">
                   {projects.map((project) => (
                     <li key={project.id}>
-                      <button type="button" onClick={() => onProject(project)} className="w-full rounded-md bg-muted p-2 text-left text-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+                      <Button variant="ghost" size="sm" ringOffset="surface" onClick={() => onProject(project)} className="h-auto w-full justify-start whitespace-normal py-2 text-left">
                         {project.title}
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>

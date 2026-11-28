@@ -47,14 +47,17 @@ export function usePinAnchor(
       const bottomInset = avoid && avoid.height > 0 ? area.bottom - avoid.top + GAP : MARGIN;
       const anchor = { x: pinRect.left + pinRect.width / 2 - area.left, y: pinRect.top + pinRect.height / 2 - area.top };
 
-      // A pin under the header or the wallet has nothing to attach to; wait until it comes back out.
-      const pinInView = anchor.y >= HEADER_INSET && anchor.y <= area.height - bottomInset;
+      const phone = area.width < PHONE_MAX_WIDTH;
+      // Phone wallets cover the globe's center. Keep details in the free space above them,
+      // with the arrow pointing toward the covered marker; desktop cards follow exposed pins.
+      const pinInView = anchor.y >= HEADER_INSET && anchor.y <= area.height - (phone ? MARGIN : bottomInset);
       positioner.toggleAttribute("data-hidden", !pinInView);
       if (!pinInView) return;
 
+      if (phone) anchor.y = Math.min(anchor.y, area.height - bottomInset);
+
       // Never taller than the free space, so it can't cover the bottom UI or its own pin; it scrolls instead.
       // Phone stacks the card above or below the pin, so only the bigger of those two gaps counts.
-      const phone = area.width < PHONE_MAX_WIDTH;
       const freeHeight = phone
         ? Math.max(anchor.y - GAP - HEADER_INSET, area.height - bottomInset - anchor.y - GAP)
         : area.height - HEADER_INSET - bottomInset;
