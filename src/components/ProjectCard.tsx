@@ -21,6 +21,8 @@ import { placeCallout, type Placement } from "@/lib/callout";
 import { formatEur } from "@/lib/format";
 import { findPin } from "@/lib/drop-target";
 import type { Category, Organization, Project, ProjectDetails } from "@/lib/types";
+import { Button } from "./ui/Button";
+import { buttonClasses } from "./ui/button-classes";
 
 // Full class names so Tailwind sees them in the source.
 const CATEGORY: Record<Category, { label: string; icon: LucideIcon; text: string }> = {
@@ -215,9 +217,9 @@ function Funding({ state }: { state: ProjectDetailsResult }) {
     return (
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-danger">We couldn&apos;t load photos and progress.</p>
-        <button type="button" onClick={state.retry} className={`h-8 shrink-0 rounded-full px-3 text-sm font-medium text-fg-muted transition-colors duration-200 ease-out hover:bg-muted hover:text-fg ${focusRing}`}>
+        <Button variant="ghost" size="sm" on="surface" onClick={state.retry}>
           Try again
-        </button>
+        </Button>
       </div>
     );
   }
@@ -300,14 +302,16 @@ export function ProjectCard({ project, organization, funded, avoidRef, onClose }
             <Photos state={details} />
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="raised"
+            size="icon"
+            on="surface"
             onClick={onClose}
             aria-label="Close project card"
-            className={`absolute top-2 right-2 flex size-11 items-center justify-center rounded-full bg-surface text-fg shadow-sm transition-shadow duration-200 ease-out hover:shadow-md ${focusRing}`}
+            className="absolute top-2 right-2"
           >
             <X className="size-5" aria-hidden />
-          </button>
+          </Button>
 
           <div className="flex flex-col gap-3 p-3 sm:gap-4 sm:p-5">
             <div className="flex items-start gap-3 pr-12 sm:pr-0">
@@ -346,7 +350,7 @@ export function ProjectCard({ project, organization, funded, avoidRef, onClose }
                 href={project.source}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`ml-auto flex h-8 items-center justify-center gap-1 rounded-full bg-primary-soft px-3 text-sm font-medium text-primary transition-colors duration-200 ease-out hover:bg-primary hover:text-primary-fg sm:mt-2 sm:h-10 sm:w-full sm:gap-2 sm:px-4 ${focusRing}`}
+                className={`${buttonClasses("soft", "sm", "surface")} ml-auto sm:mt-2 sm:h-10 sm:w-full sm:gap-2 sm:px-4`}
               >
                 <span className="sm:hidden">Project page</span>
                 <span className="hidden sm:inline">View project page</span>

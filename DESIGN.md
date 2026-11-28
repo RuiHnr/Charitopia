@@ -18,7 +18,7 @@ Design system for all UI. Goal: the app looks like one person designed it.
 5. **Feels fast:** optimistic UI, skeletons, streamed AI output.
 6. **Numbers over adjectives:** show the euro, the percentage and the source rather than claiming "transparent" or "high impact".
 
-Personality: airy, calm and trustworthy. Sky-to-white backgrounds, floating white panels with soft blue shadows, big rounded shapes, colored outline icons on white. We take the reference's UI language, not its illustration style: no mascots, no fluffy 3D art, no game-like chrome outside the utopia intro.
+Personality: airy, calm and trustworthy. Sky-to-white backgrounds, floating white panels with soft blue shadows, big rounded shapes, colored outline icons on white. Things you can press have soft depth (gradient, inner highlight, tinted glow); everything else stays flat ([ADR 0002](docs/adr/0002-soft-depth-on-interactive-elements.md)). We take the reference's UI language, not its illustration style: no mascots, no fluffy 3D art, no game-like chrome outside the utopia intro.
 
 ## Tokens
 
@@ -33,6 +33,8 @@ Personality: airy, calm and trustworthy. Sky-to-white backgrounds, floating whit
 | `glass` / `glass-border` | The organization row only (see Components) |
 | `fg` / `fg-muted` / `fg-subtle` | Navy text / labels and second lines / placeholders and disabled only (3:1) |
 | `primary` (+ `-hover`, `-fg`, `-soft`) | Blue: selected text and icons, links, focus. `primary-soft` is the pale pill behind a selected or primary item |
+| `primary-start` / `primary-soft-start` | Gradient starts of the solid (`→ primary-hover`) and soft (`→ primary-soft`) buttons only |
+| `shadow-depth-{solid,soft,raised}` (+ `-hover`, `-pressed`), `drop-shadow-depth-icon` | Depth on pressable things only: inner highlight + tinted glow; pressed turns inset |
 | `accent` (+ `-fg`, `-soft`) | Gold, money only: coins, flight arcs, the admin-share chip, drop-target ring, the Send icon, total-given icon |
 | `success` (+ `-soft`) | Green, impact: progress bars, funded states, positive numbers. Never a button color |
 | `warning` `danger` (+ `danger-fg`) `info` | Status, always paired with icon or text |
@@ -75,16 +77,18 @@ Inter (sans) + Plus Jakarta Sans (display) + JetBrains Mono via `next/font` in `
 
 ## Components
 
-Primitives live in `src/components/ui/`. Buttons, chips and tabs are pills; nothing has a gradient.
+Primitives live in `src/components/ui/`. Buttons, chips and tabs are pills. **Soft depth marks what you can press** ([ADR 0002](docs/adr/0002-soft-depth-on-interactive-elements.md)): buttons and the selected tab get a gradient, a white inner highlight and a blue-tinted glow; panels, cards, tiles, chips and coins stay flat.
 
-- **Button** (`rounded-full font-medium transition-colors focus-visible:ring-2 ring-ring ring-offset-2 ring-offset-bg disabled:opacity-50`). Sizes `sm` h-8 px-3 text-sm · `md` h-10 px-4 · `lg` h-12 px-6. Icon left, `size-5`. Loading shows a spinner at fixed width.
-  - `primary` `bg-primary-soft text-primary hover:bg-primary hover:text-primary-fg`: the Home-tab look. One per view
-  - `secondary` `bg-surface text-fg shadow-sm hover:shadow-md`, icon in its own color: the "Surprise me" look
-  - `ghost` `text-fg-muted hover:bg-muted hover:text-fg`
-  - `danger` `bg-danger text-danger-fg hover:opacity-90`: always behind a confirm step
-  - `icon` `size-11 rounded-full bg-surface text-fg shadow-sm hover:shadow-md` + `aria-label`: search, avatar, close
-- **Send button** (review step only, bottom right): a white pill card `flex items-center gap-3 rounded-full bg-surface pl-3 pr-4 py-2 shadow-md hover:shadow-lg`. Left a gold coin icon in a round `bg-accent-soft` chip; middle two lines, the summary `text-xs text-fg-muted` ("€35 to 3 projects") above `text-base font-semibold` "Send"; right a `ChevronRight`. The repeated total is the last check before money moves.
-- **Tab panel** (Globe | My Impact): a floating white pill `flex rounded-full bg-surface p-1 shadow-md`; each tab `flex-1 h-11 rounded-full flex items-center justify-center gap-2 text-sm font-medium`, icon and label side by side. Selected: `bg-primary-soft text-primary`, outline icon in `primary`. Unselected: `text-fg-muted hover:text-fg`. No outline, no solid fill, no gradient. Use `role="tablist"` / `aria-selected`.
+- **Button** (`<Button variant size on>` from `src/components/ui/Button.tsx`; links that look like a button use `buttonClasses(variant, size, on)`). Pill, `font-medium`, `focus-visible:ring-2 ring-ring ring-offset-2`, `disabled:opacity-50`. `on="surface"` when it sits on a white panel so the ring gap matches. Sizes `sm` h-8 px-3 text-sm · `md` h-10 px-4 · `lg` h-12 px-6 · `icon` size-11 (+ `aria-label`). Icon left, `size-5`. Loading shows a spinner at fixed width.
+  - `solid`: diagonal gradient `primary-start → primary-hover`, white text, blue glow. **The one main action per view**: Send, Review, error-state "Try again", empty-state action, the intro's Continue
+  - `soft`: `primary-soft-start → primary-soft` top to bottom, `text-primary`, inner highlight. Normal actions (project page link)
+  - `raised`: `surface → muted` top to bottom, `text-fg`, white highlight, blue-tinted shadow. Round icon buttons (search, close card), Top up, the remove-coin buttons in review
+  - `ghost`: flat, `text-fg-muted hover:bg-muted hover:text-fg`. Quiet actions (Keep editing, close search, inline retry)
+  - `danger`: flat, `bg-danger text-danger-fg hover:opacity-90`: always behind a confirm step
+  - Depth looks: hover grows the glow and lifts 1px; press scales to 97% and the shadow turns inset. Motion only under `motion-safe`, never when disabled
+- **Avatar:** the raised-white look without hover or press (it isn't clickable).
+- **Send button** (review step, bottom right): `solid` `lg`, label "Send" (or "Try again" after an error), spinner while sending.
+- **Tab panel** (Globe | My Impact): a floating white pill `flex rounded-full bg-surface p-1 shadow-md`; each tab `flex-1 h-11 rounded-full flex items-center justify-center gap-2 text-sm font-medium`, icon and label side by side. Selected: the soft look (`bg-linear-to-b from-primary-soft-start to-primary-soft text-primary shadow-depth-soft`), outline icon in `primary` with `drop-shadow-depth-icon`. Unselected: `text-fg-muted hover:text-fg`. Use `role="tablist"` / `aria-selected`.
 - **Organization row:** the only glass: `rounded-xl border border-glass-border bg-glass p-2 shadow-md backdrop-blur-xl`, holding tiles in a row with `gap-2`. Ends with an "All organizations" tile that opens search.
 - **Organization tile:** `w-28 rounded-lg bg-surface p-3 flex flex-col items-center gap-1 text-center shadow-sm`. Top the organization's real logo in a `size-10 rounded-md bg-surface` square (`object-contain`, full color); if the logo is missing, the organization's initials in `text-fg font-semibold`. Then the name `text-sm font-semibold text-fg` (line-clamp 2), then the admin share `text-xs text-fg-muted` ("8% admin").
 - **Drop target while a coin hovers** (organization tile, project pin): `ring-2 ring-accent scale-105`, back on leave. Gold because money goes there; blue is reserved for clicking.

@@ -14,7 +14,8 @@ export function ArchetypeAvatar({ archetype }: ArchetypeAvatarProps) {
       role="img"
       aria-label={label}
       title={label}
-      className="flex size-11 items-center justify-center rounded-full bg-surface text-primary shadow-sm"
+      // Same raised white as the search button beside it, without hover or press: it isn't clickable.
+      className="flex size-11 items-center justify-center rounded-full bg-linear-to-b from-surface to-muted text-primary shadow-depth-raised"
     >
       {archetype ? (
         <span className="font-display text-lg font-bold">{archetype.initial}</span>

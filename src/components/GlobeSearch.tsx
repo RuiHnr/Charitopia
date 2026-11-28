@@ -5,6 +5,7 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { searchGlobe, type SearchResult } from "@/lib/search";
 import type { Category, GlobeData } from "@/lib/types";
+import { Button } from "./ui/Button";
 
 // Full class names so Tailwind sees them in the source.
 const CATEGORY_TEXT: Record<Category, string> = {
@@ -15,9 +16,6 @@ const CATEGORY_TEXT: Record<Category, string> = {
   community: "text-cat-community",
   emergency: "text-cat-emergency",
 };
-
-const focusRing =
-  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none";
 
 function ResultIcon({ result }: { result: SearchResult }) {
   if (result.kind === "organization") return <Building2 className="size-5 shrink-0 text-fg-muted" aria-hidden />;
@@ -94,16 +92,16 @@ export function GlobeSearch({ data, onPick }: GlobeSearchProps) {
 
   return (
     <div ref={rootRef} onBlur={onRootBlur} className="relative">
-      <button
+      <Button
         ref={buttonRef}
-        type="button"
+        variant="raised"
+        size="icon"
         aria-label="Search organizations and projects"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`flex size-11 items-center justify-center rounded-full bg-surface text-fg shadow-sm transition-shadow duration-200 ease-out hover:shadow-md ${focusRing}`}
       >
         <Search className="size-5" aria-hidden />
-      </button>
+      </Button>
 
       {/* reducedMotion="user": with the OS setting on, the panel fades without sliding. */}
       <MotionConfig reducedMotion="user">
@@ -142,14 +140,9 @@ export function GlobeSearch({ data, onPick }: GlobeSearchProps) {
                     className="h-11 min-w-0 flex-1 bg-transparent text-base text-fg placeholder:text-fg-subtle focus:outline-none"
                   />
                 </div>
-                <button
-                  type="button"
-                  aria-label="Close search"
-                  onClick={close}
-                  className={`flex size-11 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors duration-200 ease-out hover:bg-muted hover:text-fg ${focusRing}`}
-                >
+                <Button variant="ghost" size="icon" on="surface" aria-label="Close search" onClick={close}>
                   <X className="size-5" aria-hidden />
-                </button>
+                </Button>
               </div>
 
               <ul id={listId} role="listbox" aria-label="Results" className="flex flex-col gap-1 empty:hidden">

@@ -81,10 +81,13 @@ export function TopBar({ active, onReset, search }: TopBarProps) {
                 className={[
                   "flex h-11 flex-1 items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors duration-200 ease-out",
                   focusRing,
-                  selected ? "bg-primary-soft text-primary" : "text-fg-muted hover:text-fg",
+                  // Soft depth like the soft button (docs/adr/0002-soft-depth-on-interactive-elements.md).
+                  selected
+                    ? "bg-linear-to-b from-primary-soft-start to-primary-soft text-primary shadow-depth-soft"
+                    : "text-fg-muted hover:text-fg",
                 ].join(" ")}
               >
-                <Icon className="size-5" aria-hidden />
+                <Icon className={selected ? "size-5 drop-shadow-depth-icon" : "size-5"} aria-hidden />
                 {label}
               </Link>
             );
