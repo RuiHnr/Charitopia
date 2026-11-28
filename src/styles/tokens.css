@@ -10,7 +10,7 @@
 /* ===== Primitives (never referenced from components) ===== */
 :root {
   --sky-25:  #F7FBFE;
-  --sky-100: #DFF2FB;
+  --sky-100: #a8e1fc;
   --sky-200: #BFE3F3;
 
   /* The image's tab blue (#4A8FE0) is only 2.8:1 on its pale pill, so text uses blue-600. */
