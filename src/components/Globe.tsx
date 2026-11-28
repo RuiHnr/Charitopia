@@ -100,6 +100,8 @@ const CLEAR_CANVAS = "rgba(0, 0, 0, 0)";
 const GLOBE_TEXTURE_URL = "/globe/earth.jpg";
 /** How much the texture lights itself (0 = scene lights only); see the effect in Globe. */
 const TEXTURE_SELF_LIGHT = 0.5;
+/** A local file: if it takes longer than this, something is wrong and the plain ocean is better than nothing. */
+const TEXTURE_TIMEOUT_MS = 4000;
 
 /** Close enough to see the region around the target, far enough to keep the continent. */
 const FOCUS_ALTITUDE = 1.2;
@@ -120,7 +122,7 @@ const position = (d: object) => {
 const htmlLat = (d: object) => position(d).lat;
 const htmlLng = (d: object) => position(d).lng;
 
-// Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl redraw the land.
+// Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl rebuild its layers.
 export const Globe = memo(function Globe({ layers, allocatedKeys, focus }: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
@@ -143,13 +145,24 @@ export const Globe = memo(function Globe({ layers, allocatedKeys, focus }: Globe
   // handed over once it loaded: a missing file then means the plain ocean sphere, not an empty screen.
   const [texture, setTexture] = useState<"loading" | "ok" | "missing">("loading");
   useEffect(() => {
-    const img = new Image();
-    img.onload = () => setTexture("ok");
-    img.onerror = () => {
-      console.error(`Loading the globe texture ${GLOBE_TEXTURE_URL} failed; showing the plain ocean`);
-      setTexture("missing");
+    let settled = false;
+    const settle = (result: "ok" | "missing", reason?: string) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      if (reason) console.error(`Globe texture ${GLOBE_TEXTURE_URL}: ${reason}; showing the plain ocean`);
+      setTexture(result);
     };
+    const timeout = setTimeout(() => settle("missing", `no response after ${TEXTURE_TIMEOUT_MS} ms`), TEXTURE_TIMEOUT_MS);
+    const img = new Image();
+    img.onload = () => settle("ok");
+    img.onerror = () => settle("missing", "failed to load");
     img.src = GLOBE_TEXTURE_URL;
+    return () => {
+      settled = true;
+      clearTimeout(timeout);
+      img.onload = img.onerror = null;
+    };
   }, []);
 
   // The default scene lights grey a texture out. globe.gl is ready once the texture is on the

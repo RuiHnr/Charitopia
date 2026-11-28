@@ -15,29 +15,41 @@ const W = 4096;
 const H = W / 2;
 const JPEG_QUALITY = 85;
 
-const base = globePalette(readFileSync(TOKENS_FILE, "utf8"));
+const tokens = globePalette(readFileSync(TOKENS_FILE, "utf8"));
 const WHITE = "#ffffff";
 const C = {
-  ...base,
-  shallow: mixHex(base.ocean, WHITE, 0.45),
-  landLight: mixHex(base.land, WHITE, 0.3),
-  landDark: mixHex(base.land, base.coast, 0.4),
-  sandLight: mixHex(base.sand, WHITE, 0.3),
-  tundra: mixHex(base.land, base.ice, 0.45),
+  ...tokens,
+  shallow: mixHex(tokens.ocean, WHITE, 0.45),
+  landLight: mixHex(tokens.land, WHITE, 0.3),
+  landDark: mixHex(tokens.land, tokens.coast, 0.4),
+  sandLight: mixHex(tokens.sand, WHITE, 0.3),
+  tundra: mixHex(tokens.land, tokens.ice, 0.45),
 };
 
+// Only polygons: the script rewinds their rings below, so the coordinates are validated too.
+const ring = z.array(z.array(z.number()).min(2));
 const shapesSchema = z.object({
   type: z.literal("FeatureCollection"),
-  features: z.array(z.object({ type: z.literal("Feature"), geometry: z.object({ type: z.string() }).passthrough() }).passthrough()),
+  features: z.array(
+    z.object({
+      type: z.literal("Feature"),
+      properties: z.record(z.unknown()).nullable(),
+      geometry: z.discriminatedUnion("type", [
+        z.object({ type: z.literal("Polygon"), coordinates: z.array(ring) }),
+        z.object({ type: z.literal("MultiPolygon"), coordinates: z.array(z.array(ring)) }),
+      ]),
+    }),
+  ),
 });
-const shapes = shapesSchema.parse(JSON.parse(readFileSync(SHAPES_FILE, "utf8"))) as unknown as ExtendedFeatureCollection;
+const shapes: ExtendedFeatureCollection = shapesSchema.parse(JSON.parse(readFileSync(SHAPES_FILE, "utf8")));
 
 // d3-geo is spherical and wants clockwise outer rings; a ring wound the other way would cover the
 // rest of the sphere instead of the country, so flip those.
 for (const feature of shapes.features) {
   if (geoArea(feature) <= 2 * Math.PI) continue;
-  const g = feature.geometry;
-  const polygons = g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : [];
+  const geometry = feature.geometry;
+  const polygons =
+    geometry?.type === "Polygon" ? [geometry.coordinates] : geometry?.type === "MultiPolygon" ? geometry.coordinates : [];
   for (const polygon of polygons) for (const ring of polygon) ring.reverse();
 }
 
@@ -55,6 +67,19 @@ const transparent = (hex: string) => `${hex}00`;
 function traceLand(): void {
   ctx.beginPath();
   for (const feature of shapes.features) path(feature);
+}
+
+/** Strokes every coastline (and, inside the land, every border: only call it before the land fill). */
+function strokeCoasts(color: string, width: number, alpha: number, blur: number): void {
+  ctx.save();
+  ctx.filter = `blur(${blur}px)`;
+  ctx.strokeStyle = color;
+  ctx.globalAlpha = alpha;
+  ctx.lineWidth = width;
+  ctx.lineJoin = "round";
+  traceLand();
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Smooth value noise: random pixels on a tiny canvas, scaled up and blurred over the whole map. */
@@ -111,7 +136,7 @@ const DESERTS: Patch[] = [
   [-69, -23, 3, 8, 0.8], [-68, -44, 5, 7, 0.55], // Atacama, Patagonia
 ];
 
-// 1. Ocean: a little deeper in the middle latitudes, with soft painterly variation.
+// 1. Ocean: a little deeper across the tropics, paler toward the poles, with soft painterly variation.
 const ocean = ctx.createLinearGradient(0, 0, 0, H);
 ocean.addColorStop(0, C.ocean);
 ocean.addColorStop(0.3, C.oceanDeep);
@@ -122,28 +147,12 @@ ctx.fillRect(0, 0, W, H);
 paintNoise(48, C.shallow, C.oceanDeep, 0.35);
 
 // 2. Shallow water: wide blurred strokes along every coast.
-for (const [width, alpha] of [[W / 140, 0.5], [W / 320, 0.7]] as const) {
-  ctx.save();
-  ctx.filter = `blur(${width / 2}px)`;
-  ctx.strokeStyle = C.shallow;
-  ctx.globalAlpha = alpha;
-  ctx.lineWidth = width;
-  ctx.lineJoin = "round";
-  traceLand();
-  ctx.stroke();
-  ctx.restore();
-}
+strokeCoasts(C.shallow, W / 140, 0.5, W / 280);
+strokeCoasts(C.shallow, W / 320, 0.7, W / 640);
 
 // 3. Coastline, drawn before the land fill: only its outer half stays visible, so the borders
 // between countries never show.
-ctx.save();
-ctx.strokeStyle = C.coast;
-ctx.globalAlpha = 0.35;
-ctx.lineWidth = W / 1024;
-ctx.filter = `blur(${W / 4096}px)`;
-traceLand();
-ctx.stroke();
-ctx.restore();
+strokeCoasts(C.coast, W / 1024, 0.35, W / 4096);
 
 // 4. Land and everything on it, clipped to the coastline.
 ctx.save();
@@ -166,7 +175,7 @@ ice.addColorStop(latToY(-64) / H, C.ice);
 ice.addColorStop(1, C.ice);
 ctx.fillStyle = ice;
 ctx.fillRect(0, 0, W, H);
-paintPatch(-41, 74, 22, 13, 1, C.ice);
+paintPatch(-41, 72, 26, 18, 1, C.ice);
 ctx.restore();
 
 writeFileSync(OUTPUT_FILE, canvas.toBuffer("image/jpeg", JPEG_QUALITY));
