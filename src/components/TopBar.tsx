@@ -114,7 +114,7 @@ export function TopBar({ active, onReset, search, archetype, onRetake, sidebarOp
           onRetake={onRetake}
         />
         {onToggleSidebar && (
-          <Button variant="raised" size="icon" aria-label={sidebarOpen ? "Hide organization sidebar" : "Show organization sidebar"} aria-expanded={sidebarOpen} aria-controls="organization-panel" onClick={onToggleSidebar}>
+          <Button variant="raised" size="icon" aria-label={sidebarOpen ? "Hide side panel" : "Show side panel"} aria-expanded={sidebarOpen} aria-controls="organization-panel" onClick={onToggleSidebar}>
             {sidebarOpen ? <PanelRightClose aria-hidden className="size-5" /> : <PanelRightOpen aria-hidden className="size-5" />}
           </Button>
         )}

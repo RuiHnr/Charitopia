@@ -20,18 +20,20 @@ import {
 import { TOP_UP_EUR } from "@/lib/donations";
 import { planFlow, type FlowPlan } from "@/lib/flow";
 import { formatEur } from "@/lib/format";
-import { toGlobeLayers } from "@/lib/globe-layers";
+import { scopeLayers, toGlobeLayers } from "@/lib/globe-layers";
 import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
+import { browse, type BrowseSort, type BrowseView } from "@/lib/browse";
 import { toOrganizationTiles } from "@/lib/organization-row";
+import { toProjectTiles } from "@/lib/project-row";
 import { recommend } from "@/lib/recommendation";
 import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
 import type { SearchResult } from "@/lib/search";
-import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, PlacedHand } from "@/lib/types";
+import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, Organization, PlacedHand } from "@/lib/types";
+import { BrowsePanel } from "./BrowsePanel";
 import { CoinWallet } from "./CoinWallet";
 import { FlowReceipt } from "./FlowReceipt";
 import type { GlobeFocus, GlobeStage } from "./Globe";
 import { GlobeSearch } from "./GlobeSearch";
-import { OrganizationRow } from "./OrganizationRow";
 import { OrganizationCard } from "./OrganizationCard";
 import { ProjectCard } from "./ProjectCard";
 import { ReviewDialog } from "./ReviewDialog";
@@ -149,7 +151,21 @@ function DonateLayer({
   const [flow, setFlow] = useState<FlowPlan | null>(null);
   const [landed, setLanded] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [organizationTypes, setOrganizationTypes] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [sort, setSort] = useState<BrowseSort>("recommended");
+  // Projects by default: the twist promises the buildings become real project pins (AGENTS.md demo step 2).
+  const [view, setView] = useState<BrowseView>("projects");
+  // The organization whose card a project was opened from: closing the project card goes back there.
+  const [returnTo, setReturnTo] = useState<Organization | null>(null);
+
+  // Every way onto the globe from the intro (finish, skip, retake) starts from the defaults: the
+  // recommended view, sorted by the donor's hands, on the Projects tab the twist lands on.
+  useEffect(() => {
+    if (real) return;
+    setCategories([]);
+    setSort("recommended");
+    setView("projects");
+  }, [real]);
 
   useEffect(() => {
     if (!message) return;
@@ -159,28 +175,52 @@ function DonateLayer({
 
   const walletEur = donor.status === "ready" ? donor.donor.walletEur : 0;
   const given = donor.status === "ready" ? donor.donor : undefined;
-  // What the globe and the organization row show. Review, names and search keep the full `data`, so
-  // coins on a target the filter hides still count and search still finds everything.
-  const shown = useMemo(() => recommend(data, hands, recommendationOn), [data, hands, recommendationOn]);
+  // What the globe and the side panel show, so pins, headquarters and tiles always agree. Review,
+  // names and search keep the full `data`, so coins on a target the filter hides still count and
+  // search still finds everything.
+  const shown = useMemo(
+    () => browse(data, hands, { recommendationOn, categories, sort }),
+    [data, hands, recommendationOn, categories, sort],
+  );
   // The server already counts the new donations as funded; the pins wait until the gold arrives.
-  const layers = useMemo(() => {
+  const allLayers = useMemo(() => {
     const inFlight = flow && !landed ? new Set(flow.landings.filter((l) => l.kind === "project").map((l) => l.id)) : null;
     if (!given || !inFlight) return toGlobeLayers(shown, given);
     const givenByProjectEur = Object.fromEntries(Object.entries(given.givenByProjectEur).filter(([id]) => !inFlight.has(id)));
     return toGlobeLayers(shown, { ...given, givenByProjectEur });
   }, [shown, given, flow, landed]);
+  const fundedSet = useMemo(() => new Set(allLayers.pins.filter((p) => p.funded).map((p) => p.id)), [allLayers]);
+  const projectTiles = useMemo(() => toProjectTiles(shown, fundedSet), [shown, fundedSet]);
   const landedKeys = useMemo(
     () => new Set(flow && landed ? flow.landings.map((l) => targetKey(l)) : []),
     [flow, landed],
   );
   const onFlowLanded = useCallback(() => setLanded(true), []);
   const allocatedKeys = useMemo(() => new Set(allocation.coins.map((c) => targetKey(c.target))), [allocation]);
+  // The globe follows the panel's tab; an open card's target shows as a temporary marker (ADR 0004).
+  // While the money flows (and its receipt is open), every headquarters and destination on its way
+  // stays visible on either tab: the admin share drops at the headquarters, the gold lands on pins.
+  const keptKeys = useMemo(
+    () =>
+      flow
+        ? new Set([
+            ...allocatedKeys,
+            ...flow.landings.map((l) => targetKey(l)),
+            ...flow.chips.map((c) => targetKey({ kind: "organization", id: c.organizationId })),
+          ])
+        : allocatedKeys,
+    [flow, allocatedKeys],
+  );
+  const layers = useMemo(
+    () => scopeLayers(allLayers, view, { selected, allocatedKeys: keptKeys }),
+    [allLayers, view, selected, keptKeys],
+  );
   const tiles = useMemo(() => {
     const ordered = focus?.selected.kind === "organization"
       ? [...shown.organizations.filter((o) => o.id === focus.selected.id), ...shown.organizations.filter((o) => o.id !== focus.selected.id)]
       : shown.organizations;
-    return toOrganizationTiles({ ...shown, organizations: ordered }, undefined, organizationTypes.length ? organizationTypes : null);
-  }, [shown, focus, organizationTypes]);
+    return toOrganizationTiles({ ...shown, organizations: ordered });
+  }, [shown, focus]);
   const review = useMemo(() => buildReview(allocation, data), [allocation, data]);
   const allocatedEur = allocationTotal(allocation);
 
@@ -249,16 +289,21 @@ function DonateLayer({
   };
 
   const onPick = useCallback((result: Pick<SearchResult, "kind" | "id" | "lat" | "lng">) => {
+    // Any new pick starts a new path; only the organization card's project list sets a return point.
+    setReturnTo(null);
     // Flying to a hidden target would land on an empty spot, so show everything first.
     const visible = result.kind === "project" ? shown.projects : shown.organizations;
-    if (!visible.some((item) => item.id === result.id)) onRecommendationChange(false);
+    if (!visible.some((item) => item.id === result.id)) {
+      onRecommendationChange(false);
+      setCategories([]);
+    }
     const target = { kind: result.kind, id: result.id };
     setFocus({ lat: result.lat, lng: result.lng, selected: target });
     setSelected(target);
     if (window.matchMedia("(max-width: 639px)").matches) setSidebarOpen(false);
   }, [shown, onRecommendationChange]);
 
-  // Globe markers and organization tiles share delegation; tiles retain their coin drop areas.
+  // Globe markers and side-panel tiles share delegation; tiles retain their coin drop areas.
   const pickFromEvent = (target: EventTarget) => {
     if (!(target instanceof Element)) return;
     const element = target.closest(`[${PROJECT_DROP_ATTRIBUTE}], [${ORGANIZATION_DROP_ATTRIBUTE}]`);
@@ -277,7 +322,14 @@ function DonateLayer({
     e.preventDefault();
     pickFromEvent(e.target);
   };
-  const closeCard = useCallback(() => setSelected(null), []);
+  const closeCard = useCallback(() => {
+    // A project opened from an organization's card returns there: fly back and reopen it.
+    if (selected?.kind === "project" && returnTo) {
+      onPick({ kind: "organization", id: returnTo.id, lat: returnTo.headquarters.lat, lng: returnTo.headquarters.lng });
+      return;
+    }
+    setSelected(null);
+  }, [selected, returnTo, onPick]);
   // From `shown`: switching to Recommended hides cards whose markers it just hid.
   const selectedProject = selected?.kind === "project" ? shown.projects.find((p) => p.id === selected.id) : undefined;
   const projectOrganization = data.organizations.find((o) => o.id === selectedProject?.organizationId);
@@ -336,7 +388,10 @@ function DonateLayer({
               avoidRef={bottomUiRef}
               sideAvoidRef={organizationRailRef}
               onClose={closeCard}
-              onProject={(project) => onPick({ kind: "project", id: project.id, lat: project.lat, lng: project.lng })}
+              onProject={(project) => {
+                onPick({ kind: "project", id: project.id, lat: project.lat, lng: project.lng });
+                setReturnTo(selectedOrganization);
+              }}
             />
           )}
         </AnimatePresence>
@@ -355,7 +410,7 @@ function DonateLayer({
         </AnimatePresence>
       </MotionConfig>
 
-      {/* The wallet stays below the globe; the organization rail has its own scroll area. */}
+      {/* The wallet stays below the globe; the side panel has its own scroll area. */}
       <div
         ref={bottomUiRef}
         className={`pointer-events-none absolute inset-x-4 bottom-20 flex-col gap-4 sm:bottom-4 sm:flex-row sm:items-end ${
@@ -385,14 +440,20 @@ function DonateLayer({
       </div>
       {real && (
         <div ref={organizationRailRef} className={`pointer-events-auto absolute right-4 top-24 bottom-1/2 max-w-full flex-col items-end sm:bottom-4 ${sidebarOpen ? "flex" : "hidden"}`}>
-          <OrganizationRow
-            selectedTypes={organizationTypes}
+          <BrowsePanel
+            view={view}
+            onViewChange={setView}
+            selectedTypes={categories}
             recommendationOn={recommendationOn}
-            onFilterChange={(mode, categories) => {
-              setOrganizationTypes(categories);
+            onFilterChange={(mode, next) => {
+              setCategories(next);
               onRecommendationChange(mode === "recommended");
             }}
-            tiles={tiles}
+            sort={sort}
+            onSortChange={setSort}
+            organizationTiles={tiles}
+            projectTiles={projectTiles}
+            selectedProjectId={selectedProject?.id ?? null}
             allocatedKeys={allocatedKeys}
             onShowAll={() => setSearchOpen(true)}
           />
@@ -575,7 +636,15 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
               buildings={buildings}
               twisting={phase === "twist"}
               onComplete={completeIntro}
-              onSkip={profile.status === "ready" && profile.profile ? () => setChosenPhase("globe") : undefined}
+              onSkip={
+                profile.status === "ready" && profile.profile
+                  ? () => {
+                      // Skipping still ends the intro, which lands on the recommended view (concept.md).
+                      recommendation.set(true);
+                      setChosenPhase("globe");
+                    }
+                  : undefined
+              }
             />
           </motion.div>
         )}

@@ -10,7 +10,7 @@ import { useElementSize } from "@/hooks/useElementSize";
 import { useGlobeFlow, type OverlayItem } from "@/hooks/useGlobeFlow";
 import { useLand, type LandFeature } from "@/hooks/useLand";
 import { targetKey } from "@/lib/allocation";
-import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
+import { ORGANIZATION_DROP_ATTRIBUTE, PIN_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
 import type { FlowPlan } from "@/lib/flow";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
@@ -52,6 +52,7 @@ function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean, land
   const wrapper = document.createElement("div");
   wrapper.className = "group pointer-events-auto cursor-pointer p-2 outline-none";
   wrapper.setAttribute(PROJECT_DROP_ATTRIBUTE, pin.id);
+  wrapper.setAttribute(PIN_ATTRIBUTE, pin.id);
   wrapper.title = pin.label;
   // A real button for keyboards and screen readers; GlobeScreen opens the project card on activation.
   wrapper.tabIndex = 0;

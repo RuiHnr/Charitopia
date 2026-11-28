@@ -115,20 +115,28 @@ A project's marker on the globe: a white disc with a ring and the category's ico
 _Avoid_: marker, dot, point (for projects); landmark, built (a funded project isn't finished)
 
 **Recommendation filter**:
-The toggle that limits the globe and the organization row to the categories the donor's archetype favours.
+The toggle that limits the globe and the side panel to the categories the donor's archetype favours.
 _Avoid_: personalization, matching, for-you filter
 
 **Project card**:
 The callout anchored to a pin that shows a project's photos, progress, admin share and the donor's contribution.
 _Avoid_: detail panel, popup, tooltip
 
+**Side panel**:
+The floating panel on the right of the globe screen. It switches between the organization row and the project tiles, and its one filter and sort apply to the globe as well.
+_Avoid_: sidebar, drawer, bar
+
 **Organization row**:
-The floating row of organization tiles at the bottom of the globe screen.
+The organization tiles in the side panel.
 _Avoid_: tray, carousel, dock
 
 **Organization tile**:
 One organization in the organization row, showing its logo, name and admin share. Dropping a coin on it makes an organization donation.
 _Avoid_: bubble, button, card
+
+**Project tile**:
+One project in the side panel, showing its category, title, country and admin share. Selecting it flies to the pin and opens the project card; dropping a coin on it makes a project donation.
+_Avoid_: project card (that is the callout on the pin), list item
 
 ## My Impact
 
