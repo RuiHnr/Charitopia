@@ -1,18 +1,6 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  GraduationCap,
-  HeartPulse,
-  ImageOff,
-  MapPin,
-  PawPrint,
-  Siren,
-  Trees,
-  Users,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowUpRight, ImageOff, MapPin, X, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useRef, type RefObject } from "react";
@@ -23,15 +11,16 @@ import { findPin } from "@/lib/drop-target";
 import type { Category, Organization, Project, ProjectDetails } from "@/lib/types";
 import { Button } from "./ui/Button";
 import { buttonClasses } from "./ui/button-classes";
+import { CATEGORY_ICON } from "./category-icons";
 
 // Full class names so Tailwind sees them in the source.
 const CATEGORY: Record<Category, { label: string; icon: LucideIcon; text: string }> = {
-  education: { label: "Education", icon: GraduationCap, text: "text-cat-education" },
-  environment: { label: "Environment", icon: Trees, text: "text-cat-environment" },
-  animals: { label: "Animals", icon: PawPrint, text: "text-cat-animals" },
-  health: { label: "Health", icon: HeartPulse, text: "text-cat-health" },
-  community: { label: "Community", icon: Users, text: "text-cat-community" },
-  emergency: { label: "Emergency", icon: Siren, text: "text-cat-emergency" },
+  education: { label: "Education", icon: CATEGORY_ICON.education, text: "text-cat-education" },
+  environment: { label: "Environment", icon: CATEGORY_ICON.environment, text: "text-cat-environment" },
+  animals: { label: "Animals", icon: CATEGORY_ICON.animals, text: "text-cat-animals" },
+  health: { label: "Health", icon: CATEGORY_ICON.health, text: "text-cat-health" },
+  community: { label: "Community", icon: CATEGORY_ICON.community, text: "text-cat-community" },
+  emergency: { label: "Emergency", icon: CATEGORY_ICON.emergency, text: "text-cat-emergency" },
 };
 
 // Offset in surface white, not bg: everything focusable here sits on the white card, where a sky gap would look like a hole.

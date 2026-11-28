@@ -51,7 +51,7 @@ export type ProjectPin = {
   label: string;
   /** CSS custom property from tokens.css; the globe resolves it at render time (WebGL can't read CSS vars). */
   colorToken: `--cat-${Category}`;
-  /** The donor has made a project donation to it, so its pin is a landmark (GLOSSARY: Pin, Landmark). */
+  /** The donor has made a project donation to it, so its pin is bigger and in full colour (GLOSSARY: Pin). */
   funded: boolean;
 };
 

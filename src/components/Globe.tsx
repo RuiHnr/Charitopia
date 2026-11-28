@@ -1,7 +1,9 @@
 "use client";
 
+import type { LucideIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import { MeshLambertMaterial, MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
@@ -9,6 +11,7 @@ import { useLand, type LandFeature } from "@/hooks/useLand";
 import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
+import { CATEGORY_ICON } from "./category-icons";
 import { createIntroLook, type IntroLook } from "./globe-intro-look";
 import { GLIDE_MS, INTRO_CENTER, introAltitude, OVERVIEW, type IntroBuilding } from "./utopia-content";
 
@@ -17,22 +20,25 @@ function readToken(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-// Full class names (not built from the category) so Tailwind sees them in the source. The icon is
-// the category's Fluent 3D emoji (public/pins, ADR 0003).
-const PIN_CATEGORY: Record<ProjectPin["colorToken"], { border: string; icon: string }> = {
-  "--cat-education": { border: "border-cat-education", icon: "/pins/school.png" },
-  "--cat-environment": { border: "border-cat-environment", icon: "/pins/deciduous-tree.png" },
-  "--cat-animals": { border: "border-cat-animals", icon: "/pins/dog.png" },
-  "--cat-health": { border: "border-cat-health", icon: "/pins/hospital.png" },
-  "--cat-community": { border: "border-cat-community", icon: "/pins/houses.png" },
-  "--cat-emergency": { border: "border-cat-emergency", icon: "/pins/tent.png" },
+// Pins are plain DOM built by globe.gl, not React, so each category's lucide icon (the same one the
+// project card shows) is rendered to SVG markup once.
+const iconSvg = (icon: LucideIcon) => renderToStaticMarkup(createElement(icon, { className: "size-full", "aria-hidden": true }));
+
+// Full class names (not built from the category) so Tailwind sees them in the source.
+const PIN_CATEGORY: Record<ProjectPin["colorToken"], { border: string; tint: string; text: string; svg: string }> = {
+  "--cat-education": { border: "border-cat-education", tint: "bg-cat-education/15", text: "text-cat-education", svg: iconSvg(CATEGORY_ICON.education) },
+  "--cat-environment": { border: "border-cat-environment", tint: "bg-cat-environment/15", text: "text-cat-environment", svg: iconSvg(CATEGORY_ICON.environment) },
+  "--cat-animals": { border: "border-cat-animals", tint: "bg-cat-animals/15", text: "text-cat-animals", svg: iconSvg(CATEGORY_ICON.animals) },
+  "--cat-health": { border: "border-cat-health", tint: "bg-cat-health/15", text: "text-cat-health", svg: iconSvg(CATEGORY_ICON.health) },
+  "--cat-community": { border: "border-cat-community", tint: "bg-cat-community/15", text: "text-cat-community", svg: iconSvg(CATEGORY_ICON.community) },
+  "--cat-emergency": { border: "border-cat-emergency", tint: "bg-cat-emergency/15", text: "text-cat-emergency", svg: iconSvg(CATEGORY_ICON.emergency) },
 };
 
 function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean): HTMLElement {
-  // HTML instead of WebGL points: unfunded vs landmark is plain CSS, and a coin drop can find the pin
+  // HTML instead of WebGL points: unfunded vs funded is plain CSS, and a coin drop can find the pin
   // with elementsFromPoint (globe.gl hides elements on the far side, so only visible pins match).
   // The transparent padding is a bigger drop area than the pin itself.
-  const { border, icon } = PIN_CATEGORY[pin.colorToken];
+  const { border, tint, text, svg } = PIN_CATEGORY[pin.colorToken];
   const wrapper = document.createElement("div");
   wrapper.className = "group pointer-events-auto cursor-pointer p-2 outline-none";
   wrapper.setAttribute(PROJECT_DROP_ATTRIBUTE, pin.id);
@@ -41,20 +47,16 @@ function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean): HTM
   wrapper.tabIndex = 0;
   wrapper.setAttribute("role", "button");
   wrapper.setAttribute("aria-label", `Open ${pin.label}`);
-  // Unfunded: the emoji washed out in a category ring (20px, not 16, so it still reads at globe
-  // scale). Landmark (funded): the same emoji in full colour and bigger, without the ring, so
-  // "your money built this" reads at a glance. The landmark is already big, so it grows less when
-  // selected or hovered by a coin. Unfunded size-7 is mirrored by ProjectDisc's PIN_SCALE.
+  // Both states keep the category ring and icon. Funded is only bigger and more colourful: the donor
+  // gave here, but one donation doesn't finish the project. The funded pin is already bigger, so it
+  // grows less when selected or hovered by a coin. Unfunded size-7 is mirrored by ProjectDisc's PIN_SCALE.
   const look = pin.funded
-    ? { marker: "size-9 group-data-active:scale-125", selected: "scale-125", image: "size-9 drop-shadow-md" }
-    : {
-        marker: `size-7 border-2 bg-surface shadow-sm group-data-active:scale-150 ${border}`,
-        selected: "scale-150",
-        image: "size-5 opacity-70 saturate-50",
-      };
+    ? { marker: `size-9 ${tint} group-data-active:scale-125`, selected: "scale-125", icon: "size-5" }
+    : { marker: "size-7 bg-surface group-data-active:scale-150", selected: "scale-150", icon: "size-4 opacity-50" };
   const marker = document.createElement("div");
   marker.className = [
-    "flex items-center justify-center rounded-full transition-transform duration-200 ease-out group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
+    "flex items-center justify-center rounded-full border-2 shadow-sm transition-transform duration-200 ease-out group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
+    border,
     look.marker,
     // Selected (picked in search) wins over allocated: blue marks what the donor is looking at.
     // Otherwise the gold ring while a coin hovers is the DESIGN.md drop-target cue, as on headquarters.
@@ -64,12 +66,10 @@ function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean): HTM
         ? "ring-2 ring-accent ring-offset-1 ring-offset-surface"
         : "group-data-active:ring-2 group-data-active:ring-accent group-data-active:ring-offset-1 group-data-active:ring-offset-surface",
   ].join(" ");
-  const image = document.createElement("img");
-  image.src = icon;
-  image.alt = "";
-  image.draggable = false;
-  image.className = `${look.image} select-none`;
-  marker.append(image);
+  const icon = document.createElement("span");
+  icon.className = `flex ${look.icon} ${text}`;
+  icon.innerHTML = svg;
+  marker.append(icon);
   wrapper.append(marker);
   return wrapper;
 }

@@ -68,7 +68,7 @@ As simple as possible: archetypes only, no axes or scores.
 
 ### Globe
 
-- **Project pins** use their category color. Until the user funds a project, its pin shows the category's 3D emoji, washed out, inside a ring in the category colour. Once the user has made a project donation, the pin turns into a **landmark**: the same emoji in full colour and bigger (Microsoft Fluent Emoji 3D, see [ADR 0003](docs/adr/0003-landmarks-use-3d-emoji-images.md)).
+- **Project pins** use their category color. Each pin is a ring in the category colour holding the category's icon, the same one the project card shows. Until the user funds a project, the icon is muted. Once the user has made a project donation, the pin keeps its ring but gets bigger, a pale category tint and a full-colour icon: "I gave here", not "this project is done" (see [ADR 0003](docs/adr/0003-pins-use-category-icons.md)).
 - **Headquarters** have their own marker (square or logo).
 - Clicking a pin opens the **project card**, anchored to its pin on the globe like an in-game callout (see the spike). It shows:
   - photos
