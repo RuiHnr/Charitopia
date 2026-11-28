@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import { MeshLambertMaterial, MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
-import { useGlobeFlow, type ChipItem } from "@/hooks/useGlobeFlow";
+import { useGlobeFlow, type OverlayItem } from "@/hooks/useGlobeFlow";
 import { useLand, type LandFeature } from "@/hooks/useLand";
 import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
@@ -151,7 +151,7 @@ function isSelected(focus: GlobeFocus | null, kind: GlobeFocus["selected"]["kind
   return focus?.selected.kind === kind && focus.selected.id === id;
 }
 
-type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: HeadquartersMarker } | IntroBuilding | ChipItem;
+type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: HeadquartersMarker } | IntroBuilding | OverlayItem;
 
 // react-globe.gl types layer accessors as `(obj: object) => …`; this narrows to our data.
 const item = (d: object) => d as HtmlItem;
@@ -288,10 +288,10 @@ export const Globe = memo(function Globe({
         ? [
             ...layers.pins.map((pin) => ({ kind: "pin" as const, pin })),
             ...layers.headquarters.map((hq) => ({ kind: "hq" as const, hq })),
-            ...flowState.chipItems,
+            ...flowState.overlays,
           ]
         : [...buildings], // a new array is fine: globe.gl matches the building objects inside it
-    [layers, stage, buildings, flowState.chipItems],
+    [layers, stage, buildings, flowState.overlays],
   );
 
   // In the twist a building's position becomes its projects' spot; globe.gl tweens the change.
@@ -299,7 +299,7 @@ export const Globe = memo(function Globe({
     (d: object) => {
       const i = item(d);
       if (i.kind === "building") return twisting && i.target ? i.target : i.home;
-      if (i.kind === "chip") return i.chip.at;
+      if (i.kind === "overlay") return i.at;
       return i.kind === "pin" ? i.pin : i.hq;
     },
     [twisting],
@@ -375,7 +375,7 @@ export const Globe = memo(function Globe({
   const htmlElement = useCallback(
     (d: object) => {
       const i = item(d);
-      if (i.kind === "building" || i.kind === "chip") return i.element;
+      if (i.kind === "building" || i.kind === "overlay") return i.element;
       if (i.kind === "pin") {
         const key = targetKey({ kind: "project", id: i.pin.id });
         return pinElement(i.pin, allocatedKeys.has(key), isSelected(focus, "project", i.pin.id), landedKeys.has(key));

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import type { GlobeMethods } from "react-globe.gl";
 import type { PerspectiveCamera } from "three";
+import { createArrivalRing } from "@/components/globe-arrival-ring";
 import { createRivers } from "@/components/globe-river";
 import { formatEur } from "@/lib/format";
 import {
@@ -23,23 +24,32 @@ import {
 // on screen; then golden rivers grow from Munich to each headquarters, a drop of gold (the admin
 // share) falls into the headquarters with its chip, and the rivers carry on to the projects. The
 // camera glides along with the river heads, guiding the eye, and stays there when the gold lands.
+// At each final destination the river forks around the marker's rim and blinks once (not at a
+// headquarters it only passes through).
 // The clock runs in requestAnimationFrame (no React render per frame) at the display's frame rate.
 
 const CHIP_HOLD_MS = 1500; // the chip stays readable this long after the pause, then fades
 const FOLLOW_SMOOTHING_S = 0.35; // how softly the camera catches up with the heads
 const VISIBLE_MARGIN = 0.12; // "clearly visible": this far inside the screen edges, not at the rim
+const RING_MS = 600; // the river flowing round the destination's rim
+const BLINK_MS = 400; // the one blink once it has closed
 
-export type ChipItem = { kind: "chip"; chip: AdminChip; element: HTMLElement };
+/** Something the flow pins to a place on the globe's HTML layer: an admin chip or an arrival ring. */
+export type OverlayItem = { kind: "overlay"; at: LatLng; element: HTMLElement };
 /** before → the drop falls in (at the headquarters) → the rivers flow on → the chip has faded. */
 type ChipPhase = "before" | "falling" | "flowing" | "done";
 
-/** Timeline offsets (ms from Send); `approachMs` is 0 when Munich was already in view. */
-function timeline(approachMs: number) {
+/**
+ * Timeline offsets (ms from Send); `approachMs` is 0 when Munich was already in view. Rivers have
+ * all arrived at `riversDone`; `landed` is after the last ring has closed and blinked.
+ */
+function timeline(approachMs: number, hasBranches: boolean) {
   const start = approachMs;
   const atHeadquarters = start + FLOW_TIMING.toHeadquartersMs;
   const branchStart = atHeadquarters + FLOW_TIMING.pauseMs;
-  const landed = branchStart + FLOW_TIMING.toProjectMs;
-  return { start, atHeadquarters, branchStart, landed };
+  const riversDone = hasBranches ? branchStart + FLOW_TIMING.toProjectMs : atHeadquarters;
+  const landed = riversDone + RING_MS + BLINK_MS;
+  return { start, atHeadquarters, branchStart, riversDone, landed };
 }
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -96,6 +106,8 @@ type Options = {
   onLanded?: () => void;
 };
 
+type Arrival = { at: LatLng; leg: RiverLeg | null; ring: ReturnType<typeof createArrivalRing> };
+
 export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLanded }: Options) {
   const [chipPhase, setChipPhase] = useState<ChipPhase>("before");
   const landedRef = useRef(onLanded);
@@ -106,15 +118,33 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
   }, [onLanded, size]);
 
   // Stable per plan: globe.gl matches HTML objects by identity, so they are built once.
-  const chipItems = useMemo<ChipItem[]>(() => {
+  const chipItems = useMemo<OverlayItem[]>(() => {
     if (!plan) return [];
     const seen: LatLng[] = [];
     return plan.chips.map((chip) => {
       const stack = seen.filter((p) => Math.abs(p.lat - chip.at.lat) < 1 && Math.abs(p.lng - chip.at.lng) < 1).length;
       seen.push(chip.at);
-      return { kind: "chip", chip, element: chipElement(chip, stack) };
+      return { kind: "overlay", at: chip.at, element: chipElement(chip, stack) };
     });
   }, [plan]);
+  // One ring per final destination: each project, or the headquarters of a whole-organization
+  // donation. A headquarters the money only passes through gets none.
+  const arrivals = useMemo<Arrival[]>(() => {
+    if (!plan) return [];
+    return plan.landings.flatMap((landing): Arrival[] => {
+      if (landing.kind === "project") {
+        const leg = plan.legs.find((l) => l.stage === "toProject" && l.id.endsWith(`project:${landing.id}`));
+        return leg ? [{ at: leg.to, leg, ring: createArrivalRing() }] : [];
+      }
+      const chip = plan.chips.find((c) => c.organizationId === landing.id);
+      const leg = plan.legs.find((l) => l.id === `hq:${landing.id}`) ?? null;
+      return chip ? [{ at: chip.at, leg, ring: createArrivalRing() }] : [];
+    });
+  }, [plan]);
+  const overlays = useMemo<OverlayItem[]>(
+    () => [...chipItems, ...arrivals.map((a) => ({ kind: "overlay" as const, at: a.at, element: a.ring.element }))],
+    [chipItems, arrivals],
+  );
 
   // Camera, rivers and the clock. Reduced motion: no flow at all, it has landed at once.
   useEffect(() => {
@@ -135,7 +165,7 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
       const altitude = Math.min(FOLLOW_MAX_ALTITUDE, Math.max(1.3, globe.pointOfView().altitude));
       globe.pointOfView({ ...MUNICH, altitude }, approachMs);
     }
-    const t = timeline(approachMs);
+    const t = timeline(approachMs, plan.legs.some((l) => l.stage === "toProject"));
 
     setChipPhase("before");
     const timers = [
@@ -172,16 +202,43 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
       return tips(toProjects);
     };
 
+    // When each destination's river arrives: projects at the end of the branches, a whole-
+    // organization donation when its river reaches the headquarters.
+    const arriveAt = (a: Arrival) => (a.leg?.stage === "toProject" ? t.riversDone : t.atHeadquarters);
+    const entered = new Set<Arrival>();
+    /** The river's direction on screen as it reaches the marker: the fork starts on that side. */
+    const entryAngle = (a: Arrival): number => {
+      if (!a.leg) return Math.PI; // a headquarters in Munich itself: no river, start on the left
+      const course = riverAt(a.leg.shape, t.riversDone / 1000);
+      const before = course[Math.max(0, course.length - 4)] ?? a.at;
+      const end = globe.getScreenCoords(a.at.lat, a.at.lng, 0.008);
+      const from = globe.getScreenCoords(before.lat, before.lng, 0.008);
+      return Math.atan2(from.y - end.y, from.x - end.x);
+    };
+
     let frame = 0;
     let last = 0;
     const begin = performance.now();
     const tick = (now: number) => {
       const ms = Math.min(now - begin, t.landed);
-      rivers.update(ms / 1000, progressAt(ms));
+      // Each river holds still once it has arrived.
+      const riverMs = Math.min(ms, t.riversDone);
+      rivers.update(riverMs / 1000, progressAt(riverMs));
       // Follow the heads once the approach is done; eased, so the camera glides instead of jerking.
-      if (ms >= t.start) {
+      if (ms >= t.start && ms <= t.riversDone) {
         const k = 1 - Math.exp(-(ms - last) / 1000 / FOLLOW_SMOOTHING_S);
         globe.pointOfView(stepView(globe.pointOfView(), followView(headsAt(ms)), k), 0);
+      }
+      // At each final destination: fork round the rim, then one blink.
+      for (const a of arrivals) {
+        const since = ms - arriveAt(a);
+        if (since < 0) continue;
+        if (!entered.has(a)) {
+          entered.add(a);
+          a.ring.setEntry(entryAngle(a));
+        }
+        a.ring.setProgress(easeInOut(clamp01(since / RING_MS)));
+        a.ring.setBlink((since - RING_MS) / BLINK_MS);
       }
       last = ms;
       if (ms < t.landed) {
@@ -203,7 +260,7 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
       controls.enableRotate = true;
       controls.enableZoom = true;
     };
-  }, [plan, ready, reduceMotion, globeRef]);
+  }, [plan, ready, reduceMotion, globeRef, arrivals]);
 
   // The admin share: a drop of gold falls into the headquarters as the chip appears; the chip stays
   // readable while the rivers flow on, then fades (DESIGN.md: gold = money).
@@ -223,5 +280,5 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
     }
   }, [chipPhase, chipItems]);
 
-  return { chipItems };
+  return { overlays };
 }

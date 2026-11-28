@@ -190,6 +190,10 @@
   --color-globe-coast: var(--globe-coast);
   --color-globe-sand: var(--globe-sand);
 
+  --color-flow-river: var(--flow-river);
+  --color-flow-edge: var(--flow-edge);
+  --color-flow-core: var(--flow-core);
+
   --color-cat-education: var(--cat-education);
   --color-cat-environment: var(--cat-environment);
   --color-cat-animals: var(--cat-animals);

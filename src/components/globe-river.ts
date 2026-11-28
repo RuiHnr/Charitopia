@@ -9,7 +9,9 @@ import { riverAt, type RiverLeg } from "@/lib/flow";
 /** Just above the land (0.005). */
 const ALTITUDE = 0.008;
 /** The ribbon is this many times the river's core width: the rest is its soft, long halo. */
-const GLOW_SCALE = 4.5; // wider folds over itself in tight bends, which shows as rays
+const GLOW_SCALE = 7; // the halo's room; much wider folds over itself in tight bends (rays)
+/** The line and its edge were designed on a ribbon of 4.5 × the line width; they keep that size. */
+const LINE_SCALE = (GLOW_SCALE / 4.5).toFixed(4);
 
 const vertexShader = /* glsl */ `
   attribute float aU;
@@ -39,11 +41,13 @@ const fragmentShader = /* glsl */ `
     // Grows from the source; a short soft leading edge instead of a hard cut.
     float grown = 1.0 - smoothstep(uProgress - 0.04, uProgress, vU);
     float d = abs(vV);
+    // The line and its edge are measured in their own unit, so a wider halo doesn't widen the river.
+    float l = d * ${LINE_SCALE};
     // Web Threads' energy: glow / pow(distance / width, falloff), with falloff 0.6.
-    float energy = 0.6 * pow(0.12 / max(d, 0.004), 0.6);
-    // The halo outside the line stays faint, so rivers running close together don't add up to a haze,
-    // and it fades to nothing before the ribbon's border.
-    energy *= mix(1.0, 0.45, smoothstep(0.16, 0.3, d)) * (1.0 - smoothstep(0.5, 1.0, d));
+    float energy = 0.6 * pow(0.12 / max(l, 0.004), 0.6);
+    // A strong halo outside the line, still short of a haze where rivers run close together; it
+    // fades to nothing before the ribbon's border.
+    energy *= mix(1.0, 0.75, smoothstep(0.16, 0.3, l)) * (1.0 - smoothstep(0.45, 1.0, d));
     // Shimmer: a slow light drifting downstream (frozen once the river has landed).
     energy *= 0.92 + 0.08 * sin(vU * 24.0 - uTime * 0.9) * sin(vU * 7.0 - uTime * 0.5 + 1.3);
 
@@ -51,7 +55,7 @@ const fragmentShader = /* glsl */ `
     vec3 color = mix(uColor, uCore, smoothstep(0.5, 2.2, energy) * 0.65);
     float alpha = clamp(energy, 0.0, 1.0);
     // The fine dark edge just outside the bright line.
-    float edge = smoothstep(0.13, 0.16, d) * (1.0 - smoothstep(0.19, 0.23, d));
+    float edge = smoothstep(0.13, 0.16, l) * (1.0 - smoothstep(0.19, 0.23, l));
     color = mix(color, uEdge, edge * 0.7);
     alpha = max(alpha, edge * 0.7);
     gl_FragColor = vec4(color, alpha * grown);
