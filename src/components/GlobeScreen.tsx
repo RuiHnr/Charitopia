@@ -362,10 +362,17 @@ function projectDiscElement(): HTMLElement {
   return el;
 }
 
+/**
+ * Whether the intro already ran in this page load. Module state on purpose: it survives switching to
+ * My Impact and back (a client-side navigation remounts this screen), but a reload or a new visit
+ * starts fresh, so opening the app still begins with the game.
+ */
+let introDoneThisLoad = false;
+
 /** The utopia intro on the same globe the donor then gives on, so the twist is one continuous scene. */
 function IntroAndGlobe({ data }: { data: GlobeData }) {
   const profile = useDonorProfile();
-  const [chosenPhase, setChosenPhase] = useState<Phase | null>(null);
+  const [chosenPhase, setChosenPhase] = useState<Phase | null>(() => (introDoneThisLoad ? "globe" : null));
   // First visit (no stored profile) gets the intro; returning donors land on the real globe.
   // Opening the app always starts in the game; a saved archetype only adds the "Skip" way out.
   const phase: Phase | "loading" = chosenPhase ?? (profile.status === "loading" ? "loading" : "intro");
@@ -391,6 +398,10 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
   );
 
   useEffect(() => {
+    if (phase === "globe") introDoneThisLoad = true;
+  }, [phase]);
+
+  useEffect(() => {
     if (phase !== "twist") return;
     const done = setTimeout(() => setChosenPhase("globe"), TWIST_MS);
     return () => clearTimeout(done);
@@ -402,9 +413,13 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
   };
   const restartIntro = useCallback(() => {
     profile.forget();
+    introDoneThisLoad = false;
     setChosenPhase("intro");
   }, [profile]);
-  const retakeIntro = useCallback(() => setChosenPhase("intro"), []);
+  const retakeIntro = useCallback(() => {
+    introDoneThisLoad = false;
+    setChosenPhase("intro");
+  }, []);
 
   if (phase === "loading") return <IntroLoading />;
 
