@@ -24,7 +24,7 @@ export function organizationInitials(name: string): string {
     .join("");
 }
 
-// TODO(hackathon): the recommendation filter (#9) should pick and order these; until then, data order.
+/** Tiles in data order: the caller passes organizations already picked and ordered (recommendation.ts). */
 export function toOrganizationTiles(data: GlobeData, limit = ORGANIZATION_ROW_LIMIT): OrganizationTile[] {
   return data.organizations.slice(0, limit).map((o) => {
     const projects = data.projects.filter((p) => p.organizationId === o.id);
