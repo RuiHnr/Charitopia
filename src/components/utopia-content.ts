@@ -1,0 +1,126 @@
+import {
+  GraduationCap,
+  Globe2,
+  HeartPulse,
+  Hospital,
+  PawPrint,
+  School,
+  Tent,
+  Trees,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import type { ArchetypeId, Category } from "@/lib/types";
+
+// Tailwind only ships classes it can see written out in full, so category classes are spelled out here.
+// No react-globe.gl import here: GlobeScreen imports this file, and the globe must stay in its lazy chunk.
+
+export type LatLng = { lat: number; lng: number };
+
+/** How long the buildings glide to their projects (and the camera pulls back) in the twist. */
+export const GLIDE_MS = 1800;
+
+/** The intro camera looks at Europe, centered near Munich, where every donation's flight starts. */
+export const INTRO_CENTER = { lat: 40, lng: 14 };
+/** Space the intro's header panel (top) and hand tray (bottom) each take; the globe fits between. */
+export const INTRO_CHROME_PX = 128;
+const CAMERA_FOV_DEG = 50; // three.js's default PerspectiveCamera, which globe.gl uses
+
+/**
+ * The camera altitude (in globe radii) at which the globe's outline fits between header and tray.
+ * The globe's apparent angular radius θ satisfies sin θ = 1 / (1 + altitude), and a sphere edge at
+ * angle θ lands tan θ / tan(fov / 2) of the half-height away from the center.
+ */
+export function introAltitude(width: number, height: number): number {
+  // On phones the height allows a globe wider than the screen; a little side overflow is fine.
+  const radiusPx = Math.max(80, Math.min(height / 2 - INTRO_CHROME_PX, width * 0.6));
+  const tanTheta = (radiusPx / (height / 2)) * Math.tan(((CAMERA_FOV_DEG / 2) * Math.PI) / 180);
+  return 1 / Math.sin(Math.atan(tanTheta)) - 1;
+}
+/** After the twist: pulled back so the demo projects (Europe, Africa, Middle East) are all in view. */
+export const OVERVIEW = { lat: 28, lng: 25, altitude: 2.3 };
+
+export type Building = {
+  category: Category;
+  label: string;
+  icon: LucideIcon;
+  /** Category color for the outline icon (DESIGN.md: colored outline icons on white). */
+  iconClass: string;
+  /** The category ring a project disc lands as (same look as the project's pin). */
+  borderClass: string;
+  /** Where the building stands in the utopia, spread around Munich (see references_pics/Intro_MockUp.png). */
+  home: LatLng;
+};
+
+export const BUILDINGS: Building[] = [
+  { category: "education", label: "School", icon: School, iconClass: "text-cat-education", borderClass: "border-cat-education", home: { lat: 14, lng: 15 } },
+  { category: "environment", label: "Forest", icon: Trees, iconClass: "text-cat-environment", borderClass: "border-cat-environment", home: { lat: 61, lng: -40 } },
+  { category: "animals", label: "Animal shelter", icon: PawPrint, iconClass: "text-cat-animals", borderClass: "border-cat-animals", home: { lat: 18, lng: 47 } },
+  { category: "health", label: "Hospital", icon: Hospital, iconClass: "text-cat-health", borderClass: "border-cat-health", home: { lat: 57, lng: 42 } },
+  { category: "community", label: "Community center", icon: Users, iconClass: "text-cat-community", borderClass: "border-cat-community", home: { lat: 53, lng: 10 } },
+  { category: "emergency", label: "Aid station", icon: Tent, iconClass: "text-cat-emergency", borderClass: "border-cat-emergency", home: { lat: 36.5, lng: -11 } },
+];
+
+/**
+ * An intro item on the globe's HTML layer: a building, or one of its project discs. `element` is
+ * created once and React renders into it through a portal, so globe.gl keeps one DOM node per item
+ * and can tween it from `home` to `target` in the twist.
+ */
+export type IntroBuilding = {
+  kind: "building";
+  /** `building`: the drop target, stays at home. `project`: a disc that waits invisibly on its
+   * building, then glides to its project in the twist and becomes that project's pin. */
+  role: "building" | "project";
+  category: Category;
+  home: LatLng;
+  /** Where the twist takes it; null stays at home. */
+  target: LatLng | null;
+  element: HTMLElement;
+};
+
+export type ArchetypeCopy = { name: string; description: string; icon: LucideIcon; iconClass: string };
+
+export const ARCHETYPE_COPY: Record<ArchetypeId, ArchetypeCopy> = {
+  educator: {
+    name: "Bookworm",
+    description: "You believe every child deserves a classroom and a chance.",
+    icon: GraduationCap,
+    iconClass: "text-cat-education",
+  },
+  guardian: {
+    name: "Forest Friend",
+    description: "You give for forests, climate and the planet we share.",
+    icon: Trees,
+    iconClass: "text-cat-environment",
+  },
+  protector: {
+    name: "Paw Pal",
+    description: "You stand up for animals that can't speak for themselves.",
+    icon: PawPrint,
+    iconClass: "text-cat-animals",
+  },
+  healer: {
+    name: "Care Giver",
+    description: "You want everyone to have care, medicine and clean water.",
+    icon: HeartPulse,
+    iconClass: "text-cat-health",
+  },
+  neighbor: {
+    name: "Kind Neighbor",
+    description: "You start close to home: food, shelter and strong communities.",
+    icon: Users,
+    iconClass: "text-cat-community",
+  },
+  "first-responder": {
+    name: "Humanitarian Hero",
+    description: "You stand by people when disaster or war turns their lives upside down.",
+    icon: Tent,
+    iconClass: "text-cat-emergency",
+  },
+  "all-rounder": {
+    name: "World Hugger",
+    description: "You care about it all, and you spread your help widely.",
+    icon: Globe2,
+    iconClass: "text-primary",
+  },
+};

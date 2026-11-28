@@ -43,7 +43,7 @@ The blurred, featureless globe in the intro, where the user places helping hands
 _Avoid_: game, onboarding world
 
 **Building**:
-One of the six utopia places (school, forest, animal shelter, hospital, community center, harbor). Each stands for one category.
+One of the six utopia places (school, forest, animal shelter, hospital, community center, aid station). Each stands for one category.
 _Avoid_: area, zone, slot
 
 **Helping hand**:
@@ -51,7 +51,7 @@ The token the user drops onto a building in the intro. There are five, and they 
 _Avoid_: coin, point, vote
 
 **Archetype**:
-The donor profile derived from where the user placed the most helping hands, such as The Educator or The All-Rounder.
+The donor profile derived from where the user placed the most helping hands, such as Bookworm or World Hugger.
 _Avoid_: personality type, MBTI, persona
 
 **Twist**:
