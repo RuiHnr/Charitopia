@@ -112,7 +112,7 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, onLanded }: 
       scene: globe.scene(),
       legs: plan.legs,
       color: getComputedStyle(document.documentElement).getPropertyValue("--flow-river").trim(),
-      edgeColor: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
+      edgeColor: getComputedStyle(document.documentElement).getPropertyValue("--flow-edge").trim(),
       toXYZ: (lat, lng, alt) => globe.getCoords(lat, lng, alt),
     });
     const progressAt = (ms: number) => (leg: RiverLeg) =>
@@ -124,11 +124,12 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, onLanded }: 
 
     let frame = 0;
     const begin = performance.now();
-    // Every frame, also after landing: the rivers keep flowing gently while the receipt is open.
+    // Every frame while the gold flows. Once it has landed the rivers hold still: one last frame at
+    // the landing moment, then the loop stops.
     const tick = (now: number) => {
-      const ms = now - begin;
+      const ms = Math.min(now - begin, t.landed);
       rivers.update(ms / 1000, progressAt(ms));
-      frame = requestAnimationFrame(tick);
+      if (ms < t.landed) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => {

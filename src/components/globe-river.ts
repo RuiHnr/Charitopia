@@ -39,7 +39,7 @@ const fragmentShader = /* glsl */ `
     float d = abs(vV);
     float core = 1.0 - smoothstep(0.2, 0.32, d);
     // A fine, deeper gold edge around the core: keeps the light river readable on light land.
-    float edge = smoothstep(0.14, 0.24, d) * (1.0 - smoothstep(0.26, 0.38, d));
+    float edge = smoothstep(0.16, 0.24, d) * (1.0 - smoothstep(0.3, 0.4, d));
     float glow = exp(-d * d * 5.0) * 0.35;
     // Water: light drifting slowly downstream, two slow waves so it never visibly repeats.
     float shimmer = 0.93 + 0.07 * sin(vU * 26.0 - uTime * 0.8) * sin(vU * 9.0 - uTime * 0.47 + 1.3);
@@ -48,8 +48,8 @@ const fragmentShader = /* glsl */ `
     // The glow is paler than the core: translucent gold over green land would turn ochre.
     vec3 glowColor = mix(uColor, vec3(1.0), 0.55);
     vec3 coreColor = mix(uColor, vec3(1.0), 0.06 + 0.14 * (1.0 - vU));
-    vec3 color = mix(mix(glowColor, coreColor, core), uEdge, edge * 0.7) * shimmer;
-    gl_FragColor = vec4(color, max(max(core, edge * 0.85), glow) * grown * tail);
+    vec3 color = mix(mix(glowColor, coreColor, core), uEdge, edge) * shimmer;
+    gl_FragColor = vec4(color, max(max(core, edge), glow) * grown * tail);
     // three.js hands uniforms over in linear light; convert back for the screen like its own materials.
     #include <colorspace_fragment>
   }

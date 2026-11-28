@@ -37,55 +37,61 @@ function Row({ row }: { row: ReceiptRow }) {
 export function FlowReceipt({ receipt, onDone }: { receipt: FlowPlan["receipt"]; onDone: () => void }) {
   const { total } = receipt;
   return (
-    <motion.section
-      aria-labelledby="flow-receipt-title"
+    // The box: between the top bar and the organization row on desktop (a bottom sheet on phones).
+    // The receipt grows with its rows up to the box and then scrolls, so it never runs under the row.
+    <motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 16 }}
       transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      className="pointer-events-auto absolute inset-x-4 bottom-20 flex max-h-3/5 flex-col rounded-xl bg-surface p-6 shadow-lg sm:inset-x-auto sm:top-24 sm:right-6 sm:bottom-auto sm:max-h-4/5 sm:w-96"
+      className="pointer-events-none absolute inset-x-4 top-24 bottom-20 flex items-end sm:inset-x-auto sm:right-6 sm:bottom-48 sm:w-96 sm:items-start"
     >
-      <div className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-fg">
-          <Coins className="size-5" aria-hidden />
-        </span>
-        <div>
-          <h2 id="flow-receipt-title" className="text-lg font-semibold text-fg">
-            Where your {formatEur(total.amountEur)} went
-          </h2>
-          <p className="text-sm text-fg-muted">Thank you! Every euro, traced.</p>
-        </div>
-      </div>
-
-      <ul className="mt-2 min-h-0 flex-1 divide-y divide-border overflow-y-auto">
-        {receipt.rows.map((row) => (
-          <Row key={row.key} row={row} />
-        ))}
-      </ul>
-
-      <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-border pt-3 text-center text-sm">
-        <div>
-          <dt className="text-xs text-fg-muted">Given</dt>
-          <dd className="font-semibold text-fg tabular-nums">{formatEur(total.amountEur)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-fg-muted">Admin</dt>
-          <dd className="font-semibold text-fg tabular-nums">{formatEur(total.adminEur)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-fg-muted">To projects</dt>
-          <dd className="font-semibold text-success tabular-nums">{formatEur(total.projectEur)}</dd>
-        </div>
-      </dl>
-
-      <button
-        type="button"
-        onClick={onDone}
-        autoFocus
-        className="mt-4 h-12 rounded-full bg-primary-soft px-6 font-medium text-primary transition-colors duration-200 ease-out hover:bg-primary hover:text-primary-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none"
+      <section
+        aria-labelledby="flow-receipt-title"
+        className="pointer-events-auto flex max-h-full w-full flex-col rounded-xl bg-surface p-6 shadow-lg"
       >
-        Done
-      </button>
-    </motion.section>
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-fg">
+            <Coins className="size-5" aria-hidden />
+          </span>
+          <div>
+            <h2 id="flow-receipt-title" className="text-lg font-semibold text-fg">
+              Where your {formatEur(total.amountEur)} went
+            </h2>
+            <p className="text-sm text-fg-muted">Thank you! Every euro, traced.</p>
+          </div>
+        </div>
+
+        <ul className="mt-2 min-h-0 flex-1 divide-y divide-border overflow-y-auto">
+          {receipt.rows.map((row) => (
+            <Row key={row.key} row={row} />
+          ))}
+        </ul>
+
+        <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-border pt-3 text-center text-sm">
+          <div>
+            <dt className="text-xs text-fg-muted">Given</dt>
+            <dd className="font-semibold text-fg tabular-nums">{formatEur(total.amountEur)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-fg-muted">Admin</dt>
+            <dd className="font-semibold text-fg tabular-nums">{formatEur(total.adminEur)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-fg-muted">To projects</dt>
+            <dd className="font-semibold text-success tabular-nums">{formatEur(total.projectEur)}</dd>
+          </div>
+        </dl>
+
+        <button
+          type="button"
+          onClick={onDone}
+          autoFocus
+          className="mt-4 h-12 rounded-full bg-primary-soft px-6 font-medium text-primary transition-colors duration-200 ease-out hover:bg-primary hover:text-primary-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none"
+        >
+          Done
+        </button>
+      </section>
+    </motion.div>
   );
 }
