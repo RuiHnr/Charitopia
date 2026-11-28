@@ -76,7 +76,16 @@
         },
         "source": "https://www.givedirectly.org/programs/"
       },
-      "photos": []
+      "photos": [
+        {
+          "value": {
+            "url": "https://www.givedirectly.org/build/assets/hero-DUsLXCoh.jpg",
+            "localPath": "/demo/givedirectly-kenya-cash.jpg",
+            "credit": "Published by GiveDirectly; photographer not identified on the source page."
+          },
+          "source": "https://www.givedirectly.org/kenya/"
+        }
+      ]
     },
     {
       "id": "givedirectly-malawi-cash",
@@ -106,7 +115,16 @@
         },
         "source": "https://www.givedirectly.org/programs/"
       },
-      "photos": []
+      "photos": [
+        {
+          "value": {
+            "url": "https://www.givedirectly.org/build/assets/hero-CvjQE-h1.jpg",
+            "localPath": "/demo/givedirectly-malawi-cash.jpg",
+            "credit": "Published by GiveDirectly; photographer not identified on the source page."
+          },
+          "source": "https://www.givedirectly.org/malawi/"
+        }
+      ]
     }
   ]
 }

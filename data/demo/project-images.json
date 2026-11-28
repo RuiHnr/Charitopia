@@ -1,0 +1,260 @@
+{
+  "images": [
+    {
+      "projectId": "welthungerhilfe-148716",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/148/716/fill_730x380_37aa956a-9074-44a4-a3ed-78eda9342db0.png",
+      "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/148716.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/148716.json",
+      "sha256": "37514be12f0c75025bb248d401dc90d30e49ad7b00e345668d73b51be683f4c0"
+    },
+    {
+      "projectId": "welthungerhilfe-102664",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/102/664/fill_730x380_bp1658401476_ETH2020WIA151__1_.jpg",
+      "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/102664.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/102664.json",
+      "sha256": "49d7b53b588343adf8349b447ab3ad9145d57940fafc71de288bcd6581c3444b"
+    },
+    {
+      "projectId": "welthungerhilfe-115579",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/115/579/fill_730x380_233bae9f-92f9-4cfe-8b6b-b26b55598b70.png",
+      "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/115579.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/115579.json",
+      "sha256": "d9f7c9059491cc091d535ca249c86877d80e6da4faa9b7d1c49d0f80c45b8029"
+    },
+    {
+      "projectId": "welthungerhilfe-106625",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/106/625/fill_730x380_bp1658423751_csm_2022-flucht-krieg-ukraine-c-stefanie-glinski_2d243e6062.jpg",
+      "credit": "© Stefanie Glinski / Welthungerhilfe",
+      "localPath": "/demo/106625.jpg",
+      "source": "https://www.welthungerhilfe.de/spenden",
+      "sha256": "b1dae8deb9437ecea0fc0d1f6af5ad8934bacae7f24e0a7b19c1c3ccfaeecca6"
+    },
+    {
+      "projectId": "welthungerhilfe-132921",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/132/921/fill_730x380_dab894fb-a9ae-45ed-8f0e-24f2d8eb2328.png",
+      "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/132921.png",
+      "source": "https://api.betterplace.org/de/api_v4/projects/132921.json",
+      "sha256": "9a0234d23bf0c0c9c0490f9a023e5e2eeda76f011eed60edcd6f1cc6256c208e"
+    },
+    {
+      "projectId": "welthungerhilfe-153672",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/153/672/fill_730x380_a2aa7139-9ada-416e-a339-a486e66f36cf.jpg",
+      "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/153672.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/153672.json",
+      "sha256": "56c2e448f007b5541149a29016b7bd32ecd3d37b09b5e1f5a983578997d70bee"
+    },
+    {
+      "projectId": "welthungerhilfe-119297",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/119/297/fill_730x380_e3355d62-f05d-4e1d-ae0a-cb10e0997a42.png",
+      "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/119297.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/119297.json",
+      "sha256": "585d883ee29435e803ab2ccbe1efae1b86f275f201e851c7b0ff47adee05a02e"
+    },
+    {
+      "projectId": "primaklima-141633",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/141/633/fill_730x380_332785e8-6da4-4957-8a8a-ef11c1b27ed3.jpg",
+      "credit": "Published by PRIMAKLIMA e.V. on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/141633.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/141633.json",
+      "sha256": "70c7e0f29d62c7187c30337643f944357255af906e19feb105de5096a8df4293"
+    },
+    {
+      "projectId": "animals-asia-china-bears",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2b/Asian_Black_Bear_Ursus_thibetanus_by_Dr._Raju_Kasambe_01.jpg",
+      "localPath": "/demo/illustrative-moon-bear.jpg",
+      "credit": "Illustrative: Asian black bear at Bhagawan Birsa Biological Park, Ranchi. Dr. Raju Kasambe / Wikimedia Commons, CC BY-SA 4.0; original unchanged.",
+      "source": "https://commons.wikimedia.org/wiki/File:Asian_Black_Bear_Ursus_thibetanus_by_Dr._Raju_Kasambe_01.jpg",
+      "sha256": "16d1238cce096af04890bba353bb8368ccc9a86c5af47c1a8b57f99e6466c7d8"
+    },
+    {
+      "projectId": "animals-asia-vietnam-bears",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2b/Asian_Black_Bear_Ursus_thibetanus_by_Dr._Raju_Kasambe_01.jpg",
+      "localPath": "/demo/illustrative-moon-bear.jpg",
+      "credit": "Illustrative: Asian black bear at Bhagawan Birsa Biological Park, Ranchi. Dr. Raju Kasambe / Wikimedia Commons, CC BY-SA 4.0; original unchanged.",
+      "source": "https://commons.wikimedia.org/wiki/File:Asian_Black_Bear_Ursus_thibetanus_by_Dr._Raju_Kasambe_01.jpg",
+      "sha256": "16d1238cce096af04890bba353bb8368ccc9a86c5af47c1a8b57f99e6466c7d8"
+    },
+    {
+      "projectId": "room-to-read-nepal-literacy",
+      "url": "https://www.roomtoread.org/media/qgsbvydb/room-to-read-nepal-literacy-education-nonprofit-4.jpg?width=1046",
+      "localPath": "/demo/room-to-read-nepal-literacy.jpg",
+      "credit": "Published by Room to Read; photographer not identified on the source page.",
+      "source": "https://www.roomtoread.org/countries/nepal/our-approach/",
+      "sha256": "a0bcc912551909229885f0e1dfc1a64908f8da44b25b55c65a92634ff306dd3b"
+    },
+    {
+      "projectId": "room-to-read-cambodia-girls",
+      "url": "https://www.roomtoread.org/media/ih1btuj2/kh_socheata-pors_img_5569.jpg?width=1200&height=630&v=1dc6b1dad1c2a00",
+      "localPath": "/demo/room-to-read-cambodia-girls.jpg",
+      "credit": "Published by Room to Read; photographer not identified on the source page.",
+      "source": "https://www.roomtoread.org/countries/cambodia/our-approach/",
+      "sha256": "9b82e84c13d1a44f0e275256f4d9e9d5583eb7fbfb05ee7967b8351d458b7351"
+    },
+    {
+      "projectId": "room-to-read-vietnam-literacy",
+      "url": "https://www.roomtoread.org/media/w2wixaq4/room-to-read-vietnam-libraries-literacy-17.jpg?width=1046",
+      "localPath": "/demo/room-to-read-vietnam-literacy.jpg",
+      "credit": "Published by Room to Read; photographer not identified on the source page.",
+      "source": "https://www.roomtoread.org/countries/vietnam/our-approach/",
+      "sha256": "cbb72caed40e92df78aafcabfc3b9f68c056425c7b56a8baef8af1fbf46c3cfc"
+    },
+    {
+      "projectId": "sos-kinderdorf-141768",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/141/768/fill_730x380_2dfbada4-98c8-4d24-89de-af6381a224e2.jpg",
+      "credit": "Published by SOS-Kinderdorf e.V. on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/141768.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/141768.json",
+      "sha256": "a9343a4b03a97a7d55d8e9f113000eec72d683157a7fc7fc8e1c3cf6236b54cc"
+    },
+    {
+      "projectId": "sos-kinderdorf-159829",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/159/829/fill_730x380_2ff3424f-4a99-45e5-b5c9-8c2b432397e4.jpg",
+      "credit": "Published by SOS-Kinderdorf e.V. on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/159829.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/159829.json",
+      "sha256": "40e77d98375571d0b10e686511aed346087140324772f24ec8874a1831b3f5ef"
+    },
+    {
+      "projectId": "deutscher-tierschutzbund-36609",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/036/609/fill_730x380_e6d95392-d8ad-4389-8e2d-a4608aff654b.jpg",
+      "credit": "Published by Deutscher Tierschutzbund e.V. on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/36609.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/36609.json",
+      "sha256": "736992b7c7a801211a5254595c028acf624d50d62d72702120005676324af8ad"
+    },
+    {
+      "projectId": "deutscher-tierschutzbund-135492",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/135/492/fill_730x380_3945b6a9-5ac8-4a77-aa6c-001006c0a414.jpg",
+      "credit": "Published by Deutscher Tierschutzbund e.V. on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/135492.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/135492.json",
+      "sha256": "0da9de9a6921dc7b628d8385769e62ce02f78ff04831fdcfd75cbd1c2cfb5c6c"
+    },
+    {
+      "projectId": "deutscher-tierschutzbund-186825",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/186/825/fill_730x380_b822577b-c512-43c4-9869-e5c2d71bd42f.png",
+      "credit": "Published by Deutscher Tierschutzbund e.V. on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/186825.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/186825.json",
+      "sha256": "4f5f00a9c34f5f5e35f7fbb4963fd295d1f286613c7a0d5c930e3863b2b168a9"
+    },
+    {
+      "projectId": "sos-kinderdoerfer-weltweit-106406",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/106/406/fill_730x380_bp1658422449_ukraine_luhansk_2019_fsp_foto-maxim-shemet._web-2.jpg",
+      "credit": "Published by SOS-Kinderdörfer weltweit on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/106406.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/106406.json",
+      "sha256": "3a09ee958e04af50e061a54121495c93bc7ba9faa2e8349ac238d1b35558ffb5"
+    },
+    {
+      "projectId": "sos-kinderdoerfer-weltweit-115085",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/115/085/fill_730x380_bp1667460401_kinder-kenya-marsabit_nothilfe_foto-rory-sheldon_31_2560x960_b.jpg",
+      "credit": "Published by SOS-Kinderdörfer weltweit on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/115085.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/115085.json",
+      "sha256": "156d143852f8cc4d55e930591cdb44204d62aa20f618ca9f5a904ac57759d640"
+    },
+    {
+      "projectId": "sos-kinderdoerfer-weltweit-3281",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/003/281/fill_730x380_bp1658234491_nothilfe-corona-042020.jpg",
+      "credit": "Published by SOS-Kinderdörfer weltweit on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/3281.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/3281.json",
+      "sha256": "dae4f699e475ae768fca02211eb71fc51bd9701fbbe2bcb696ff2620e5f4286c"
+    },
+    {
+      "projectId": "rainforest-trust-peru-andes",
+      "url": "https://www.rainforesttrust.org/app/uploads/2021/12/Peru-Black-and-chestnut-eagle-by-Mark-Wilson_Zunac-min.jpg",
+      "localPath": "/demo/rainforest-trust-peru-andes.jpg",
+      "credit": "Mark Wilson / Zunac; published by Rainforest Trust",
+      "source": "https://www.rainforesttrust.org/urgent-projects/last-stand-against-deforestation-in-the-peruvian-andes/",
+      "sha256": "8aa276daa4695aea522069c6a783e0c846a2e08841f227efbb397ede2ae72a7d"
+    },
+    {
+      "projectId": "rainforest-trust-brazil-lago-capana",
+      "url": "https://www.rainforesttrust.org/app/uploads/2023/10/Giant-Otter-with-pups-by-Slowmotiongli-shutterstock_1617073732.jpg",
+      "localPath": "/demo/rainforest-trust-brazil-lago-capana.jpg",
+      "credit": "Slowmotiongli / Shutterstock; published by Rainforest Trust",
+      "source": "https://www.rainforesttrust.org/urgent-projects/protect-a-critical-forest-from-a-mega-highway-in-brazil/",
+      "sha256": "5a477f81cc47436ac2bb6709a75b04129960e1a573e9a3e46a145976d61ecdba"
+    },
+    {
+      "projectId": "german-doctors-181822",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/181/822/fill_730x380_7b0b926d-7b9f-400b-881c-c4dc3242e0c6.jpg",
+      "credit": "Published by German Doctors e.V. on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/181822.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/181822.json",
+      "sha256": "6c676769e105b8a2291e2816171305b6b8f4a2d5274519261afccef894a83479"
+    },
+    {
+      "projectId": "german-doctors-107080",
+      "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/107/080/fill_730x380_bp1658426568_betterplace-ukraine.jpg",
+      "credit": "Published by German Doctors e.V. on betterplace.org; photographer not named in API.",
+      "localPath": "/demo/107080.jpg",
+      "source": "https://api.betterplace.org/de/api_v4/projects/107080.json",
+      "sha256": "85b5d5d8978cba047e0d11151d0f501d46ee4c844717da25e84e0ebb889826a0"
+    },
+    {
+      "projectId": "actionaid-noakhali-flood-recovery",
+      "url": "https://www.actionaid.org.uk/sites/default/files/styles/open_graph/public/2024-08/R291589.JPG?h=5d785c75&itok=wJpIoRsw",
+      "localPath": "/demo/actionaid-noakhali-flood-recovery.jpg",
+      "credit": "Published by ActionAid International; photographer not identified on the source page.",
+      "source": "https://www.actionaid.org.uk/our-work/emergencies-disasters-humanitarian-response/bangladesh-floods",
+      "sha256": "19f2a59efebb29b4731c6c1049a73358f249bcc0eb1df866c43cf328e537632b"
+    },
+    {
+      "projectId": "actionaid-narayanganj-period-health",
+      "url": "https://www.actionaid.org.uk/sites/default/files/styles/open_graph/public/2026-06/R305810_cropped.webp?h=761bfc5c&itok=HLzT3WdS",
+      "localPath": "/demo/actionaid-narayanganj-period-health.webp",
+      "credit": "Published by ActionAid International; photographer not identified on the source page.",
+      "source": "https://www.actionaid.org.uk/our-work/womens-rights/period-poverty",
+      "sha256": "c74b7b5155160fc6912222e17962f7a253cb74344fe8285300053a1a5410b096"
+    },
+    {
+      "projectId": "apopo-cambodia-mine-action",
+      "url": "https://apopo.org/wp-content/uploads/2021/08/02-HL_SGUILLEMIN_201595.jpg",
+      "localPath": "/demo/apopo-cambodia-mine-action.jpg",
+      "credit": "Illustrative: Published by APOPO; photographer not identified on the source page.",
+      "source": "https://apopo.org/what-we-do/detecting-landmines/",
+      "sha256": "da3e9e0d15eb7ea980d0f03a4ef650ec57f37527d4f06dfb452ecda007b493a1"
+    },
+    {
+      "projectId": "apopo-tanzania-tb",
+      "url": "https://apopo.org/wp-content/uploads/2021/08/MACS_nose-poke-3788-1-1024x680.jpg",
+      "localPath": "/demo/apopo-tanzania-tb.jpg",
+      "credit": "Illustrative: Published by APOPO; photographer not identified on the source page.",
+      "source": "https://apopo.org/what-we-do/detecting-tuberculosis/",
+      "sha256": "b8ff41b5301854f42931fe2a5cdd1fddb52f5087158723cb323ae9595debe5f4"
+    },
+    {
+      "projectId": "apopo-mozambique-tb",
+      "url": "https://apopo.org/wp-content/uploads/2021/08/MACS_nose-poke-3788-1-1024x680.jpg",
+      "localPath": "/demo/apopo-mozambique-tb.jpg",
+      "credit": "Illustrative: Published by APOPO; photographer not identified on the source page.",
+      "source": "https://apopo.org/what-we-do/detecting-tuberculosis/",
+      "sha256": "b8ff41b5301854f42931fe2a5cdd1fddb52f5087158723cb323ae9595debe5f4"
+    },
+    {
+      "projectId": "givedirectly-kenya-cash",
+      "url": "https://www.givedirectly.org/build/assets/hero-DUsLXCoh.jpg",
+      "localPath": "/demo/givedirectly-kenya-cash.jpg",
+      "credit": "Published by GiveDirectly; photographer not identified on the source page.",
+      "source": "https://www.givedirectly.org/kenya/",
+      "sha256": "77f6c1afe4ab3c8c5b7a30be0ce1d6b5bff68062c6ddd8cb6e8ea674c274e29a"
+    },
+    {
+      "projectId": "givedirectly-malawi-cash",
+      "url": "https://www.givedirectly.org/build/assets/hero-CvjQE-h1.jpg",
+      "localPath": "/demo/givedirectly-malawi-cash.jpg",
+      "credit": "Published by GiveDirectly; photographer not identified on the source page.",
+      "source": "https://www.givedirectly.org/malawi/",
+      "sha256": "86be236d0e721206a1f9eea5dd3af9f8040264a5b53d846a23e987485581e5c4"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "welthungerhilfe": {
+    "description": "Works to end hunger and improve lasting access to food.",
+    "source": "https://www.welthungerhilfe.de"
+  },
+  "primaklima": {
+    "description": "Protects forests and plants trees to support nature and climate protection.",
+    "source": "https://www.primaklima.org"
+  },
+  "animals-asia": {
+    "description": "Rescues and cares for bears and works to end bear bile farming.",
+    "source": "https://www.animalsasia.org/our-work/bear-sanctuaries/"
+  },
+  "room-to-read": {
+    "description": "Supports literacy and girls’ education to reduce illiteracy and gender inequality.",
+    "source": "https://www.roomtoread.org"
+  },
+  "sos-kinderdorf": {
+    "description": "Supports children and young people, from early help through the transition to independent living.",
+    "source": "https://www.sos-kinderdorf.de"
+  },
+  "deutscher-tierschutzbund": {
+    "description": "An animal welfare umbrella organization working to protect animals in Germany.",
+    "source": "https://www.tierschutzbund.de"
+  },
+  "sos-kinderdoerfer-weltweit": {
+    "description": "Supports children around the world through its projects and sponsorship programs.",
+    "source": "https://www.sos-kinderdoerfer.de"
+  },
+  "rainforest-trust": {
+    "description": "Protects habitats that are critical for wildlife and the planet.",
+    "source": "https://www.rainforesttrust.org"
+  },
+  "german-doctors": {
+    "description": "Provides medical assistance through health projects around the world.",
+    "source": "https://www.german-doctors.de"
+  },
+  "actionaid": {
+    "description": "Works for social justice, gender equality and an end to poverty.",
+    "source": "https://actionaid.org/who-we-are"
+  },
+  "apopo": {
+    "description": "Uses scent-detection animals to detect landmines and tuberculosis.",
+    "source": "https://apopo.org"
+  },
+  "givedirectly": {
+    "description": "Sends unconditional cash transfers directly to people living in poverty.",
+    "source": "https://www.givedirectly.org"
+  }
+}

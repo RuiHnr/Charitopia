@@ -76,7 +76,16 @@
         },
         "source": "https://www.roomtoread.org/take-action/community-resource-hub/fundraising-donations/"
       },
-      "photos": []
+      "photos": [
+        {
+          "value": {
+            "url": "https://www.roomtoread.org/media/qgsbvydb/room-to-read-nepal-literacy-education-nonprofit-4.jpg?width=1046",
+            "localPath": "/demo/room-to-read-nepal-literacy.jpg",
+            "credit": "Published by Room to Read; photographer not identified on the source page."
+          },
+          "source": "https://www.roomtoread.org/countries/nepal/our-approach/"
+        }
+      ]
     },
     {
       "id": "room-to-read-cambodia-girls",
@@ -106,7 +115,16 @@
         },
         "source": "https://www.roomtoread.org/take-action/community-resource-hub/fundraising-donations/"
       },
-      "photos": []
+      "photos": [
+        {
+          "value": {
+            "url": "https://www.roomtoread.org/media/ih1btuj2/kh_socheata-pors_img_5569.jpg?width=1200&height=630&v=1dc6b1dad1c2a00",
+            "localPath": "/demo/room-to-read-cambodia-girls.jpg",
+            "credit": "Published by Room to Read; photographer not identified on the source page."
+          },
+          "source": "https://www.roomtoread.org/countries/cambodia/our-approach/"
+        }
+      ]
     },
     {
       "id": "room-to-read-vietnam-literacy",
@@ -136,7 +154,16 @@
         },
         "source": "https://www.roomtoread.org/take-action/community-resource-hub/fundraising-donations/"
       },
-      "photos": []
+      "photos": [
+        {
+          "value": {
+            "url": "https://www.roomtoread.org/media/w2wixaq4/room-to-read-vietnam-libraries-literacy-17.jpg?width=1046",
+            "localPath": "/demo/room-to-read-vietnam-literacy.jpg",
+            "credit": "Published by Room to Read; photographer not identified on the source page."
+          },
+          "source": "https://www.roomtoread.org/countries/vietnam/our-approach/"
+        }
+      ]
     }
   ]
 }

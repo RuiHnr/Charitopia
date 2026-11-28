@@ -1,3 +1,4 @@
+import { projectImages } from "./project-images.ts";
 import type { Candidate } from "./ingestion.ts";
 import type { ProjectDetails } from "./types.ts";
 
@@ -16,10 +17,14 @@ export function toProjectDetails(candidate: Candidate, projectId: string): Proje
   const project = candidate.projects.find((p) => p.id === projectId);
   if (!project) return null;
   const goal = project.goal?.value ?? "";
+  // Reviewed offline enrichment also serves older ingestion records, without rewriting the DB.
+  const cachedPhoto = projectImages.find((photo) => photo.projectId === projectId);
+  const photos = project.photos.length ? project.photos.map((p) => ({ src: p.value.localPath ?? p.value.url, credit: p.value.credit, source: p.source }))
+    : cachedPhoto ? [{ src: cachedPhoto.localPath, credit: cachedPhoto.credit, source: cachedPhoto.source }] : [];
   return {
     projectId,
     // Bundled copies first, so the card works offline at the demo.
-    photos: project.photos.map((p) => ({ src: p.value.localPath ?? p.value.url, credit: p.value.credit, source: p.source })),
+    photos,
     funding: project.progressPct && {
       progressPct: project.progressPct.value,
       raisedEur: parseEurAmount(goal, RAISED),

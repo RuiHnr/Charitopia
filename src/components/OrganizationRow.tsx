@@ -47,20 +47,22 @@ function Tile({ tile, allocated }: { tile: OrganizationTile; allocated: boolean 
         allocated ? "ring-2 ring-accent" : "",
       ].join(" ")}
     >
-      <span
-        aria-hidden
-        className={[
-          "flex size-10 items-center justify-center rounded-md bg-surface font-semibold text-fg",
-          tile.category ? `ring-2 ${CATEGORY_RING[tile.category]}` : "",
-        ].join(" ")}
-      >
-        <OrganizationLogo logo={tile.logo} initials={tile.initials} />
-      </span>
-      <span className="line-clamp-2 text-sm font-semibold text-fg">{tile.name}</span>
-      <span className="text-xs text-fg-muted tabular-nums">
-        {categoryLabel && `${categoryLabel} · `}
-        {formatPct(tile.adminSharePct)} admin
-      </span>
+      <button type="button" aria-label={`Open ${tile.name}`} className="flex w-full flex-col items-center gap-1 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        <span
+          aria-hidden
+          className={[
+            "flex size-10 items-center justify-center rounded-md bg-surface font-semibold text-fg",
+            tile.category ? `ring-2 ${CATEGORY_RING[tile.category]}` : "",
+          ].join(" ")}
+        >
+          <OrganizationLogo logo={tile.logo} initials={tile.initials} />
+        </span>
+        <span className="line-clamp-2 text-sm font-semibold text-fg">{tile.name}</span>
+        <span className="text-xs text-fg-muted tabular-nums">
+          {categoryLabel && `${categoryLabel} · `}
+          {formatPct(tile.adminSharePct)} admin
+        </span>
+      </button>
     </li>
   );
 }

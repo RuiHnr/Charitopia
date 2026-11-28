@@ -15,11 +15,10 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
-import { useEffect, useRef, type RefObject } from "react";
+import { useRef, type RefObject } from "react";
 import { useProjectDetails, type ProjectDetailsResult } from "@/hooks/useProjectDetails";
-import { placeCallout, type Placement } from "@/lib/callout";
+import { usePinAnchor, useCardFocus } from "@/hooks/useDetailCard";
 import { formatEur, formatPct } from "@/lib/format";
-import { findPin } from "@/lib/drop-target";
 import type { Category, Organization, Project, ProjectDetails } from "@/lib/types";
 import { Button } from "./ui/Button";
 import { buttonClasses } from "./ui/button-classes";
@@ -37,114 +36,6 @@ const CATEGORY: Record<Category, { label: string; icon: LucideIcon; text: string
 // Offset in surface white, not bg: everything focusable here sits on the white card, where a sky gap would look like a hole.
 const focusRing =
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none";
-
-/** Below this width the card sits above the pin in its compact form (DESIGN: Phone < 640 px). */
-const PHONE_MAX_WIDTH = 640;
-const DESKTOP_PLACEMENTS: Placement[] = ["right", "left", "above", "below"];
-const PHONE_PLACEMENTS: Placement[] = ["above", "below"];
-/** The header row: top-4 plus the 44 px round buttons, plus breathing room. */
-const HEADER_INSET = 76;
-const GAP = 16;
-const MARGIN = 16;
-const ARROW_HALF = 6;
-
-/**
- * Glues the card to its pin every frame. globe.gl moves pins with the camera (drag, zoom, fly-to)
- * and hides the ones on the far side; reading the pin's own element follows all of that for free.
- * Position is written straight to the DOM: it changes every frame, and React state would re-render
- * the card 60 times a second. Inline styles are the only way to apply a per-frame pixel position.
- */
-function usePinAnchor(
-  projectId: string,
-  positionerRef: RefObject<HTMLDivElement | null>,
-  arrowRef: RefObject<HTMLDivElement | null>,
-  avoidRef: RefObject<HTMLElement | null>,
-) {
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = requestAnimationFrame(update);
-      const positioner = positionerRef.current;
-      const arrow = arrowRef.current;
-      const parent = positioner?.offsetParent;
-      if (!positioner || !arrow || !parent) return;
-
-      const pin = findPin(projectId);
-      const visible = pin?.checkVisibility() ?? false;
-      positioner.toggleAttribute("data-hidden", !visible);
-      if (!pin || !visible) return;
-
-      const area = parent.getBoundingClientRect();
-      const pinRect = pin.getBoundingClientRect();
-      const avoid = avoidRef.current?.getBoundingClientRect();
-      const bottomInset = avoid && avoid.height > 0 ? area.bottom - avoid.top + GAP : MARGIN;
-      const anchor = { x: pinRect.left + pinRect.width / 2 - area.left, y: pinRect.top + pinRect.height / 2 - area.top };
-
-      // A pin under the header or the wallet has nothing to attach to; wait until it comes back out.
-      const pinInView = anchor.y >= HEADER_INSET && anchor.y <= area.height - bottomInset;
-      positioner.toggleAttribute("data-hidden", !pinInView);
-      if (!pinInView) return;
-
-      // Never taller than the free space, so it can't cover the bottom UI or its own pin; it scrolls instead.
-      // Phone stacks the card above or below the pin, so only the bigger of those two gaps counts.
-      const phone = area.width < PHONE_MAX_WIDTH;
-      const freeHeight = phone
-        ? Math.max(anchor.y - GAP - HEADER_INSET, area.height - bottomInset - anchor.y - GAP)
-        : area.height - HEADER_INSET - bottomInset;
-      const card = positioner.firstElementChild?.querySelector<HTMLElement>("[role=dialog]");
-      if (card) card.style.maxHeight = `${Math.max(0, Math.floor(freeHeight))}px`;
-
-      const { left, top, placement, arrowOffset } = placeCallout({
-        anchor,
-        card: { width: positioner.offsetWidth, height: positioner.offsetHeight },
-        area: { width: area.width, height: area.height },
-        insets: { top: HEADER_INSET, bottom: bottomInset },
-        placements: phone ? PHONE_PLACEMENTS : DESKTOP_PLACEMENTS,
-        gap: GAP,
-        margin: MARGIN,
-      });
-
-      positioner.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
-      // The arrow sits on the edge facing the pin.
-      const vertical = placement === "above" || placement === "below";
-      const along = `${arrowOffset - ARROW_HALF}px`;
-      const edge = `${-ARROW_HALF}px`;
-      arrow.style.left = vertical ? along : placement === "right" ? edge : "";
-      arrow.style.right = placement === "left" ? edge : "";
-      arrow.style.top = vertical ? (placement === "below" ? edge : "") : along;
-      arrow.style.bottom = placement === "above" ? edge : "";
-    };
-    update();
-    return () => cancelAnimationFrame(frame);
-  }, [projectId, positionerRef, arrowRef, avoidRef]);
-}
-
-/** Escape closes; focus moves into the card on open and back to where it came from on close. */
-function useCardFocus(projectId: string, cardRef: RefObject<HTMLElement | null>, onClose: () => void) {
-  useEffect(() => {
-    const previous = document.activeElement;
-    const card = cardRef.current;
-    card?.focus({ preventScroll: true });
-    return () => {
-      // Hand focus back only if it is still ours: switching pins already focused the next card.
-      const active = document.activeElement;
-      if (active && active !== document.body && !card?.contains(active)) return;
-      // The pin's element is rebuilt when the allocation changes, so the one that had focus may be gone.
-      const target = previous instanceof HTMLElement && previous.isConnected && previous !== document.body ? previous : findPin(projectId);
-      target?.focus({ preventScroll: true });
-    };
-  }, [projectId, cardRef]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      // Search and the review dialog handle their own Escape first.
-      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
-      onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
-}
 
 function SourceLink({ href, label }: { href: string; label: string }) {
   return (
@@ -173,10 +64,13 @@ function Photos({ state }: { state: ProjectDetailsResult }) {
             {/* Bundled demo photos are already sized; skipping the optimizer also allows remote originals. */}
             <Image src={photo.src} alt="" fill unoptimized sizes="384px" className="object-cover" />
           </div>
-          <figcaption className="truncate px-4 pt-2 text-xs text-fg-subtle sm:px-5">
+          <figcaption className="px-4 pt-2 text-xs text-fg-muted sm:px-5">
             <a href={photo.source} target="_blank" rel="noopener noreferrer" className={`rounded-sm hover:underline ${focusRing}`}>
               {photo.credit}
             </a>
+            {photo.source.startsWith("https://commons.wikimedia.org/") && (
+              <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className={`ml-2 rounded-sm text-primary hover:underline ${focusRing}`}>License</a>
+            )}
           </figcaption>
         </figure>
       ))}
@@ -269,8 +163,8 @@ export function ProjectCard({ project, organization, funded, avoidRef, onClose }
   const arrowRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const details = useProjectDetails(project.id);
-  usePinAnchor(project.id, positionerRef, arrowRef, avoidRef);
-  useCardFocus(project.id, cardRef, onClose);
+  usePinAnchor({ kind: "project", id: project.id }, positionerRef, arrowRef, avoidRef);
+  useCardFocus({ kind: "project", id: project.id }, cardRef, onClose);
 
   const category = CATEGORY[project.category];
   const CategoryIcon = category.icon;
@@ -338,6 +232,12 @@ export function ProjectCard({ project, organization, funded, avoidRef, onClose }
               </div>
             </div>
 
+            {details.status === "ready" && details.details.photos[0]?.credit.startsWith("Illustrative:") && (
+              <p className="text-xs text-fg-muted sm:hidden">
+                <a href={details.details.photos[0].source} target="_blank" rel="noopener noreferrer" className={`rounded-sm hover:underline ${focusRing}`}>{details.details.photos[0].credit}</a>
+                {details.details.photos[0].source.startsWith("https://commons.wikimedia.org/") && <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className={`ml-2 rounded-sm text-primary ${focusRing}`}>License</a>}
+              </p>
+            )}
             <Funding state={details} />
 
             <div className="flex flex-wrap items-center gap-2">

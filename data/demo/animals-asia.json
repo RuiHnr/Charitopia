@@ -72,7 +72,16 @@
         },
         "source": "https://www.animalsasia.org/support-us/leave-a-gift-in-your-will/"
       },
-      "photos": []
+      "photos": [
+        {
+          "value": {
+            "url": "https://upload.wikimedia.org/wikipedia/commons/2/2b/Asian_Black_Bear_Ursus_thibetanus_by_Dr._Raju_Kasambe_01.jpg",
+            "localPath": "/demo/illustrative-moon-bear.jpg",
+            "credit": "Illustrative: Asian black bear at Bhagawan Birsa Biological Park, Ranchi. Dr. Raju Kasambe / Wikimedia Commons, CC BY-SA 4.0; original unchanged."
+          },
+          "source": "https://commons.wikimedia.org/wiki/File:Asian_Black_Bear_Ursus_thibetanus_by_Dr._Raju_Kasambe_01.jpg"
+        }
+      ]
     },
     {
       "id": "animals-asia-vietnam-bears",
@@ -102,7 +111,16 @@
         },
         "source": "https://www.animalsasia.org/support-us/leave-a-gift-in-your-will/"
       },
-      "photos": []
+      "photos": [
+        {
+          "value": {
+            "url": "https://upload.wikimedia.org/wikipedia/commons/2/2b/Asian_Black_Bear_Ursus_thibetanus_by_Dr._Raju_Kasambe_01.jpg",
+            "localPath": "/demo/illustrative-moon-bear.jpg",
+            "credit": "Illustrative: Asian black bear at Bhagawan Birsa Biological Park, Ranchi. Dr. Raju Kasambe / Wikimedia Commons, CC BY-SA 4.0; original unchanged."
+          },
+          "source": "https://commons.wikimedia.org/wiki/File:Asian_Black_Bear_Ursus_thibetanus_by_Dr._Raju_Kasambe_01.jpg"
+        }
+      ]
     }
   ]
 }
