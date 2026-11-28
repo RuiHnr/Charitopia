@@ -9,20 +9,19 @@ export type View = LatLng & { altitude: number };
 
 /** Every donation starts here (concept.md › Globe: the arc start is fixed in Munich). */
 export const MUNICH: LatLng = { lat: 48.137, lng: 11.575 };
-/** Where the camera returns before the flow starts, whatever the donor rotated to. */
-export const MUNICH_VIEW: View = { ...MUNICH, altitude: 2.2 };
-
-/** Milliseconds for each step of the flow, in order. Slow on purpose: a calm, magical moment. */
+/** Milliseconds for each step of the flow, in order: brisk, about four seconds once it flows. */
 export const FLOW_TIMING = {
-  /** Camera back to Munich. */
-  returnMs: 1400,
-  /** Camera to the framing view (fit only; a pan happens during the flow). */
-  frameMs: 1400,
-  toHeadquartersMs: 3200,
+  /** Only if Munich isn't clearly on screen: the camera first brings the source into view. */
+  approachMs: 900,
+  toHeadquartersMs: 1000,
   /** At the headquarters: the admin share drops off. */
-  pauseMs: 1400,
-  toProjectMs: 3400,
+  pauseMs: 500,
+  toProjectMs: 2500,
 } as const;
+
+/** The camera never zooms out past this while it follows the rivers: the globe stays large. */
+export const FOLLOW_MAX_ALTITUDE = 2.2;
+const FOLLOW_MIN_ALTITUDE = 1.3;
 
 export type RiverLeg = {
   id: string;
@@ -41,11 +40,6 @@ export type RiverLeg = {
 export type AdminChip = { organizationId: string; at: LatLng; adminEur: number; adminSharePct: number };
 
 export type Landing = { kind: "project" | "organization"; id: string };
-
-export type CameraPlan =
-  | { kind: "fit"; view: View }
-  /** Too spread out for one view: pan towards the farthest destination, then pull back. */
-  | { kind: "pan"; view: View; end: View };
 
 export type ReceiptRow = {
   key: string;
@@ -66,7 +60,6 @@ export type FlowPlan = {
   legs: RiverLeg[];
   chips: AdminChip[];
   landings: Landing[];
-  camera: CameraPlan;
   receipt: { rows: ReceiptRow[]; total: Review["total"] };
 };
 
@@ -233,18 +226,10 @@ export function riverCourse(from: LatLng, to: LatLng, seed: string): LatLng[] {
   return riverAt(riverShape(from, to, seed), 0);
 }
 
-/** A spherical point between two places; `t` = 0 is `from`, 1 is `to`. */
-function along(from: LatLng, to: LatLng, t: number): LatLng {
-  const pts = greatCircle(from, to);
-  return pts[Math.round(t * (pts.length - 1))] ?? to;
-}
-
 /** Every river is equally wide, whatever the amount: the receipt carries the numbers. */
 const RIVER_WIDTH_PX = 6;
 /** Below this a headquarters counts as "in Munich": no first river, the money is already there. */
 const SAME_PLACE_DEG = 0.5;
-/** Within this angle from their middle, all destinations fit one view. */
-const FIT_MAX_DEG = 50;
 
 const cents = (eur: number) => Math.round(eur * 100) / 100;
 
@@ -256,26 +241,50 @@ export function formatImpact(projectEur: number, unitEur: number, label: string)
   return `≈ ${shown} × ${label}`;
 }
 
-function cameraFor(destinations: LatLng[]): CameraPlan {
-  const all = [MUNICH, ...destinations];
-  const sum = all.map(toVec).reduce<Vec>((s, v) => [s[0] + v[0], s[1] + v[1], s[2] + v[2]], [0, 0, 0]);
-  const middle = Math.hypot(...sum) < 1e-9 ? MUNICH : toLatLng(sum);
-  const spread = Math.max(...all.map((p) => angleBetween(middle, p)));
-  if (spread <= FIT_MAX_DEG) {
-    // The horizon of a camera at altitude a sits at acos(1 / (1 + a)); keep the farthest point inside it.
-    const horizon = Math.min(75, spread * 1.4 + 10) * RAD;
-    const altitude = Math.min(3.5, Math.max(1.4, 1 / Math.cos(horizon) - 1));
-    return { kind: "fit", view: { ...middle, altitude } };
-  }
-  const farthest = destinations.reduce((f, p) => (angleBetween(MUNICH, p) > angleBetween(MUNICH, f) ? p : f), MUNICH);
+/** The middle of some places on the globe (3D average, so it works across the date line). */
+function middleOf(points: LatLng[]): LatLng {
+  const sum = points.map(toVec).reduce<Vec>((s, v) => [s[0] + v[0], s[1] + v[1], s[2] + v[2]], [0, 0, 0]);
+  return Math.hypot(...sum) < 1e-9 ? (points[0] ?? MUNICH) : toLatLng(sum);
+}
+
+/**
+ * Where the camera looks to follow the rivers: the middle of their heads, pulled back just far enough
+ * to keep them in view, but never past FOLLOW_MAX_ALTITUDE (heads far apart may leave the view).
+ */
+export function followView(heads: LatLng[]): View {
+  const points = heads.length ? heads : [MUNICH];
+  const middle = middleOf(points);
+  const spread = Math.max(...points.map((p) => angleBetween(middle, p)));
+  // The horizon of a camera at altitude a sits at acos(1 / (1 + a)). Heads near the horizon sit at the
+  // globe's rim, so keep the farthest one at about half the horizon angle: comfortably in view.
+  const horizon = Math.min(80, spread * 2 + 10) * RAD;
+  const altitude = Math.min(FOLLOW_MAX_ALTITUDE, Math.max(FOLLOW_MIN_ALTITUDE, 1 / Math.cos(horizon) - 1));
+  return { ...middle, altitude };
+}
+
+/** One step of a smooth camera glide: `k` of the way from `current` to `target`, the short way round. */
+export function stepView(current: View, target: View, k: number): View {
+  if (k >= 1) return target;
+  let dLng = target.lng - current.lng;
+  if (dLng > 180) dLng -= 360;
+  if (dLng < -180) dLng += 360;
+  let lng = current.lng + dLng * k;
+  if (lng > 180) lng -= 360;
+  if (lng < -180) lng += 360;
   return {
-    kind: "pan",
-    view: { ...along(MUNICH, farthest, 0.65), altitude: 2.6 },
-    end: { ...middle, altitude: 3.2 },
+    lat: current.lat + (target.lat - current.lat) * k,
+    lng,
+    altitude: current.altitude + (target.altitude - current.altitude) * k,
   };
 }
 
-/** Turns the review the donor just sent into rivers, admin chips, landings, a camera plan and the receipt. */
+/** The point `t` (0..1) of the way along a river's points: where its head is. */
+export function pointAlong(points: LatLng[], t: number): LatLng {
+  const last = points.length - 1;
+  return points[Math.round(Math.min(1, Math.max(0, t)) * last)] ?? MUNICH;
+}
+
+/** Turns the review the donor just sent into rivers, admin chips, landings and the receipt. */
 export function planFlow(review: Review, data: GlobeData): FlowPlan {
   const projects = new Map(data.projects.map((p) => [p.id, p]));
   const organizations = new Map(data.organizations.map((o) => [o.id, o]));
@@ -310,7 +319,6 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
   }
 
   const landings: Landing[] = [];
-  const destinations: LatLng[] = [];
   const rows: ReceiptRow[] = [];
   for (const row of review.rows) {
     const organizationId = organizationIdOf(row);
@@ -324,10 +332,8 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
       const shape = riverShape(hq, to, `p:${row.key}`);
       legs.push({ id: `p:${row.key}`, stage: "toProject", from: hq, to, amountEur: row.projectEur, widthPx, shape, points: riverAt(shape, 0) });
       landings.push({ kind: "project", id: project.id });
-      destinations.push(to);
     } else {
       landings.push({ kind: "organization", id: organizationId });
-      destinations.push(hq);
     }
 
     rows.push({
@@ -344,5 +350,5 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
     });
   }
 
-  return { legs, chips, landings, camera: cameraFor(destinations), receipt: { rows, total: review.total } };
+  return { legs, chips, landings, receipt: { rows, total: review.total } };
 }

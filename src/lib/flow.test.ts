@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { emptyAllocation, addCoin } from "./allocation.ts";
-import { formatImpact, greatCircle, MUNICH, planFlow, riverAt, riverCourse, riverShape } from "./flow.ts";
+import { FOLLOW_MAX_ALTITUDE, followView, formatImpact, greatCircle, MUNICH, planFlow, pointAlong, riverAt, riverCourse, riverShape, stepView } from "./flow.ts";
 import { buildReview } from "./review.ts";
 import type { GlobeData } from "./types.ts";
 
@@ -113,14 +113,31 @@ test("impact units read cleanly at every size", () => {
   assert.equal(formatImpact(4.6, 9999, "budget"), "< 0.01 × budget");
 });
 
-test("close destinations are framed in one view", () => {
-  const { camera } = plan([["project", "malawi", 20], ["project", "kenya", 10]]);
-  assert.equal(camera.kind, "fit");
+test("the camera follows the middle of the river heads", () => {
+  const view = followView([{ lat: 10, lng: 0 }, { lat: 10, lng: 20 }]);
+  assert.ok(Math.abs(view.lat - 10) < 1 && Math.abs(view.lng - 10) < 1e-6, `centre ${view.lat},${view.lng}`);
 });
 
-test("destinations on opposite sides of the world make the camera pan", () => {
-  const { camera } = plan([["project", "peru", 10], ["project", "borneo", 10]]);
-  assert.equal(camera.kind, "pan");
+test("it zooms out as the heads spread, but never past the cap", () => {
+  const close = followView([{ lat: 50, lng: 7 }, { lat: 48, lng: 11 }]);
+  const wide = followView([{ lat: 50, lng: 7 }, { lat: -2, lng: 35 }]);
+  const world = followView([{ lat: -13.5, lng: -72 }, { lat: -1.7, lng: 113 }, { lat: 50, lng: 7 }]);
+  assert.ok(wide.altitude > close.altitude);
+  assert.ok(world.altitude <= FOLLOW_MAX_ALTITUDE && wide.altitude <= FOLLOW_MAX_ALTITUDE);
+});
+
+test("the camera glides towards its target, the short way round the date line", () => {
+  const next = stepView({ lat: 0, lng: 170, altitude: 2 }, { lat: 0, lng: -170, altitude: 2 }, 0.5);
+  assert.ok(Math.abs(Math.abs(next.lng) - 180) < 1e-6, `went the long way: ${next.lng}`);
+  const done = stepView({ lat: 10, lng: 10, altitude: 1.5 }, { lat: 20, lng: 30, altitude: 2 }, 1);
+  assert.deepEqual(done, { lat: 20, lng: 30, altitude: 2 });
+});
+
+test("a point part-way along a river course", () => {
+  const pts = [{ lat: 0, lng: 0 }, { lat: 0, lng: 1 }, { lat: 0, lng: 2 }];
+  assert.deepEqual(pointAlong(pts, 0), { lat: 0, lng: 0 });
+  assert.deepEqual(pointAlong(pts, 1), { lat: 0, lng: 2 });
+  assert.deepEqual(pointAlong(pts, 0.5), { lat: 0, lng: 1 });
 });
 
 /** Angular distance of a point from the great circle through a and b (both on the equator here). */

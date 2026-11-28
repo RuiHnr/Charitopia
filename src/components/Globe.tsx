@@ -187,7 +187,14 @@ export const Globe = memo(function Globe({
   const reduceMotion = useReducedMotion();
   const twisting = stage === "twist";
   const lastStage = useRef(stage);
-  const flowState = useGlobeFlow({ globeRef, ready, plan: flow, reduceMotion: !!reduceMotion, onLanded: onFlowLanded });
+  const flowState = useGlobeFlow({
+    globeRef,
+    ready,
+    plan: flow,
+    reduceMotion: !!reduceMotion,
+    size: { width, height },
+    onLanded: onFlowLanded,
+  });
 
   useEffect(() => {
     if (!focus || !ready) return;
