@@ -5,7 +5,8 @@ import GlobeGL from "react-globe.gl";
 import { MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useLand } from "@/hooks/useLand";
-import { PIN_DROP_ATTRIBUTE } from "@/lib/pin-drop";
+import { targetKey } from "@/lib/allocation";
+import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
 
 /** WebGL can't read CSS variables, so token colors are resolved once at mount. */
@@ -30,7 +31,7 @@ function pinElement(pin: ProjectPin, allocated: boolean): HTMLElement {
   const { border, fill } = PIN_COLOR_CLASSES[pin.colorToken];
   const wrapper = document.createElement("div");
   wrapper.className = "group pointer-events-auto p-2";
-  wrapper.setAttribute(PIN_DROP_ATTRIBUTE, pin.id);
+  wrapper.setAttribute(PROJECT_DROP_ATTRIBUTE, pin.id);
   wrapper.title = pin.label;
   const dot = document.createElement("div");
   dot.className = [
@@ -43,19 +44,27 @@ function pinElement(pin: ProjectPin, allocated: boolean): HTMLElement {
   return wrapper;
 }
 
-function headquartersElement(hq: HeadquartersMarker): HTMLElement {
-  // Squares, so headquarters read differently from round project pins. The HTML layer ignores the
-  // pointer by default; re-enable it so the hover title (with the admin share) shows.
-  const el = document.createElement("div");
-  el.className = "pointer-events-auto size-3 rounded-sm border-2 border-surface bg-fg";
-  el.title = hq.label;
-  return el;
+function headquartersElement(hq: HeadquartersMarker, allocated: boolean): HTMLElement {
+  // Squares, so headquarters read differently from round project pins. A coin dropped here is an
+  // organization donation; like pins, the padded wrapper is the drop area and grows while hovered.
+  const wrapper = document.createElement("div");
+  wrapper.className = "group pointer-events-auto p-2";
+  wrapper.setAttribute(ORGANIZATION_DROP_ATTRIBUTE, hq.id);
+  wrapper.title = hq.label;
+  const square = document.createElement("div");
+  square.className = [
+    "size-3 rounded-sm border-2 border-surface bg-fg transition-transform duration-200 ease-out group-data-active:scale-150",
+    allocated ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : "",
+  ].join(" ");
+  wrapper.append(square);
+  return wrapper;
 }
 
 type GlobeProps = {
   layers: GlobeLayers;
-  /** Projects with coins in the allocation; their pins get a gold ring until sent. */
-  allocatedProjectIds: ReadonlySet<string>;
+  /** `targetKey`s of projects and organizations with coins in the allocation; their pins and
+   * headquarters get a gold ring until sent. */
+  allocatedKeys: ReadonlySet<string>;
 };
 
 type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: HeadquartersMarker };
@@ -70,7 +79,7 @@ const htmlLat = (d: object) => position(d).lat;
 const htmlLng = (d: object) => position(d).lng;
 
 // Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl redraw the land.
-export const Globe = memo(function Globe({ layers, allocatedProjectIds }: GlobeProps) {
+export const Globe = memo(function Globe({ layers, allocatedKeys }: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const land = useLand();
 
@@ -102,9 +111,11 @@ export const Globe = memo(function Globe({ layers, allocatedProjectIds }: GlobeP
   const htmlElement = useCallback(
     (d: object) => {
       const i = item(d);
-      return i.kind === "pin" ? pinElement(i.pin, allocatedProjectIds.has(i.pin.id)) : headquartersElement(i.hq);
+      return i.kind === "pin"
+        ? pinElement(i.pin, allocatedKeys.has(targetKey({ kind: "project", id: i.pin.id })))
+        : headquartersElement(i.hq, allocatedKeys.has(targetKey({ kind: "organization", id: i.hq.id })));
     },
-    [allocatedProjectIds],
+    [allocatedKeys],
   );
 
   return (
