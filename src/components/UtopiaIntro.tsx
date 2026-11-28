@@ -15,7 +15,7 @@ import { ProjectDisc } from "./ProjectDisc";
 import { Button } from "./ui/Button";
 import { buttonClasses } from "./ui/button-classes";
 import { BUILDINGS, type IntroBuilding } from "./utopia-content";
-import { WelcomeCard } from "./WelcomeCard";
+import { WelcomeScreen } from "./WelcomeScreen";
 
 type Hand = { id: number; category: Category; placedAt: number };
 
@@ -174,21 +174,7 @@ export function UtopiaIntro({ buildings, twisting, onComplete, onSkip }: Props) 
 
       {!twisting && <IntroChat messages={messages} />}
 
-      <AnimatePresence>
-        {guide === "welcome" && (
-          <motion.div
-            key="welcome"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.32 }}
-            // pointer-events-auto: the intro passes clicks through to the globe; the welcome blocks them.
-            className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-bg/40 p-4"
-          >
-            <WelcomeCard onStart={startGame} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <AnimatePresence>{guide === "welcome" && <WelcomeScreen key="welcome" onStart={startGame} />}</AnimatePresence>
 
       {onSkip && !locked && (
         <Button variant="ghost" onClick={onSkip} className="pointer-events-auto absolute top-4 right-4 text-sm sm:right-6">

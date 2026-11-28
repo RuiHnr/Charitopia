@@ -8,14 +8,15 @@ export type ChatMessage = { id: number; text: string };
 /** How many bubbles stay on screen; older ones scroll away. Phones show only the newest one. */
 const VISIBLE = 3;
 
-/** The intro's chat: a short comment on each helping hand, like messages at the bottom left. */
+/** The intro's chat: a short comment on each helping hand, like messages at the top left. */
 export function IntroChat({ messages }: { messages: ChatMessage[] }) {
   return (
     <ol
       role="log"
       aria-label="Comments on your choices"
       aria-live="polite"
-      className="pointer-events-none absolute bottom-32 left-4 flex w-72 flex-col gap-2 sm:bottom-8 sm:left-6 sm:w-80"
+      // Top left, next to the title; on phones the title spans the width, so just below it.
+      className="pointer-events-none absolute top-32 left-4 flex w-72 flex-col gap-2 sm:top-6 sm:left-6 sm:w-80"
     >
       <AnimatePresence initial={false}>
         {messages.slice(-VISIBLE).map((message, i, shown) => (
