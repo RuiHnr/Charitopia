@@ -107,8 +107,12 @@ _Avoid_: receipt, confirmation, summary card
 ## Globe
 
 **Pin**:
-A project's marker on the globe. It is hollow until the donor funds the project, then filled.
+A project's marker on the globe. Until the donor funds the project it is a ring in the category colour holding a washed-out icon of the category; then it becomes a landmark.
 _Avoid_: marker, dot, point (for projects)
+
+**Landmark**:
+The 3D icon of the project's category that stands in place of the pin once the donor has made a project donation to it. An organization donation never creates one.
+_Avoid_: building (that is the intro), filled pin, trophy, badge
 
 **Recommendation filter**:
 The toggle that limits the globe and the organization row to the categories the donor's archetype favours.
