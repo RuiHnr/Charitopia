@@ -1,22 +1,34 @@
 "use client";
 
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { deriveArchetype, HANDS_PER_INTRO } from "@/lib/archetype";
+import { chatLine, CLOSING_LINE } from "@/lib/intro-chat";
 import type { Category, DonorProfile } from "@/lib/types";
 import { ArchetypeCard } from "./ArchetypeCard";
 import { BuildingMarker } from "./BuildingMarker";
+import { CoachMark } from "./CoachMark";
 import { HandTray } from "./HandTray";
+import { IntroChat, type ChatMessage } from "./IntroChat";
 import { ProjectDisc } from "./ProjectDisc";
 import { Button } from "./ui/Button";
 import { buttonClasses } from "./ui/button-classes";
 import { BUILDINGS, type IntroBuilding } from "./utopia-content";
+import { WelcomeScreen } from "./WelcomeScreen";
 
 type Hand = { id: number; category: Category; placedAt: number };
 
 const HAND_IDS = Array.from({ length: HANDS_PER_INTRO }, (_, i) => i);
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+
+/**
+ * The walkthrough: the welcome card, then a box pointing at the globe, then one pointing at the
+ * hands (it goes once the first hand is placed). Once per page load, like the intro itself: a retake
+ * later in the same visit goes straight to the game.
+ */
+type GuideStep = "welcome" | "globe" | "hands" | "done";
+let guidedThisLoad = false;
 
 type Props = {
   /** The globe's intro elements (buildings and their project discs); React renders into them. */
@@ -32,15 +44,47 @@ export function UtopiaIntro({ buildings, twisting, onComplete, onSkip }: Props) 
   const [hands, setHands] = useState<Hand[]>([]);
   const [showArchetype, setShowArchetype] = useState(false);
   const [hovered, setHovered] = useState<Category | null>(null);
+  const [guide, setGuide] = useState<GuideStep>(() => (guidedThisLoad ? "done" : "welcome"));
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const nextMessageId = useRef(0);
 
   const freeHandIds = HAND_IDS.filter((id) => !hands.some((h) => h.id === id));
   const allPlaced = freeHandIds.length === 0;
   const locked = showArchetype || twisting;
   const archetype = deriveArchetype(hands);
 
+  // A click (or tap) anywhere moves the walkthrough on: the globe box goes to the hands box, the
+  // hands box closes. Next frame, so the click that opened a box doesn't close it straight away.
+  useEffect(() => {
+    if (guide !== "globe" && guide !== "hands") return;
+    const advance = () => setGuide((step) => (step === "globe" ? "hands" : step === "hands" ? "done" : step));
+    let frame = requestAnimationFrame(() => {
+      window.addEventListener("pointerdown", advance, { once: true });
+      frame = 0;
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointerdown", advance);
+    };
+  }, [guide]);
+
+  function startGame() {
+    guidedThisLoad = true;
+    setGuide("globe");
+  }
+
+  function say(...texts: string[]) {
+    setMessages((prev) => [...prev, ...texts.map((text) => ({ id: nextMessageId.current++, text }))]);
+  }
+
   function place(id: number | undefined, category: Category) {
-    if (id === undefined || locked) return;
-    setHands((prev) => (prev.some((h) => h.id === id) ? prev : [...prev, { id, category, placedAt: Date.now() }]));
+    if (id === undefined || locked || hands.some((h) => h.id === id)) return;
+    setHands((prev) => [...prev, { id, category, placedAt: Date.now() }]);
+    // The hands box has done its job once the donor places one.
+    if (guide === "hands") setGuide("done");
+    // A comment on the choice; after the fifth hand, the closing line as well.
+    const onBuilding = hands.filter((h) => h.category === category).length + 1;
+    say(chatLine(category, onBuilding), ...(hands.length + 1 === HANDS_PER_INTRO ? [CLOSING_LINE] : []));
   }
 
   function remove(id: number) {
@@ -95,7 +139,15 @@ export function UtopiaIntro({ buildings, twisting, onComplete, onSkip }: Props) 
         )}
 
         {/* Fixed height, so swapping the tray for the button doesn't jump. */}
-        <div className="pointer-events-auto flex h-24 items-end justify-center">
+        <div className="pointer-events-auto relative flex h-24 items-end justify-center">
+          <AnimatePresence>
+            {guide === "hands" && !locked && (
+              <CoachMark key="hands" pointing="down" className="bottom-full mb-4">
+                Drag a hand onto a building, or tap the building. You have {HANDS_PER_INTRO} hands, and a building
+                can take several.
+              </CoachMark>
+            )}
+          </AnimatePresence>
           <AnimatePresence mode="wait">
             {!locked && !allPlaced && (
               <motion.div key="tray" exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.2 }}>
@@ -119,6 +171,24 @@ export function UtopiaIntro({ buildings, twisting, onComplete, onSkip }: Props) 
           </AnimatePresence>
         </div>
       </div>
+
+      {/* In the free sky left of the globe, pointing at it: it doesn't cover any building. */}
+      <AnimatePresence>
+        {guide === "globe" && (
+          <CoachMark
+            key="globe"
+            pointing="right"
+            className="top-1/2 left-4 -translate-y-1/2 sm:left-6 lg:left-12"
+          >
+            This is your utopia. Place helping hands on the places that matter most to you, and we&apos;ll show you
+            real projects that build exactly that.
+          </CoachMark>
+        )}
+      </AnimatePresence>
+
+      {!twisting && <IntroChat messages={messages} />}
+
+      <AnimatePresence>{guide === "welcome" && <WelcomeScreen key="welcome" onStart={startGame} />}</AnimatePresence>
 
       {onSkip && !locked && (
         <Button variant="ghost" onClick={onSkip} className="pointer-events-auto absolute top-4 right-4 text-sm sm:right-6">

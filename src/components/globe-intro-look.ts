@@ -110,6 +110,11 @@ export function createIntroLook(options: {
     realCoast: new Color(palette.real.coast),
   };
 
+  // The textured real globe leaves the ocean material without a color (globe.gl drops it when it puts
+  // the texture on), so a retaken intro gives it the real ocean color back before blending from it.
+  // The type says Color, but globe.gl sets it to null at runtime.
+  if (!(ocean.color as Color | null)) ocean.color = color.realOcean.clone();
+
   // Everything the intro changes on shared objects, so mix(1) and dispose() put it back exactly.
   const original = {
     oceanColor: ocean.color.clone(),
