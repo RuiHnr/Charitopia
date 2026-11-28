@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import GlobeGL from "react-globe.gl";
+import { useMemo, type MutableRefObject } from "react";
+import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import { MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useLand } from "@/hooks/useLand";
@@ -37,7 +37,16 @@ const INVISIBLE = "rgba(0, 0, 0, 0)";
  * `utopia` is the intro: the same globe, blurred, with no geography or pins. Switching to `real`
  * is the twist: the blur clears while land and pins appear.
  */
-export function Globe({ layers, mode = "real" }: { layers: GlobeLayers; mode?: "utopia" | "real" }) {
+export function Globe({
+  layers,
+  mode = "real",
+  globeRef,
+}: {
+  layers: GlobeLayers;
+  mode?: "utopia" | "real";
+  /** Camera and projection access, e.g. to find a pin's spot on screen for the twist. */
+  globeRef?: MutableRefObject<GlobeMethods | undefined>;
+}) {
   const real = mode === "real";
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const land = useLand();
@@ -69,6 +78,7 @@ export function Globe({ layers, mode = "real" }: { layers: GlobeLayers; mode?: "
     >
       {width > 0 && (
         <GlobeGL
+          ref={globeRef}
           width={width}
           height={height}
           backgroundColor={colors.sky}

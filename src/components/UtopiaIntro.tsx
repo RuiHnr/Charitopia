@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { deriveArchetype, HANDS_PER_INTRO } from "@/lib/archetype";
 import type { Category, DonorProfile } from "@/lib/types";
 import { ArchetypeCard } from "./ArchetypeCard";
@@ -21,14 +21,20 @@ const RIGHT_OFFSETS = ["", "lg:translate-x-8", ""];
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
+type Point = { x: number; y: number };
+
 type Props = {
-  /** The twist is running: the buildings make way for the real globe. */
+  /** The twist is running: the buildings fly to their real projects and make way for the globe. */
   twisting: boolean;
   onComplete: (profile: DonorProfile) => void;
+  /** Viewport point of a category's projects on the globe; null makes the building fade in place. */
+  flyTarget: (category: Category) => Point | null;
 };
 
-export function UtopiaIntro({ twisting, onComplete }: Props) {
+export function UtopiaIntro({ twisting, onComplete, flyTarget }: Props) {
   const [hands, setHands] = useState<Hand[]>([]);
+  const tileRefs = useRef(new Map<Category, HTMLLIElement>());
+  const [flights, setFlights] = useState<Partial<Record<Category, Point>>>({});
   const [showArchetype, setShowArchetype] = useState(false);
   const [hovered, setHovered] = useState<Category | null>(null);
 
@@ -47,15 +53,41 @@ export function UtopiaIntro({ twisting, onComplete }: Props) {
     setHands((prev) => prev.filter((h) => h.id !== id));
   }
 
+  function startTwist() {
+    // Measured once, at the moment of the click, so each building knows how far it has to fly.
+    const next: Partial<Record<Category, Point>> = {};
+    for (const [category, el] of tileRefs.current) {
+      const target = flyTarget(category);
+      if (!target) continue;
+      const rect = el.getBoundingClientRect();
+      next[category] = { x: target.x - (rect.left + rect.width / 2), y: target.y - (rect.top + rect.height / 2) };
+    }
+    setFlights(next);
+    onComplete({ archetype, hands: hands.map(({ category, placedAt }) => ({ category, placedAt })) });
+  }
+
+  function twistAnimation(category: Category) {
+    const flight = flights[category];
+    return flight ? { opacity: 0, scale: 0.15, x: flight.x, y: flight.y } : { opacity: 0, scale: 0.6 };
+  }
+
   function renderColumn(buildings: Building[], offsets: string[]) {
     return (
       <ul className="grid grid-cols-3 gap-3 lg:grid-cols-1 lg:gap-6">
         {buildings.map((building, i) => (
           <motion.li
             key={building.category}
+            ref={(el) => {
+              if (el) tileRefs.current.set(building.category, el);
+              else tileRefs.current.delete(building.category);
+            }}
             className={`h-full lg:h-auto ${offsets[i]}`}
-            animate={twisting ? { opacity: 0, scale: 0.6 } : { opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, ease: EASE_OUT, delay: twisting ? i * 0.08 : 0 }}
+            animate={twisting ? twistAnimation(building.category) : { opacity: 1, scale: 1, x: 0, y: 0 }}
+            transition={
+              twisting
+                ? { duration: 1.2, ease: [0.65, 0, 0.35, 1], delay: 0.2 + i * 0.06, opacity: { duration: 0.5, delay: 0.9 + i * 0.06 } }
+                : { duration: 0.32, ease: EASE_OUT }
+            }
           >
             <BuildingTile
               building={building}
@@ -146,9 +178,7 @@ export function UtopiaIntro({ twisting, onComplete }: Props) {
             >
               <ArchetypeCard
                 archetype={archetype}
-                onContinue={() =>
-                  onComplete({ archetype, hands: hands.map(({ category, placedAt }) => ({ category, placedAt })) })
-                }
+                onContinue={startTwist}
               />
             </motion.div>
           )}

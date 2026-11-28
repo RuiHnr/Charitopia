@@ -3,11 +3,13 @@
 import { RotateCcw } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { GlobeMethods } from "react-globe.gl";
 import { useDonor } from "@/hooks/useDonor";
 import { useGlobeData } from "@/hooks/useGlobeData";
 import { toGlobeLayers } from "@/lib/globe-layers";
-import type { DonorProfile, GlobeLayers } from "@/lib/types";
+import { categoryCentroids } from "@/lib/twist";
+import type { Category, DonorProfile, GlobeLayers } from "@/lib/types";
 import { UtopiaIntro } from "./UtopiaIntro";
 
 // react-globe.gl touches `window` on import, so it only runs in the browser.
@@ -17,6 +19,7 @@ const Globe = dynamic(() => import("./Globe").then((m) => m.Globe), {
 });
 
 const EMPTY_LAYERS: GlobeLayers = { pins: [], headquarters: [] };
+const PIN_ALTITUDE = 0.02;
 
 /** The twist line shows first; then the blur clears; then the intro overlay fades away. */
 const REVEAL_DELAY_MS = 600;
@@ -53,6 +56,9 @@ export function GlobeScreen() {
   const state = useGlobeData();
   const data = state.status === "ready" ? state.data : null;
   const layers = useMemo(() => (data ? toGlobeLayers(data) : EMPTY_LAYERS), [data]);
+  const centroids = useMemo(() => categoryCentroids(data?.projects ?? []), [data]);
+  const screenRef = useRef<HTMLDivElement>(null);
+  const globeRef = useRef<GlobeMethods | undefined>(undefined);
 
   const [chosenPhase, setChosenPhase] = useState<Phase | null>(null);
   const [revealed, setRevealed] = useState(false);
@@ -70,6 +76,26 @@ export function GlobeScreen() {
     };
   }, [phase]);
 
+  /**
+   * Where a building flies in the twist: its category's projects, in viewport pixels. Null when
+   * there's nothing to fly to (no projects yet, globe not ready, or the spot is on the far side).
+   */
+  function flyTarget(category: Category): { x: number; y: number } | null {
+    const centroid = centroids[category];
+    const globe = globeRef.current;
+    const screen = screenRef.current;
+    if (!centroid || !globe || !screen) return null;
+
+    const point = globe.getCoords(centroid.lat, centroid.lng, PIN_ALTITUDE);
+    const camera = globe.camera().position;
+    // The globe sits at the origin: a negative dot product means the spot faces away from us.
+    if (point.x * camera.x + point.y * camera.y + point.z * camera.z < 0) return null;
+
+    const { x, y } = globe.getScreenCoords(centroid.lat, centroid.lng, PIN_ALTITUDE);
+    const rect = screen.getBoundingClientRect();
+    return { x: rect.left + x, y: rect.top + y };
+  }
+
   function completeIntro(profile: DonorProfile) {
     donor.saveProfile(profile);
     setChosenPhase("twist");
@@ -84,14 +110,14 @@ export function GlobeScreen() {
   const real = phase === "globe" || (phase === "twist" && revealed);
 
   return (
-    <div className="relative size-full overflow-hidden">
+    <div ref={screenRef} className="relative size-full overflow-hidden">
       {/* While the stored profile loads, the blurred utopia globe is the backdrop, so nothing flashes. */}
-      <Globe layers={layers} mode={real ? "real" : "utopia"} />
+      <Globe layers={layers} mode={real ? "real" : "utopia"} globeRef={globeRef} />
 
       <AnimatePresence>
         {(phase === "intro" || phase === "twist") && (
           <motion.div key="intro" exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pointer-events-none absolute inset-0">
-            <UtopiaIntro twisting={phase === "twist"} onComplete={completeIntro} />
+            <UtopiaIntro twisting={phase === "twist"} onComplete={completeIntro} flyTarget={flyTarget} />
           </motion.div>
         )}
       </AnimatePresence>
