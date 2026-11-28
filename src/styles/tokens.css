@@ -23,7 +23,8 @@
   --leaf-500: #5E9E75;
   --leaf-700: #2E7D50;
 
-  --sand-300: #D2D0BA;
+  /* Warm desert sand: the globe texture paints deserts with it. */
+  --sand-300: #E0D2A6;
 
   --gold-100: #FBF1D6;
   --gold-400: #E9B949;
@@ -85,11 +86,14 @@
   --elevation-md: 0 8px 24px rgb(37 99 184 / 0.12);
   --elevation-lg: 0 20px 48px rgb(37 99 184 / 0.16);
 
-  /* Globe scene. */
-  --globe-ocean: var(--sky-200);
-  --globe-land:  var(--leaf-300);
-  --globe-coast: var(--leaf-500);
-  --globe-sand:  var(--sand-300);
+  /* Globe scene. WebGL can't read CSS variables: scripts/generate-globe-texture.ts bakes these
+     into public/globe/earth.jpg, so rerun it after changing one. */
+  --globe-ocean:      var(--sky-200);
+  --globe-ocean-deep: #AED8ED;
+  --globe-land:       var(--leaf-300);
+  --globe-coast:      var(--leaf-500);
+  --globe-sand:       var(--sand-300);
+  --globe-ice:        #F5F9FB;
 
   /* Categories (one per utopia building). Clear hues, readable as icons on white
      and as white icons on the color. Always paired with an icon or label. */
@@ -145,6 +149,8 @@
   --color-globe-land: var(--globe-land);
   --color-globe-coast: var(--globe-coast);
   --color-globe-sand: var(--globe-sand);
+  --color-globe-ocean-deep: var(--globe-ocean-deep);
+  --color-globe-ice: var(--globe-ice);
 
   --color-cat-education: var(--cat-education);
   --color-cat-environment: var(--cat-environment);

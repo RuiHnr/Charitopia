@@ -4,7 +4,6 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import { MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
-import { useLand } from "@/hooks/useLand";
 import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
@@ -97,6 +96,11 @@ export type GlobeFocus = {
 // globe.gl parses this with polished, which doesn't know the `transparent` keyword.
 const CLEAR_CANVAS = "rgba(0, 0, 0, 0)";
 
+// Painted by scripts/generate-globe-texture.ts from the globe tokens; bundled so it works offline.
+const GLOBE_TEXTURE_URL = "/globe/earth.jpg";
+/** How much the texture lights itself (0 = scene lights only); see the effect in Globe. */
+const TEXTURE_SELF_LIGHT = 0.5;
+
 /** Close enough to see the region around the target, far enough to keep the continent. */
 const FOCUS_ALTITUDE = 1.2;
 const FLY_MS = 1200;
@@ -119,7 +123,6 @@ const htmlLng = (d: object) => position(d).lng;
 // Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl redraw the land.
 export const Globe = memo(function Globe({ layers, allocatedKeys, focus }: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
-  const land = useLand();
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   // A pick made while the globe is still mounting would find no ref; `ready` replays it once it can fly.
   const [ready, setReady] = useState(false);
@@ -131,19 +134,34 @@ export const Globe = memo(function Globe({ layers, allocatedKeys, focus }: Globe
     globeRef.current?.pointOfView({ lat: focus.lat, lng: focus.lng, altitude: FOCUS_ALTITUDE }, reduceMotion ? 0 : FLY_MS);
   }, [focus, ready]);
 
-  const colors = useMemo(
-    () => ({
-      ocean: readToken("--globe-ocean"),
-      land: readToken("--globe-land"),
-      coast: readToken("--globe-coast"),
-    }),
-    [],
-  );
+  const ocean = useMemo(() => readToken("--globe-ocean"), []);
 
-  const globeMaterial = useMemo(
-    () => new MeshPhongMaterial({ color: colors.ocean, shininess: 0 }),
-    [colors.ocean],
-  );
+  // The ocean color shows until the texture loads, and stays if it never does.
+  const globeMaterial = useMemo(() => new MeshPhongMaterial({ color: ocean, shininess: 0 }), [ocean]);
+
+  // globe.gl waits for its image before it shows the globe at all, so the image is preloaded and only
+  // handed over once it loaded: a missing file then means the plain ocean sphere, not an empty screen.
+  const [texture, setTexture] = useState<"loading" | "ok" | "missing">("loading");
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => setTexture("ok");
+    img.onerror = () => {
+      console.error(`Loading the globe texture ${GLOBE_TEXTURE_URL} failed; showing the plain ocean`);
+      setTexture("missing");
+    };
+    img.src = GLOBE_TEXTURE_URL;
+  }, []);
+
+  // The default scene lights grey a texture out. globe.gl is ready once the texture is on the
+  // material, so reuse it as a self-lit copy: pastel colors stay bright, the day side keeps soft shading.
+  useEffect(() => {
+    const map = globeMaterial.map;
+    if (!ready || !map) return;
+    globeMaterial.emissiveMap = map;
+    globeMaterial.emissive.set("#ffffff");
+    globeMaterial.emissiveIntensity = TEXTURE_SELF_LIGHT;
+    globeMaterial.needsUpdate = true;
+  }, [ready, globeMaterial]);
 
   // globe.gl has one HTML layer, so pins and headquarters share it.
   const htmlItems = useMemo<HtmlItem[]>(
@@ -175,7 +193,7 @@ export const Globe = memo(function Globe({ layers, allocatedKeys, focus }: Globe
 
   return (
     <div ref={containerRef} className="size-full">
-      {width > 0 && (
+      {width > 0 && texture !== "loading" && (
         <GlobeGL
           ref={globeRef}
           onGlobeReady={onGlobeReady}
@@ -183,13 +201,9 @@ export const Globe = memo(function Globe({ layers, allocatedKeys, focus }: Globe
           height={height}
           backgroundColor={CLEAR_CANVAS}
           globeMaterial={globeMaterial}
+          globeImageUrl={texture === "ok" ? GLOBE_TEXTURE_URL : undefined}
           showAtmosphere
-          atmosphereColor={colors.ocean}
-          polygonsData={land}
-          polygonCapColor={() => colors.land}
-          polygonSideColor={() => colors.coast}
-          polygonStrokeColor={() => colors.coast}
-          polygonAltitude={0.005}
+          atmosphereColor={ocean}
           htmlElementsData={htmlItems}
           htmlLat={htmlLat}
           htmlLng={htmlLng}

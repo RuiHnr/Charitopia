@@ -59,6 +59,7 @@ Use only this stack. New dependency → ask your human, then add a row here.
 | Validation | zod |
 | Hosting | Vercel, `main` auto-deploys |
 | Package manager | pnpm |
+| Globe texture | `@napi-rs/canvas` + `d3-geo` (dev only): `pnpm globe:texture` paints `public/globe/earth.jpg` from the globe tokens |
 
 ## Workflow
 
