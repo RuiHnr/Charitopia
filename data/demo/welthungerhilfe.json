@@ -52,7 +52,7 @@
         "source": "https://api.betterplace.org/de/api_v4/projects/148716.json"
       },
       "category": {
-        "value": "community",
+        "value": "education",
         "source": "https://www.betterplace.org/de/projects/148716-schulmahlzeiten-fuer-burundi-bildung-durch-ernaehrung-sichern"
       },
       "goal": {
@@ -210,10 +210,10 @@
         {
           "value": {
             "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/106/625/fill_730x380_bp1658423751_csm_2022-flucht-krieg-ukraine-c-stefanie-glinski_2d243e6062.jpg",
-            "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
+            "credit": "© Stefanie Glinski / Welthungerhilfe",
             "localPath": "/demo/106625.jpg"
           },
-          "source": "https://api.betterplace.org/de/api_v4/projects/106625.json"
+          "source": "https://www.welthungerhilfe.de/spenden"
         }
       ]
     },
@@ -263,51 +263,6 @@
       ]
     },
     {
-      "id": "welthungerhilfe-140426",
-      "title": {
-        "value": "Skill Up! Ausbildung als Schlüssel für Entwicklung",
-        "source": "https://www.betterplace.org/de/projects/140426-skill-up-ausbildung-als-schluessel-fuer-entwicklung"
-      },
-      "location": {
-        "value": {
-          "country": "Deutschland",
-          "lat": 50.73743000000001,
-          "lng": 7.0982068
-        },
-        "source": "https://api.betterplace.org/de/api_v4/projects/140426.json"
-      },
-      "category": {
-        "value": "education",
-        "source": "https://www.betterplace.org/de/projects/140426-skill-up-ausbildung-als-schluessel-fuer-entwicklung"
-      },
-      "goal": {
-        "value": "EUR 13644.00 fundraising target; EUR 510.00 raised on 2026-11-28",
-        "source": "https://api.betterplace.org/de/api_v4/projects/140426.json"
-      },
-      "progressPct": {
-        "value": 3,
-        "source": "https://api.betterplace.org/de/api_v4/projects/140426.json"
-      },
-      "status": null,
-      "impactUnit": {
-        "value": {
-          "amountEur": 50,
-          "label": "mandatory work placement for one trainee in Burundi"
-        },
-        "source": "https://api.betterplace.org/de/api_v4/projects/140426/needs/589402.json"
-      },
-      "photos": [
-        {
-          "value": {
-            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/140/426/fill_730x380_945e8324-2e7e-4366-a687-aa323d610b79.jpg",
-            "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
-            "localPath": "/demo/140426.jpg"
-          },
-          "source": "https://api.betterplace.org/de/api_v4/projects/140426.json"
-        }
-      ]
-    },
-    {
       "id": "welthungerhilfe-153672",
       "title": {
         "value": "Sudan: Größte Hungerkrise weltweit",
@@ -349,6 +304,51 @@
             "localPath": "/demo/153672.jpg"
           },
           "source": "https://api.betterplace.org/de/api_v4/projects/153672.json"
+        }
+      ]
+    },
+    {
+      "id": "welthungerhilfe-119297",
+      "title": {
+        "value": "Erdbeben in der türkischen Grenzregion: Bitte spende für Nothilfe!",
+        "source": "https://www.betterplace.org/de/projects/119297-erdbeben-in-der-tuerkischen-grenzregion-bitte-spende-fuer-nothilfe"
+      },
+      "location": {
+        "value": {
+          "country": "Türkei",
+          "lat": 37.065953,
+          "lng": 37.37811
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/119297.json"
+      },
+      "category": {
+        "value": "emergency",
+        "source": "https://www.betterplace.org/de/projects/119297-erdbeben-in-der-tuerkischen-grenzregion-bitte-spende-fuer-nothilfe"
+      },
+      "goal": {
+        "value": "EUR 19998.00 fundraising target; EUR 12962.48 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/119297.json"
+      },
+      "progressPct": {
+        "value": 64,
+        "source": "https://api.betterplace.org/de/api_v4/projects/119297.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 9999,
+          "label": "earthquake emergency-supplies budget (published funding need)"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/119297/needs/463316.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/119/297/fill_730x380_e3355d62-f05d-4e1d-ae0a-cb10e0997a42.png",
+            "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/119297.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/119297.json"
         }
       ]
     }

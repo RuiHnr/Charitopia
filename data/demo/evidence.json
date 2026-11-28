@@ -79,7 +79,8 @@
       "photo": {
         "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/106/625/fill_730x380_bp1658423751_csm_2022-flucht-krieg-ukraine-c-stefanie-glinski_2d243e6062.jpg",
         "localPath": "/demo/106625.jpg",
-        "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API."
+        "credit": "© Stefanie Glinski / Welthungerhilfe",
+        "creditSource": "https://www.welthungerhilfe.de/spenden"
       }
     },
     {
@@ -101,27 +102,6 @@
         "localPath": "/demo/132921.png",
         "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API."
       }
-    },
-    {
-      "projectId": "welthungerhilfe-140426",
-      "source": "https://api.betterplace.org/de/api_v4/projects/140426.json",
-      "platformUrl": "https://www.betterplace.org/de/projects/140426-skill-up-ausbildung-als-schluessel-fuer-entwicklung",
-      "goalCents": 1364400,
-      "raisedCents": 51000,
-      "progressPct": 3,
-      "closedAt": null,
-      "donationsProhibited": false,
-      "need": {
-        "id": 589402,
-        "source": "https://api.betterplace.org/de/api_v4/projects/140426/needs/589402.json",
-        "requestedCents": 50000
-      },
-      "photo": {
-        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/140/426/fill_730x380_945e8324-2e7e-4366-a687-aa323d610b79.jpg",
-        "localPath": "/demo/140426.jpg",
-        "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API."
-      },
-      "locationNote": "The publisher geotags this multi-country training appeal at Bonn. The selected impact example concerns Burundi. This is a representative source pin, not an exact training site."
     },
     {
       "projectId": "welthungerhilfe-153672",
@@ -323,7 +303,8 @@
         "localPath": "/demo/141768.jpg",
         "credit": "Published by SOS-Kinderdorf e.V. on betterplace.org; photographer not named in API."
       },
-      "locationNote": "Publisher location is Munich; the project covers civic education in multiple German locations."
+      "locationNote": "Gera city-level pin, GeoNames2921232. The project description and official SOS page identify the democracy-education work in Gera; replaces the publisher headquarters geotag in Munich.",
+      "locationEvidence": "https://www.sos-kinderdorf.de/kinderdorf-thueringen/angebot/demokratie-familienbildung-gera"
     },
     {
       "projectId": "sos-kinderdorf-159829",
@@ -363,6 +344,26 @@
         "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/141/633/fill_730x380_332785e8-6da4-4957-8a8a-ef11c1b27ed3.jpg",
         "localPath": "/demo/141633.jpg",
         "credit": "Published by PRIMAKLIMA e.V. on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "welthungerhilfe-119297",
+      "source": "https://api.betterplace.org/de/api_v4/projects/119297.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/119297-erdbeben-in-der-tuerkischen-grenzregion-bitte-spende-fuer-nothilfe",
+      "goalCents": 1999800,
+      "raisedCents": 1296248,
+      "progressPct": 64,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 463316,
+        "source": "https://api.betterplace.org/de/api_v4/projects/119297/needs/463316.json",
+        "requestedCents": 999900
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/119/297/fill_730x380_e3355d62-f05d-4e1d-ae0a-cb10e0997a42.png",
+        "localPath": "/demo/119297.jpg",
+        "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API."
       }
     }
   ]

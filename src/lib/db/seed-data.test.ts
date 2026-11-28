@@ -44,3 +44,15 @@ test("every demo project has published funding totals, an impact source, and an 
   // The project publishes €430 for ten children for a year, rather than the general FAQ's €25 example.
   assert.equal(burundi?.impactUnit.amountEur, 43);
 });
+
+test("education pins show the funded work in Kirundo and Gera rather than headquarters", () => {
+  const education = seedData.projects.filter((project) => project.category === "education");
+  assert.deepEqual(education.map((project) => project.id).sort(), [
+    "sos-kinderdorf-141768", "welthungerhilfe-148716",
+  ]);
+  const gera = education.find((project) => project.id === "sos-kinderdorf-141768");
+  // GeoNames 2921232; the source's Munich headquarters geotag is not the project location.
+  assert.equal(gera?.lat, 50.88029);
+  assert.equal(gera?.lng, 12.08187);
+  assert.equal(education.find((project) => project.id === "welthungerhilfe-148716")?.country, "Burundi");
+});

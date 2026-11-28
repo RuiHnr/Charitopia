@@ -46,10 +46,10 @@
       "location": {
         "value": {
           "country": "Deutschland",
-          "lat": 48.15846570000001,
-          "lng": 11.5255647
+          "lat": 50.88029,
+          "lng": 12.08187
         },
-        "source": "https://api.betterplace.org/de/api_v4/projects/141768.json"
+        "source": "https://www.geonames.org/2921232/gera.html"
       },
       "category": {
         "value": "education",
