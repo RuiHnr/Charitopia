@@ -2,7 +2,7 @@
 
 import { LoaderCircle, X } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { formatEur } from "@/lib/format";
+import { formatEur, plural } from "@/lib/format";
 import type { Review } from "@/lib/review";
 
 type ReviewDialogProps = {
@@ -40,11 +40,19 @@ export function ReviewDialog({ open, review, sending, error, onRemoveCoin, onSen
 
         <ul className="flex flex-col divide-y divide-border">
           {review.rows.map((row) => (
-            <li key={row.projectId} className="flex flex-col gap-2 py-4 first:pt-0">
+            <li key={row.key} className="flex flex-col gap-2 py-4 first:pt-0">
               <div className="flex items-baseline justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-lg font-semibold">{row.projectTitle}</p>
-                  <p className="text-sm text-fg-muted">{row.organizationName}</p>
+                  <p className="text-lg font-semibold">{row.title}</p>
+                  <p className="text-sm text-fg-muted">
+                    {row.target.kind === "project" ? (
+                      row.organizationName
+                    ) : (
+                      <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
+                        Whole organization
+                      </span>
+                    )}
+                  </p>
                 </div>
                 <p className="text-lg font-semibold tabular-nums">{formatEur(row.amountEur)}</p>
               </div>
@@ -52,7 +60,11 @@ export function ReviewDialog({ open, review, sending, error, onRemoveCoin, onSen
                 <span className="rounded-sm bg-accent px-2 py-0.5 text-xs font-medium text-accent-fg">
                   Admin share {formatEur(row.adminEur)} ({row.adminSharePct}%)
                 </span>{" "}
-                {formatEur(row.projectEur)} reaches the project
+                {row.target.kind === "project"
+                  ? `${formatEur(row.projectEur)} reaches the project`
+                  : row.projectCount > 0
+                    ? `${formatEur(row.projectEur)} is distributed across ${plural(row.projectCount, "project")} by the organization`
+                    : `${formatEur(row.projectEur)} goes to the organization's work`}
               </p>
               <div className="flex flex-wrap gap-2">
                 {row.coins.map((coin) => (
@@ -61,7 +73,7 @@ export function ReviewDialog({ open, review, sending, error, onRemoveCoin, onSen
                     type="button"
                     onClick={() => onRemoveCoin(coin.id)}
                     disabled={sending}
-                    aria-label={`Remove a ${formatEur(coin.amountEur)} coin from ${row.projectTitle}`}
+                    aria-label={`Remove a ${formatEur(coin.amountEur)} coin from ${row.title}`}
                     className="flex h-8 items-center gap-1 rounded-full border border-border bg-surface px-3 text-sm font-medium tabular-nums text-fg transition-colors duration-200 ease-out hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {formatEur(coin.amountEur)}

@@ -5,16 +5,26 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDonor } from "@/hooks/useDonor";
 import { useGlobeData } from "@/hooks/useGlobeData";
-import { addCoin, allocationTotal, emptyAllocation, removeCoin, type CoinAmount } from "@/lib/allocation";
+import {
+  addCoin,
+  allocationTotal,
+  emptyAllocation,
+  removeCoin,
+  targetKey,
+  type CoinAmount,
+  type DonationTarget,
+} from "@/lib/allocation";
 import { TOP_UP_EUR } from "@/lib/donations";
 import { formatEur } from "@/lib/format";
 import { toGlobeLayers } from "@/lib/globe-layers";
-import { buildReview } from "@/lib/review";
+import { toOrganizationTiles } from "@/lib/organization-row";
+import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
 import type { SearchResult } from "@/lib/search";
 import type { GlobeData, GlobeLayers } from "@/lib/types";
 import { CoinWallet } from "./CoinWallet";
 import type { GlobeFocus } from "./Globe";
 import { GlobeSearch } from "./GlobeSearch";
+import { OrganizationRow } from "./OrganizationRow";
 import { ReviewDialog } from "./ReviewDialog";
 import { TopBar } from "./TopBar";
 
@@ -91,22 +101,32 @@ function DonateLayer({ data }: { data: GlobeData }) {
   const walletEur = donor.status === "ready" ? donor.donor.walletEur : 0;
   const fundedIds = donor.status === "ready" ? donor.donor.fundedProjectIds : null;
   const layers = useMemo(() => toGlobeLayers(data, new Set(fundedIds)), [data, fundedIds]);
-  const allocatedIds = useMemo(() => new Set(allocation.coins.map((c) => c.projectId)), [allocation]);
+  const allocatedKeys = useMemo(() => new Set(allocation.coins.map((c) => targetKey(c.target))), [allocation]);
+  const tiles = useMemo(() => toOrganizationTiles(data), [data]);
   const review = useMemo(() => buildReview(allocation, data), [allocation, data]);
   const allocatedEur = allocationTotal(allocation);
 
-  const titles = useMemo(() => new Map(data.projects.map((p) => [p.id, p.title])), [data]);
+  const names = useMemo(
+    () =>
+      new Map([
+        ...data.projects.map((p) => [targetKey({ kind: "project", id: p.id }), p.title] as const),
+        ...data.organizations.map(
+          (o) => [targetKey({ kind: "organization", id: o.id }), `${o.name} (whole organization)`] as const,
+        ),
+      ]),
+    [data],
+  );
   const onDrop = useCallback(
-    (projectId: string, amountEur: CoinAmount) => {
-      const result = addCoin(allocation, projectId, amountEur, walletEur);
+    (target: DonationTarget, amountEur: CoinAmount) => {
+      const result = addCoin(allocation, target, amountEur, walletEur);
       setAllocation(result.allocation);
       setMessage(
         result.added
-          ? { tone: "success", text: `${formatEur(amountEur)} for ${titles.get(projectId) ?? "this project"}.` }
+          ? { tone: "success", text: `${formatEur(amountEur)} for ${names.get(targetKey(target)) ?? "this donation"}.` }
           : { tone: "danger", text: "Your wallet doesn't cover that coin." },
       );
     },
-    [allocation, walletEur, titles],
+    [allocation, walletEur, names],
   );
 
   const onRemoveCoin = (coinId: string) => {
@@ -118,9 +138,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
   const onSend = async () => {
     setSending(true);
     setSendError(null);
-    const result = await donor.send({
-      items: review.rows.map((r) => ({ projectId: r.projectId, amountEur: r.amountEur })),
-    });
+    const result = await donor.send({ items: toDonationItems(review) });
     setSending(false);
     if (!result.ok) return setSendError(result.message);
     setAllocation(emptyAllocation());
@@ -152,28 +170,36 @@ function DonateLayer({ data }: { data: GlobeData }) {
   return (
     <div className="relative size-full">
       <TopBar active="globe" onReset={onReset} search={<GlobeSearch data={data} onPick={onPick} />} />
-      <Globe layers={layers} allocatedProjectIds={allocatedIds} focus={focus} />
+      <Globe layers={layers} allocatedKeys={allocatedKeys} focus={focus} />
       <SrOnlyLists layers={layers} />
 
-      {/* Phone: sits above the bottom tab bar. */}
-      <div className="absolute right-4 bottom-20 left-4 sm:right-auto sm:bottom-4">
-        {donor.status === "loading" && <WalletSkeleton />}
-        {donor.status === "error" && <WalletError onRetry={donor.retry} />}
-        {donor.status === "ready" && (
-          <CoinWallet
-            availableEur={walletEur - allocatedEur}
-            allocatedEur={allocatedEur}
-            projectCount={review.rows.length}
-            message={message}
-            toppingUp={toppingUp}
-            onDrop={onDrop}
-            onTopUp={onTopUp}
-            onReview={() => {
-              setSendError(null);
-              setReviewOpen(true);
-            }}
-          />
-        )}
+      {/* Wallet bottom left, organization row centered in the space beside it. Phone: stacked,
+          above the bottom tab bar. */}
+      <div className="pointer-events-none absolute inset-x-4 bottom-20 flex flex-col gap-4 sm:bottom-4 sm:flex-row sm:items-end">
+        <div className="pointer-events-auto shrink-0">
+          {donor.status === "loading" && <WalletSkeleton />}
+          {donor.status === "error" && <WalletError onRetry={donor.retry} />}
+          {donor.status === "ready" && (
+            <CoinWallet
+              availableEur={walletEur - allocatedEur}
+              allocatedEur={allocatedEur}
+              targetSummary={describeTargets(review)}
+              message={message}
+              toppingUp={toppingUp}
+              onDrop={onDrop}
+              onTopUp={onTopUp}
+              onReview={() => {
+                setSendError(null);
+                setReviewOpen(true);
+              }}
+            />
+          )}
+        </div>
+        <div className="flex min-w-0 flex-1 justify-center">
+          <div className="pointer-events-auto min-w-0">
+            <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} />
+          </div>
+        </div>
       </div>
 
       <ReviewDialog

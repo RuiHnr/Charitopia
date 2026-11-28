@@ -1,8 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addCoin, emptyAllocation } from "./allocation.ts";
-import { buildReview, splitAdminShare } from "./review.ts";
+import { addCoin, emptyAllocation, type DonationTarget } from "./allocation.ts";
+import { buildReview, describeTargets, splitAdminShare, toDonationItems } from "./review.ts";
 import type { GlobeData } from "./types.ts";
+
+const project = (id: string): DonationTarget => ({ kind: "project", id });
+const organization = (id: string): DonationTarget => ({ kind: "organization", id });
 
 const data: GlobeData = {
   organizations: [
@@ -56,9 +59,9 @@ test("the admin share is split off in euros, rounded to cents", () => {
 
 test("the review has one row per project with its admin share, in drop order", () => {
   let a = emptyAllocation();
-  a = addCoin(a, "proj-amazon", 5, 50).allocation;
-  a = addCoin(a, "proj-chikwawa", 10, 50).allocation;
-  a = addCoin(a, "proj-amazon", 20, 50).allocation;
+  a = addCoin(a, project("proj-amazon"), 5, 50).allocation;
+  a = addCoin(a, project("proj-chikwawa"), 10, 50).allocation;
+  a = addCoin(a, project("proj-amazon"), 20, 50).allocation;
 
   const review = buildReview(a, data);
 
@@ -66,9 +69,11 @@ test("the review has one row per project with its admin share, in drop order", (
     review.rows.map((row) => ({ ...row, coins: row.coins.map((c) => c.amountEur) })),
     [
       {
-        projectId: "proj-amazon",
-        projectTitle: "Amazon replanting",
+        key: "project:proj-amazon",
+        target: project("proj-amazon"),
+        title: "Amazon replanting",
         organizationName: "Forest Friends",
+        projectCount: 1,
         amountEur: 25,
         adminSharePct: 12.5,
         adminEur: 3.13,
@@ -76,9 +81,11 @@ test("the review has one row per project with its admin share, in drop order", (
         coins: [5, 20],
       },
       {
-        projectId: "proj-chikwawa",
-        projectTitle: "Chikwawa classrooms",
+        key: "project:proj-chikwawa",
+        target: project("proj-chikwawa"),
+        title: "Chikwawa classrooms",
         organizationName: "Schools for Tomorrow",
+        projectCount: 1,
         amountEur: 10,
         adminSharePct: 8,
         adminEur: 0.8,
@@ -91,10 +98,78 @@ test("the review has one row per project with its admin share, in drop order", (
 });
 
 test("coins for a project that is no longer on the globe are left out", () => {
-  const a = addCoin(emptyAllocation(), "proj-gone", 5, 50).allocation;
+  const a = addCoin(emptyAllocation(), project("proj-gone"), 5, 50).allocation;
 
   const review = buildReview(a, data);
 
   assert.deepEqual(review.rows, []);
   assert.deepEqual(review.total, { amountEur: 0, adminEur: 0, projectEur: 0 });
+});
+
+test("an organization donation gets its own row, apart from that organization's project rows", () => {
+  let a = emptyAllocation();
+  a = addCoin(a, project("proj-chikwawa"), 10, 50).allocation;
+  a = addCoin(a, organization("org-schools"), 20, 50).allocation;
+  a = addCoin(a, organization("org-schools"), 5, 50).allocation;
+
+  const review = buildReview(a, data);
+
+  assert.deepEqual(
+    review.rows.map(({ key, title, organizationName, amountEur, adminEur, projectEur, projectCount }) => ({
+      key,
+      title,
+      organizationName,
+      amountEur,
+      adminEur,
+      projectEur,
+      projectCount,
+    })),
+    [
+      {
+        key: "project:proj-chikwawa",
+        title: "Chikwawa classrooms",
+        organizationName: "Schools for Tomorrow",
+        amountEur: 10,
+        adminEur: 0.8,
+        projectEur: 9.2,
+        projectCount: 1,
+      },
+      {
+        key: "organization:org-schools",
+        title: "Schools for Tomorrow",
+        organizationName: "Schools for Tomorrow",
+        amountEur: 25,
+        adminEur: 2,
+        projectEur: 23,
+        projectCount: 1,
+      },
+    ],
+  );
+  assert.deepEqual(review.total, { amountEur: 35, adminEur: 2.8, projectEur: 32.2 });
+});
+
+test("coins for an organization that is no longer on the globe are left out", () => {
+  const a = addCoin(emptyAllocation(), organization("org-gone"), 5, 50).allocation;
+
+  assert.deepEqual(buildReview(a, data).rows, []);
+});
+
+test("the targets are summed up in words, projects first", () => {
+  let a = emptyAllocation();
+  a = addCoin(a, organization("org-schools"), 5, 50).allocation;
+  assert.equal(describeTargets(buildReview(a, data)), "1 organization");
+  a = addCoin(a, project("proj-chikwawa"), 5, 50).allocation;
+  a = addCoin(a, project("proj-amazon"), 5, 50).allocation;
+  assert.equal(describeTargets(buildReview(a, data)), "2 projects and 1 organization");
+});
+
+test("the review becomes one request item per row, keyed by its kind of target", () => {
+  let a = emptyAllocation();
+  a = addCoin(a, project("proj-chikwawa"), 10, 50).allocation;
+  a = addCoin(a, organization("org-forest"), 20, 50).allocation;
+
+  assert.deepEqual(toDonationItems(buildReview(a, data)), [
+    { projectId: "proj-chikwawa", amountEur: 10 },
+    { organizationId: "org-forest", amountEur: 20 },
+  ]);
 });

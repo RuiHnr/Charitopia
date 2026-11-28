@@ -6,7 +6,7 @@ import { donorIdFromCookie } from "@/lib/donor-cookie";
 const MESSAGES = {
   invalid_request: "That donation doesn't look right.",
   insufficient_balance: "Your wallet doesn't cover this donation.",
-  unknown_project: "One of these projects is no longer available.",
+  unknown_target: "One of these projects or organizations is no longer available.",
 } as const;
 
 const fail = (code: keyof typeof MESSAGES, status: number) =>
