@@ -26,7 +26,7 @@ Personality: airy, calm and trustworthy. Sky-to-white backgrounds, floating whit
 
 | Token class | Use |
 |---|---|
-| `bg` → `bg-end` | Page background, always as `bg-linear-to-b from-bg to-bg-end` (sky to near-white). Set on `body` already. One exception: the globe screen uses a static, centered halo `bg-radial from-bg from-60% to-bg-end` (sky across most of the screen, near-white only at the edges), and the globe canvas is transparent so it shows through |
+| `bg` → `bg-end` | Page background, always as a static, centered halo `bg-radial from-bg from-60% to-bg-end bg-fixed` (sky across most of the screen, near-white only at the edges). Set on `body` already, so pages add no background of their own; the globe canvas is transparent so it shows through |
 | `surface` / `surface-raised` | Floating panels and cards / popovers, modals. Both white |
 | `muted` | Subtle fills, hover on white, stripes |
 | `border` | Hairline, only where white sits on white (table rows, dividers inside a card) |
@@ -40,7 +40,7 @@ Personality: airy, calm and trustworthy. Sky-to-white backgrounds, floating whit
 | `globe-ocean` / `globe-land` / `globe-coast` / `globe-sand` | The globe scene only |
 | `cat-education` `cat-environment` `cat-animals` `cat-health` `cat-community` `cat-emergency` | Category color: pins, chips, chart series, icons. Always paired with an icon or label, never the only signal |
 
-Key values: text navy `#1E293B` (from the reference's notification icon), primary blue `#2563B8` on pale `#E3EEFC` (5.0:1; the reference's lighter `#4A8FE0` is only 2.8:1), green `#2E7D50`, gold `#E9B949`, background sky `#DFF2FB` → `#F7FBFE`.
+Key values: text navy `#1E293B` (from the reference's notification icon), primary blue `#2563B8` on pale `#E3EEFC` (5.0:1; the reference's lighter `#4A8FE0` is only 2.8:1), green `#2E7D50`, gold `#E9B949`, background sky `#A8E1FC` → `#F7FBFE`.
 
 - Write `bg-surface`, `text-fg-muted`, `bg-primary-soft text-primary`, `ring-accent`.
 - Values come only from tokens and the Tailwind scale. Hex, `rgb()`, arbitrary `[...]` values, and inline styles are banned.

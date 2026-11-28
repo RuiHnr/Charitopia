@@ -40,8 +40,8 @@
 :root {
   color-scheme: light;
 
-  /* Page background is a vertical gradient (bg-linear-to-b from-bg to-bg-end);
-     the globe screen uses the same pair as a radial halo (bg-radial from-bg from-60% to-bg-end). */
+  /* Page background is a radial halo on body: bg-radial from-bg from-60% to-bg-end, fixed to the
+     viewport so it doesn't stretch over long pages. The globe canvas is transparent over it. */
   --bg:             var(--sky-100);
   --bg-end:         var(--sky-25);
   --surface:        var(--white);
@@ -172,5 +172,5 @@
 }
 
 @layer base {
-  body { @apply min-h-dvh bg-linear-to-b from-bg to-bg-end text-fg font-sans antialiased; }
+  body { @apply min-h-dvh bg-radial from-bg from-60% to-bg-end bg-fixed text-fg font-sans antialiased; }
 }
