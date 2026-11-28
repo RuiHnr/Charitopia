@@ -1,7 +1,7 @@
 import type { GlobeData, GlobeLayers } from "./types.ts";
 import { formatPct } from "./format.ts";
 
-/** `fundedProjectIds`: projects the donor has already sent money to; their pins render filled. */
+/** `fundedProjectIds`: projects the donor has already sent money to; their pins render as landmarks. */
 export function toGlobeLayers(data: GlobeData, fundedProjectIds: ReadonlySet<string> = new Set()): GlobeLayers {
   const organizationNames = new Map(data.organizations.map((o) => [o.id, o.name]));
 

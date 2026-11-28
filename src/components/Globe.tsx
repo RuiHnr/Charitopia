@@ -17,21 +17,22 @@ function readToken(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-// Full class names (not built from the category) so Tailwind sees them in the source.
-const PIN_COLOR_CLASSES: Record<ProjectPin["colorToken"], { border: string; fill: string }> = {
-  "--cat-education": { border: "border-cat-education", fill: "bg-cat-education" },
-  "--cat-environment": { border: "border-cat-environment", fill: "bg-cat-environment" },
-  "--cat-animals": { border: "border-cat-animals", fill: "bg-cat-animals" },
-  "--cat-health": { border: "border-cat-health", fill: "bg-cat-health" },
-  "--cat-community": { border: "border-cat-community", fill: "bg-cat-community" },
-  "--cat-emergency": { border: "border-cat-emergency", fill: "bg-cat-emergency" },
+// Full class names (not built from the category) so Tailwind sees them in the source. The icon is
+// the category's Fluent 3D emoji (public/pins, ADR 0003).
+const PIN_CATEGORY: Record<ProjectPin["colorToken"], { border: string; icon: string }> = {
+  "--cat-education": { border: "border-cat-education", icon: "/pins/school.png" },
+  "--cat-environment": { border: "border-cat-environment", icon: "/pins/deciduous-tree.png" },
+  "--cat-animals": { border: "border-cat-animals", icon: "/pins/dog.png" },
+  "--cat-health": { border: "border-cat-health", icon: "/pins/hospital.png" },
+  "--cat-community": { border: "border-cat-community", icon: "/pins/houses.png" },
+  "--cat-emergency": { border: "border-cat-emergency", icon: "/pins/tent.png" },
 };
 
 function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean): HTMLElement {
-  // HTML instead of WebGL points: hollow vs filled is plain CSS, and a coin drop can find the pin
+  // HTML instead of WebGL points: unfunded vs landmark is plain CSS, and a coin drop can find the pin
   // with elementsFromPoint (globe.gl hides elements on the far side, so only visible pins match).
-  // The transparent padding is a bigger drop area than the dot itself.
-  const { border, fill } = PIN_COLOR_CLASSES[pin.colorToken];
+  // The transparent padding is a bigger drop area than the pin itself.
+  const { border, icon } = PIN_CATEGORY[pin.colorToken];
   const wrapper = document.createElement("div");
   wrapper.className = "group pointer-events-auto cursor-pointer p-2 outline-none";
   wrapper.setAttribute(PROJECT_DROP_ATTRIBUTE, pin.id);
@@ -40,19 +41,30 @@ function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean): HTM
   wrapper.tabIndex = 0;
   wrapper.setAttribute("role", "button");
   wrapper.setAttribute("aria-label", `Open ${pin.label}`);
-  const dot = document.createElement("div");
-  dot.className = [
-    "size-4 rounded-full border-2 transition-transform duration-200 ease-out group-data-active:scale-150 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
-    border,
-    pin.funded ? fill : "bg-surface",
+  // Unfunded: the emoji washed out in a category ring. Landmark (funded): the same emoji in full
+  // colour and bigger, without the ring, so "your money built this" reads at a glance.
+  // The landmark is already big, so it grows less when selected or hovered by a coin.
+  const grow = pin.funded ? "scale-125" : "scale-150";
+  const marker = document.createElement("div");
+  marker.className = [
+    "flex items-center justify-center rounded-full transition-transform duration-200 ease-out group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
+    pin.funded ? "size-9 group-data-active:scale-125" : `size-7 border-2 bg-surface shadow-sm group-data-active:scale-150 ${border}`,
     // Selected (picked in search) wins over allocated: blue marks what the donor is looking at.
     selected
-      ? "scale-150 ring-2 ring-primary ring-offset-1 ring-offset-surface"
+      ? `${grow} ring-2 ring-primary ring-offset-1 ring-offset-surface`
       : allocated
         ? "ring-2 ring-accent ring-offset-1 ring-offset-surface"
         : "",
   ].join(" ");
-  wrapper.append(dot);
+  const image = document.createElement("img");
+  image.src = icon;
+  image.alt = "";
+  image.draggable = false;
+  image.className = pin.funded
+    ? "size-9 drop-shadow-md select-none"
+    : "size-5 opacity-70 saturate-50 select-none";
+  marker.append(image);
+  wrapper.append(marker);
   return wrapper;
 }
 
