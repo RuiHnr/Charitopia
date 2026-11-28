@@ -1,0 +1,23 @@
+# Reviewed ingestion
+
+First install dependencies with `pnpm install --frozen-lockfile`, configure `.env.local` using `.env.example`, and run `pnpm db:push` to create/update tables. No new dependencies are required.
+
+Run from the repository root:
+
+```sh
+node --env-file-if-exists=.env.local scripts/ingest.ts https://example.org/report.pdf --output /tmp/candidate.json
+node --env-file-if-exists=.env.local scripts/ingest.ts ./report.pdf --source-url https://example.org/report.pdf --output /tmp/candidate.json
+node --env-file-if-exists=.env.local scripts/ingest.ts ./report.txt --source-url https://example.org/report
+```
+
+Local documents require their published HTTP(S) source URL. Website URLs are fetched as a single page; use an annual report or a text excerpt if the page lacks facts. PDF bytes are sent directly to Claude. Documents are limited to 20 MB. The request times out after 60 seconds (source fetch: 20 seconds).
+
+Extraction validates strict JSON before connecting to the DB. Missing essential evidence is rejected; optional facts stay null. Check coordinates, percentages, source links, photo credits, and impact claims yourself: model citations are not verified evidence. The terminal displays the existing rows, proposed rows, and full sourced evidence. Only typing `approve` in an interactive terminal writes records. EOF, any other answer, or redirected stdin cancels. There is no auto-approve switch.
+
+`--output` saves a validated candidate before review without overwriting existing files. If the network fails, existing DB data remains usable; retry later or review a previously saved candidate offline:
+
+```sh
+node --env-file-if-exists=.env.local scripts/ingest.ts --candidate /tmp/candidate.json
+```
+
+Edit a candidate to fix errors or ID collisions, then rerun `--candidate` for fresh validation and review. Organization/project IDs are upserted atomically. Projects absent from the candidate remain unchanged; cross-organization project ID collisions abort the transaction. Concurrent record changes require a new review. Complete fact sources and extra fields are retained in `ingestion_records`; compact rows serve the current globe API. The displayed admin share combines administration and fundraising, as defined in the glossary.

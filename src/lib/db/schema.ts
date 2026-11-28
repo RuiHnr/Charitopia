@@ -33,3 +33,10 @@ export const projects = sqliteTable("projects", {
 
 export type OrganizationRow = typeof organizations.$inferSelect;
 export type ProjectRow = typeof projects.$inferSelect;
+
+// Full reviewed evidence is retained separately so the globe's compact contract stays stable.
+export const ingestionRecords = sqliteTable("ingestion_records", {
+  id: text("id").primaryKey(),
+  organizationId: text("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  candidateJson: text("candidate_json").notNull(),
+});
