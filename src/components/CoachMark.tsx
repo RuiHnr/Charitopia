@@ -2,14 +2,11 @@
 
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { Button } from "./ui/Button";
 
 type Props = {
   children: ReactNode;
   /** Where the target is: "down" (box above it), "up" (box below it), "right" (box to its left). */
   pointing: "down" | "up" | "right";
-  /** A "Next" step; without it the box waits for the donor to do what it explains. */
-  onNext?: () => void;
   className?: string;
 };
 
@@ -20,7 +17,7 @@ const ARROW = {
 } as const;
 
 /** An instruction box with a small arrow pointing at what it explains (the intro's walkthrough). */
-export function CoachMark({ children, pointing, onNext, className = "" }: Props) {
+export function CoachMark({ children, pointing, className = "" }: Props) {
   return (
     <motion.div
       role="note"
@@ -37,11 +34,6 @@ export function CoachMark({ children, pointing, onNext, className = "" }: Props)
       />
       <div className="relative flex flex-col gap-3">
         <p>{children}</p>
-        {onNext && (
-          <Button variant="soft" size="sm" ringOffset="surface" onClick={onNext} className="self-end">
-            Next
-          </Button>
-        )}
       </div>
     </motion.div>
   );

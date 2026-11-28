@@ -178,7 +178,6 @@ export function UtopiaIntro({ buildings, twisting, onComplete, onSkip }: Props) 
           <CoachMark
             key="globe"
             pointing="right"
-            onNext={() => setGuide("hands")}
             className="top-1/2 left-4 -translate-y-1/2 sm:left-6 lg:left-12"
           >
             This is your utopia. Place helping hands on the places that matter most to you, and we&apos;ll show you
