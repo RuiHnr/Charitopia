@@ -1,7 +1,7 @@
 "use client";
 
-import { memo, useCallback, useMemo } from "react";
-import GlobeGL from "react-globe.gl";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import { MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useLand } from "@/hooks/useLand";
@@ -23,7 +23,7 @@ const PIN_COLOR_CLASSES: Record<ProjectPin["colorToken"], { border: string; fill
   "--cat-emergency": { border: "border-cat-emergency", fill: "bg-cat-emergency" },
 };
 
-function pinElement(pin: ProjectPin, allocated: boolean): HTMLElement {
+function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean): HTMLElement {
   // HTML instead of WebGL points: hollow vs filled is plain CSS, and a coin drop can find the pin
   // with elementsFromPoint (globe.gl hides elements on the far side, so only visible pins match).
   // The transparent padding is a bigger drop area than the dot itself.
@@ -37,7 +37,12 @@ function pinElement(pin: ProjectPin, allocated: boolean): HTMLElement {
     "size-4 rounded-full border-2 transition-transform duration-200 ease-out group-data-active:scale-150",
     border,
     pin.funded ? fill : "bg-surface",
-    allocated ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : "",
+    // Selected (picked in search) wins over allocated: blue marks what the donor is looking at.
+    selected
+      ? "scale-150 ring-2 ring-primary ring-offset-1 ring-offset-surface"
+      : allocated
+        ? "ring-2 ring-accent ring-offset-1 ring-offset-surface"
+        : "",
   ].join(" ");
   wrapper.append(dot);
   return wrapper;
@@ -56,7 +61,16 @@ type GlobeProps = {
   layers: GlobeLayers;
   /** Projects with coins in the allocation; their pins get a gold ring until sent. */
   allocatedProjectIds: ReadonlySet<string>;
+  /** Where the camera should fly; a new object flies again, even to the same place. */
+  focus: GlobeFocus | null;
 };
+
+/** A camera target on the globe; `projectId` marks that project's pin as selected. */
+export type GlobeFocus = { lat: number; lng: number; projectId: string | null };
+
+/** Close enough to see the region around the target, far enough to keep the continent. */
+const FOCUS_ALTITUDE = 1.2;
+const FLY_MS = 1200;
 
 type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: HeadquartersMarker };
 
@@ -70,9 +84,16 @@ const htmlLat = (d: object) => position(d).lat;
 const htmlLng = (d: object) => position(d).lng;
 
 // Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl redraw the land.
-export const Globe = memo(function Globe({ layers, allocatedProjectIds }: GlobeProps) {
+export const Globe = memo(function Globe({ layers, allocatedProjectIds, focus }: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const land = useLand();
+  const globeRef = useRef<GlobeMethods | undefined>(undefined);
+
+  useEffect(() => {
+    if (!focus) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    globeRef.current?.pointOfView({ lat: focus.lat, lng: focus.lng, altitude: FOCUS_ALTITUDE }, reduceMotion ? 0 : FLY_MS);
+  }, [focus]);
 
   const colors = useMemo(
     () => ({
@@ -102,15 +123,18 @@ export const Globe = memo(function Globe({ layers, allocatedProjectIds }: GlobeP
   const htmlElement = useCallback(
     (d: object) => {
       const i = item(d);
-      return i.kind === "pin" ? pinElement(i.pin, allocatedProjectIds.has(i.pin.id)) : headquartersElement(i.hq);
+      return i.kind === "pin"
+        ? pinElement(i.pin, allocatedProjectIds.has(i.pin.id), focus?.projectId === i.pin.id)
+        : headquartersElement(i.hq);
     },
-    [allocatedProjectIds],
+    [allocatedProjectIds, focus],
   );
 
   return (
     <div ref={containerRef} className="size-full">
       {width > 0 && (
         <GlobeGL
+          ref={globeRef}
           width={width}
           height={height}
           backgroundColor={colors.sky}
