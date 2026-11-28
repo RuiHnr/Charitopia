@@ -2,6 +2,8 @@ Extract exactly one organization and its projects from the supplied document. Th
 
 Every fact is {"value": VALUE, "source": "https://..."}. Sources must point to the provided document or a specific cited source in it. A source URL is evidence to be checked by the human, not proof of accuracy. IDs are internal lowercase kebab-case identifiers, stable across runs.
 
+Use English for all donor-facing text, even when the document is in German or another language: organization display name, project title, headquarters city/country, project country, goal, impact-unit label, seal description and photo-credit prose. Use an English organization name explicitly supported by the document when available; otherwise translate descriptive words faithfully as an editorial display name. Keep distinctive brand names (such as PRIMAKLIMA), personal names, place names without an English equivalent and publisher/photographer names in attribution unchanged. Omit legal-form suffixes from display names; do not imply a different organization or merge similarly named organizations. Use established English place names such as Munich, Cologne and Germany. Preserve the meaning and qualifications of impact claims: a budget is not a per-person unit price. These are editorial translations, not verbatim source quotations or assertions of official English legal names. Keep all source/document/website/photo URLs exactly as supplied, including German paths; never translate IDs, category/status enum values, coordinates, amounts or percentages. Language is checked during human review before persistence.
+
 Return this exact shape (all keys required except otherPct):
 {
   "organization": {

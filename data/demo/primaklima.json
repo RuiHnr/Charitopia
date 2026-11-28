@@ -2,7 +2,7 @@
   "organization": {
     "id": "primaklima",
     "name": {
-      "value": "PRIMAKLIMA e.V.",
+      "value": "PRIMAKLIMA",
       "source": "https://api.betterplace.org/de/api_v4/organisations/3250.json"
     },
     "websiteUrl": {
@@ -11,8 +11,8 @@
     },
     "headquarters": {
       "value": {
-        "city": "Köln",
-        "country": "Deutschland",
+        "city": "Cologne",
+        "country": "Germany",
         "lat": 50.98309450000001,
         "lng": 7.0743852
       },
@@ -40,12 +40,12 @@
     {
       "id": "primaklima-141633",
       "title": {
-        "value": "Neue Bäume für den Klimaschutz - Dein Wald für Hartmannsgrün",
+        "value": "New trees for climate protection: your forest for Hartmannsgrün",
         "source": "https://www.betterplace.org/de/projects/141633-neue-baeume-fuer-den-klimaschutz-dein-wald-fuer-hartmannsgruen"
       },
       "location": {
         "value": {
-          "country": "Deutschland",
+          "country": "Germany",
           "lat": 50.55832690000001,
           "lng": 12.293307
         },

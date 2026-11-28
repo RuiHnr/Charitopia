@@ -66,7 +66,7 @@ Goals below are each fundraising page’s amount raised plus amount still open, 
 - The civic-education pin uses [Gera city coordinates](https://www.geonames.org/2921232/gera.html), matching the [official project location](https://www.sos-kinderdorf.de/kinderdorf-thueringen/angebot/demokratie-familienbildung-gera), rather than the fundraising page’s Munich headquarters geotag. The other education project is the school-canteen program at 161 primary schools in Kirundo, Burundi. Both are city/region-level pins, not exact building addresses.
 - The Somalia emergency appeal’s selected €600 food-parcel need, the hedgehog care need (€3,000), Gaza psychological first aid (€500), and Turkey earthquake supplies (€9,999) are whole published funding-need budgets. They do not establish a per-person or per-animal treatment price. Their unit labels explicitly say budget. Other unit prices come from explicit quantities in the published needs.
 - Status is null unless separately evidenced. An open fundraising page does not prove an operational project is active or completed. All selected pages were open to donations at capture time.
-- Source material is in German where published in German; no translations are presented as verbatim official titles.
+- Source material is in German where published in German. Candidate display text uses Charitopia editorial English translations, not verbatim official titles; the original titles remain in the table above.
 
 ## Reproduce after review
 
@@ -88,3 +88,22 @@ DATABASE_URL=file:demo.db node --env-file-if-exists=.env.local scripts/ingest.ts
 ```
 
 No API key is required for cached-candidate replay. On macOS, use a normal Node 22.18+ installation; the signed Node embedded in ChatGPT cannot load the libSQL native module.
+
+## English display data — issue #21
+
+All six candidates use English organization display names, project titles and location names. Existing impact-unit labels, funding snapshots and photo-credit prose were already English. Proper names such as PRIMAKLIMA, Hartmannsgrün and photographer/publisher names in credits remain intact. Display names below are editorial labels for these specific organizations, not claims about their official English legal names.
+
+| Original organization name | English display name |
+| --- | --- |
+| Deutsche Welthungerhilfe e.V. | German World Hunger Aid |
+| SOS-Kinderdörfer weltweit | SOS Children's Villages Worldwide |
+| German Doctors e.V. | German Doctors |
+| Deutscher Tierschutzbund e.V. | German Animal Welfare Federation |
+| SOS-Kinderdorf e.V. | SOS Children's Villages Germany |
+| PRIMAKLIMA e.V. | PRIMAKLIMA |
+
+Original project titles and organization names are retained in the evidence tables above. IDs, source URLs (including German URL paths), monetary values, percentages, coordinates, photo assets and attribution are unchanged. The source URLs support the underlying facts; the translations are Charitopia's wording.
+
+The offline ingestion prompt applies the same English display policy to future candidates. Human review must check translation fidelity as well as evidence. No runtime translation or language switcher is involved.
+
+For an existing database, rerun `pnpm db:seed` and review/approve each updated candidate interactively. The upsert uses the same IDs, updating display data and retained candidate evidence without deleting donations or unrelated records. A cached candidate saved before this change must be translated and reviewed before replay; prompt changes do not rewrite cached files.
