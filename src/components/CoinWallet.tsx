@@ -45,7 +45,7 @@ function Coin({
       onDragEnd={(_, info) => {
         setHovered(null);
         const target = targetUnder(info)?.target;
-        if (target?.id) onDrop(target, amountEur);
+        if (target) onDrop(target, amountEur);
       }}
       // touch-none: on phones the drag must move the coin, not scroll or rotate the globe.
       className={[

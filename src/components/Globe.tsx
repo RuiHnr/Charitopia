@@ -54,7 +54,10 @@ function headquartersElement(hq: HeadquartersMarker, allocated: boolean): HTMLEl
   const square = document.createElement("div");
   square.className = [
     "size-3 rounded-sm border-2 border-surface bg-fg transition-transform duration-200 ease-out group-data-active:scale-150",
-    allocated ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : "",
+    // The gold ring while a coin hovers is the DESIGN.md drop-target cue, so it's an organization donation, not a click.
+    allocated
+      ? "ring-2 ring-accent ring-offset-1 ring-offset-surface"
+      : "group-data-active:ring-2 group-data-active:ring-accent group-data-active:ring-offset-1 group-data-active:ring-offset-surface",
   ].join(" ");
   wrapper.append(square);
   return wrapper;

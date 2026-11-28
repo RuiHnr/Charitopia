@@ -30,7 +30,7 @@ test("initials skip legal suffixes and split on hyphens", () => {
   assert.equal(organizationInitials("PRIMAKLIMA e.V."), "P");
 });
 
-test("each tile carries the organization's main category and project count", () => {
+test("each tile carries the organization's main category", () => {
   const data: GlobeData = {
     organizations: [organization("org-a", "Schools for Tomorrow", 8), organization("org-b", "Forest Friends")],
     projects: [
@@ -43,9 +43,9 @@ test("each tile carries the organization's main category and project count", () 
   };
 
   assert.deepEqual(toOrganizationTiles(data), [
-    { id: "org-a", name: "Schools for Tomorrow", initials: "SF", adminSharePct: 8, category: "health", projectCount: 3 },
+    { id: "org-a", name: "Schools for Tomorrow", initials: "SF", adminSharePct: 8, category: "health" },
     // A tie goes to the category listed first, so the ring doesn't change between loads.
-    { id: "org-b", name: "Forest Friends", initials: "FF", adminSharePct: 10, category: "environment", projectCount: 2 },
+    { id: "org-b", name: "Forest Friends", initials: "FF", adminSharePct: 10, category: "environment" },
   ]);
 });
 
@@ -59,5 +59,4 @@ test("an organization without projects has no category, and the row stops at 8 t
 
   assert.equal(tiles.length, 8);
   assert.equal(tiles[0]!.category, null);
-  assert.equal(tiles[0]!.projectCount, 0);
 });

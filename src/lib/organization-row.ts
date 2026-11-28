@@ -11,7 +11,6 @@ export type OrganizationTile = {
   adminSharePct: number;
   /** The category most of its projects belong to, for the tile's ring. Null without projects. */
   category: Category | null;
-  projectCount: number;
 };
 
 /** "Deutsche Welthungerhilfe e.V." → "DW": first letters of the first two real words. */
@@ -37,7 +36,6 @@ export function toOrganizationTiles(data: GlobeData, limit = ORGANIZATION_ROW_LI
       adminSharePct: o.adminSharePct,
       // indexOf picks the first category on a tie, so the ring is stable across loads.
       category: max > 0 ? CATEGORIES[counts.indexOf(max)]! : null,
-      projectCount: projects.length,
     };
   });
 }

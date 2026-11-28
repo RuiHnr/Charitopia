@@ -98,10 +98,6 @@ function DonateLayer({ data }: { data: GlobeData }) {
   const fundedIds = donor.status === "ready" ? donor.donor.fundedProjectIds : null;
   const layers = useMemo(() => toGlobeLayers(data, new Set(fundedIds)), [data, fundedIds]);
   const allocatedKeys = useMemo(() => new Set(allocation.coins.map((c) => targetKey(c.target))), [allocation]);
-  const allocatedOrganizationIds = useMemo(
-    () => new Set(allocation.coins.flatMap((c) => (c.target.kind === "organization" ? [c.target.id] : []))),
-    [allocation],
-  );
   const tiles = useMemo(() => toOrganizationTiles(data), [data]);
   const review = useMemo(() => buildReview(allocation, data), [allocation, data]);
   const allocatedEur = allocationTotal(allocation);
@@ -205,7 +201,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
         </div>
         <div className="flex min-w-0 flex-1 justify-center">
           <div className="pointer-events-auto min-w-0">
-            <OrganizationRow tiles={tiles} allocatedIds={allocatedOrganizationIds} />
+            <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} />
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
+import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { OrganizationTile } from "@/lib/organization-row";
 import type { Category } from "@/lib/types";
@@ -15,13 +16,14 @@ const CATEGORY_RING: Record<Category, string> = {
   emergency: "ring-cat-emergency",
 };
 
-// The ring is never the only signal (DESIGN.md), so the category also goes into the tile's label.
+// The ring is never the only signal (DESIGN.md), so the tile also names the category. Short forms
+// so they fit a w-28 tile; the full names are in GLOSSARY.md.
 const CATEGORY_LABEL: Record<Category, string> = {
   education: "Education",
-  environment: "Environment & Climate",
+  environment: "Climate",
   animals: "Animals",
   health: "Health",
-  community: "Community & Hunger",
+  community: "Community",
   emergency: "Emergency aid",
 };
 
@@ -29,7 +31,8 @@ const tileClass =
   "flex w-28 shrink-0 snap-start flex-col items-center gap-1 rounded-lg bg-surface p-3 text-center shadow-sm transition-transform duration-200 ease-out";
 
 function Tile({ tile, allocated }: { tile: OrganizationTile; allocated: boolean }) {
-  const category = tile.category ? `, mostly ${CATEGORY_LABEL[tile.category]}` : "";
+  const categoryLabel = tile.category && CATEGORY_LABEL[tile.category];
+  const category = categoryLabel ? `, mostly ${categoryLabel}` : "";
   return (
     <li
       // The coin finds this by attribute and sets data-active while it hovers (see CoinWallet).
@@ -53,21 +56,24 @@ function Tile({ tile, allocated }: { tile: OrganizationTile; allocated: boolean 
         {tile.initials}
       </span>
       <span className="line-clamp-2 text-sm font-semibold text-fg">{tile.name}</span>
-      <span className="text-xs text-fg-muted tabular-nums">{tile.adminSharePct}% admin</span>
+      <span className="text-xs text-fg-muted tabular-nums">
+        {categoryLabel && `${categoryLabel} · `}
+        {tile.adminSharePct}% admin
+      </span>
     </li>
   );
 }
 
 type OrganizationRowProps = {
   tiles: OrganizationTile[];
-  /** Organizations with coins in the allocation; their tiles keep the gold ring until sent. */
-  allocatedIds: ReadonlySet<string>;
+  /** `targetKey`s with coins in the allocation; those organizations' tiles keep the gold ring until sent. */
+  allocatedKeys: ReadonlySet<string>;
   /** Opens search. Missing until search exists, so the tile shows as disabled. */
   onShowAll?: () => void;
 };
 
 /** The Organization row (GLOSSARY): drop a coin on a tile to give to the whole organization. */
-export function OrganizationRow({ tiles, allocatedIds, onShowAll }: OrganizationRowProps) {
+export function OrganizationRow({ tiles, allocatedKeys, onShowAll }: OrganizationRowProps) {
   return (
     <section
       aria-label="Organizations"
@@ -76,7 +82,7 @@ export function OrganizationRow({ tiles, allocatedIds, onShowAll }: Organization
       {/* Phone: a horizontal scroll strip that snaps tile by tile. */}
       <ul className="flex snap-x snap-mandatory gap-2">
         {tiles.map((tile) => (
-          <Tile key={tile.id} tile={tile} allocated={allocatedIds.has(tile.id)} />
+          <Tile key={tile.id} tile={tile} allocated={allocatedKeys.has(targetKey({ kind: "organization", id: tile.id }))} />
         ))}
         <li className="flex shrink-0 snap-start">
           <button

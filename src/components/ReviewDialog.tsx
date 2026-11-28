@@ -2,7 +2,7 @@
 
 import { LoaderCircle, X } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { formatEur } from "@/lib/format";
+import { formatEur, plural } from "@/lib/format";
 import type { Review } from "@/lib/review";
 
 type ReviewDialogProps = {
@@ -62,7 +62,9 @@ export function ReviewDialog({ open, review, sending, error, onRemoveCoin, onSen
                 </span>{" "}
                 {row.target.kind === "project"
                   ? `${formatEur(row.projectEur)} reaches the project`
-                  : `${formatEur(row.projectEur)} is distributed across ${row.projectCount} ${row.projectCount === 1 ? "project" : "projects"} by the organization`}
+                  : row.projectCount > 0
+                    ? `${formatEur(row.projectEur)} is distributed across ${plural(row.projectCount, "project")} by the organization`
+                    : `${formatEur(row.projectEur)} goes to the organization's work`}
               </p>
               <div className="flex flex-wrap gap-2">
                 {row.coins.map((coin) => (

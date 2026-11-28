@@ -14,10 +14,13 @@ export function dropTargetAt(clientX: number, clientY: number): { element: HTMLE
     const element = el.closest(selector);
     if (!(element instanceof HTMLElement)) continue;
     const projectId = element.getAttribute(PROJECT_DROP_ATTRIBUTE);
-    const target: DonationTarget = projectId
+    const organizationId = element.getAttribute(ORGANIZATION_DROP_ATTRIBUTE);
+    const target: DonationTarget | null = projectId
       ? { kind: "project", id: projectId }
-      : { kind: "organization", id: element.getAttribute(ORGANIZATION_DROP_ATTRIBUTE) ?? "" };
-    return { element, target };
+      : organizationId
+        ? { kind: "organization", id: organizationId }
+        : null;
+    return target && { element, target };
   }
   return null;
 }

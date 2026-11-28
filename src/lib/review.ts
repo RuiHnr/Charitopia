@@ -1,4 +1,5 @@
 import { targetKey, type AllocatedCoin, type Allocation, type DonationTarget } from "./allocation.ts";
+import { plural } from "./format.ts";
 import type { GlobeData } from "./types.ts";
 
 export type ReviewRow = {
@@ -82,8 +83,6 @@ export function toDonationItems(review: Review) {
       : { organizationId: r.target.id, amountEur: r.amountEur },
   );
 }
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** "2 projects and 1 organization": what the review holds, for the review button. */
 export function describeTargets(review: Review): string {
