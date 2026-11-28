@@ -26,6 +26,7 @@ export function usePinAnchor(
   positionerRef: RefObject<HTMLDivElement | null>,
   arrowRef: RefObject<HTMLDivElement | null>,
   avoidRef: RefObject<HTMLElement | null>,
+  sideAvoidRef?: RefObject<HTMLElement | null>,
 ) {
   useEffect(() => {
     let frame = 0;
@@ -64,10 +65,12 @@ export function usePinAnchor(
       const card = positioner.firstElementChild?.querySelector<HTMLElement>("[role=dialog]");
       if (card) card.style.maxHeight = `${Math.max(0, Math.floor(freeHeight))}px`;
 
+      const rail = sideAvoidRef?.current?.getBoundingClientRect();
+      const availableWidth = !phone && rail && rail.width > 0 ? rail.left - area.left - GAP : area.width;
       const { left, top, placement, arrowOffset } = placeCallout({
         anchor,
         card: { width: positioner.offsetWidth, height: positioner.offsetHeight },
-        area: { width: area.width, height: area.height },
+        area: { width: availableWidth, height: area.height },
         insets: { top: HEADER_INSET, bottom: bottomInset },
         placements: phone ? PHONE_PLACEMENTS : DESKTOP_PLACEMENTS,
         gap: GAP,
@@ -86,7 +89,7 @@ export function usePinAnchor(
     };
     update();
     return () => cancelAnimationFrame(frame);
-  }, [target.id, target.kind, positionerRef, arrowRef, avoidRef]);
+  }, [target.id, target.kind, positionerRef, arrowRef, avoidRef, sideAvoidRef]);
 }
 
 /** Escape closes; focus moves into the card on open and back to where it came from on close. */

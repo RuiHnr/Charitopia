@@ -16,17 +16,18 @@ type OrganizationCardProps = {
   organization: Organization;
   projects: Project[];
   avoidRef: RefObject<HTMLElement | null>;
+  sideAvoidRef?: RefObject<HTMLElement | null>;
   onClose: () => void;
   onProject: (project: Project) => void;
 };
 
 /** Shares the project card's anchor and keyboard behavior, including focus restoration. */
-export function OrganizationCard({ organization, projects, avoidRef, onClose, onProject }: OrganizationCardProps) {
+export function OrganizationCard({ organization, projects, avoidRef, sideAvoidRef, onClose, onProject }: OrganizationCardProps) {
   const positionerRef = useRef<HTMLDivElement>(null);
   const arrowRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const marker = { kind: "organization" as const, id: organization.id };
-  usePinAnchor(marker, positionerRef, arrowRef, avoidRef);
+  usePinAnchor(marker, positionerRef, arrowRef, avoidRef, sideAvoidRef);
   useCardFocus(marker, cardRef, onClose);
   const profile = organizationProfiles[organization.id];
   const titleId = `organization-card-${organization.id}`;

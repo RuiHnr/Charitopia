@@ -140,6 +140,7 @@ function DonateLayer({
   const [message, setMessage] = useState<Message | null>(null);
   const [selected, setSelected] = useState<DonationTarget | null>(null);
   const bottomUiRef = useRef<HTMLDivElement>(null);
+  const organizationRailRef = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<GlobeFocus | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [organizationTypes, setOrganizationTypes] = useState<Category[]>([]);
@@ -284,6 +285,7 @@ function DonateLayer({
               organization={projectOrganization}
               funded={fundedIds?.includes(selectedProject.id) ?? false}
               avoidRef={bottomUiRef}
+              sideAvoidRef={organizationRailRef}
               onClose={closeCard}
             />
           )}
@@ -293,6 +295,7 @@ function DonateLayer({
               organization={selectedOrganization}
               projects={data.projects.filter((p) => p.organizationId === selectedOrganization.id)}
               avoidRef={bottomUiRef}
+              sideAvoidRef={organizationRailRef}
               onClose={closeCard}
               onProject={(project) => onPick({ kind: "project", id: project.id, lat: project.lat, lng: project.lng })}
             />
@@ -326,7 +329,7 @@ function DonateLayer({
         </div>
       </div>
       {real && (
-        <div className="pointer-events-auto absolute right-4 top-24 bottom-1/2 flex w-36 flex-col sm:bottom-4 sm:w-40">
+        <div ref={organizationRailRef} className={`pointer-events-auto absolute right-4 top-24 bottom-1/2 w-36 flex-col sm:bottom-4 sm:flex sm:w-40 ${selectedProject || selectedOrganization ? "hidden" : "flex"}`}>
           <OrganizationRow
             selectedTypes={organizationTypes}
             recommendationOn={recommendationOn}

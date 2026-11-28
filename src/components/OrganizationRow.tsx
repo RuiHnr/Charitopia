@@ -124,7 +124,7 @@ export function OrganizationRow({ tiles, selectedTypes, recommendationOn, onFilt
         <div id="organization-filters" role="group" aria-label="Charity filters" className="absolute right-0 top-14 z-20 flex max-h-80 w-64 flex-col gap-1 overflow-y-auto rounded-xl bg-surface p-2 shadow-lg">
           {[{mode: "all" as const, label: "All", icon: Globe}, {mode: "recommended" as const, label: "Recommended", icon: Sparkles}].map(({mode, label: option, icon: Icon}) => {
             const selected = mode === "recommended" ? recommendationOn : !recommendationOn && selectedTypes.length === 0;
-            return <button key={mode} type="button" aria-pressed={selected} onClick={() => { onFilterChange(mode, []); setOpen(false); }} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-left text-sm text-fg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            return <button key={mode} type="button" aria-pressed={selected} onClick={() => { onFilterChange(mode, []); setOpen(false); trigger.current?.focus(); }} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-left text-sm text-fg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <Icon aria-hidden className="size-5 text-primary" /><span className="flex-1">{option}</span>{selected && <Check aria-hidden className="size-4 text-primary" />}
             </button>;
           })}
