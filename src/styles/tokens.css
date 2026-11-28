@@ -30,7 +30,10 @@
   --sand-300: #D2D0BA;
 
   --gold-100: #FBF1D6;
+  --gold-200: #F7DE9A;
   --gold-400: #E9B949;
+  --gold-600: #C9962A;
+  --gold-800: #8C6514;
 
   /* Navy ink, taken from the notification icon in the reference design. */
   --navy-300: #8A97A8;
@@ -82,6 +85,13 @@
   --accent:      var(--gold-400);
   --accent-fg:   var(--navy-900);
   --accent-soft: var(--gold-100);
+  /* Coins have their own gold depth, never the blue glow (ADR 0003): a lit face, a rim, an engraved
+     value and an edge drawn below the face so stacked coins read as thick. */
+  --coin-light:  var(--gold-200);
+  --coin-rim:    var(--gold-600);
+  --coin-ring:   rgb(201 150 42 / 0.5);
+  --coin-emboss: rgb(255 255 255 / 0.6);
+  --depth-coin:  inset 0 0 0 1.5px var(--gold-600), inset 0 2px 1px rgb(255 255 255 / 0.6), inset 0 -3px 4px rgb(140 101 20 / 0.3), 0 3px 0 var(--gold-600), 0 4px 0 var(--gold-800), 0 7px 10px -3px rgb(140 101 20 / 0.4);
 
   /* Green = impact: progress, funded states, positive numbers. Never buttons. */
   --success:      var(--leaf-700);
@@ -169,6 +179,9 @@
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
+  --color-coin-light: var(--coin-light);
+  --color-coin-rim: var(--coin-rim);
+  --color-coin-ring: var(--coin-ring);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
@@ -208,6 +221,7 @@
   --shadow-depth-raised-hover: var(--depth-raised-hover);
   --shadow-depth-raised-pressed: var(--depth-raised-pressed);
   --drop-shadow-depth-icon: var(--depth-icon);
+  --shadow-depth-coin: var(--depth-coin);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   /* `transition` without a duration class uses the motion token, so reduced motion zeroes it. */

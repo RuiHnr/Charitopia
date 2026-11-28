@@ -77,7 +77,9 @@ Inter (sans) + Plus Jakarta Sans (display) + JetBrains Mono via `next/font` in `
 
 ## Components
 
-Primitives live in `src/components/ui/`. Buttons, chips and tabs are pills. **Soft depth marks what you can press** ([ADR 0002](docs/adr/0002-soft-depth-on-interactive-elements.md)): buttons and the selected tab get a gradient, a white inner highlight and a blue-tinted glow; panels, cards, tiles, chips and coins stay flat.
+Primitives live in `src/components/ui/`. Buttons, chips and tabs are pills. **Soft depth marks what you can press** ([ADR 0002](docs/adr/0002-soft-depth-on-interactive-elements.md)): buttons and the selected tab get a gradient, a white inner highlight and a blue-tinted glow; panels, cards, tiles and chips stay flat.
+
+**Coins have gold depth** ([ADR 0003](docs/adr/0003-gold-depth-on-coins.md)): a lit gold face (`coin-light → accent → coin-rim`), a rim, an engraved inner ring, the value with a white emboss, and an edge below the face (`shadow-depth-coin`). Never the blue glow, never another metal or colour, and no spin or shine animation. Values differ by size (€5 44px up to €100 56px) and the number. Each value is a **coin stack** of up to 3 coins: the top coin drags, and a value the wallet can't cover shows as one dimmed coin.
 
 - **Button** (`<Button variant size ringOffset>` from `src/components/ui/Button.tsx`; links that look like a button use `buttonClasses(variant, size, ringOffset)`). Pill, `font-medium`, `focus-visible:ring-2 ring-ring ring-offset-2`, `disabled:opacity-50`. `ringOffset="surface"` when it sits on a white panel so the ring gap matches. Sizes `sm` h-8 px-3 text-sm · `md` h-10 px-4 · `lg` h-12 px-6 · `icon` size-11 (+ `aria-label`). Icon left, `size-5`. Loading shows a spinner at fixed width.
   - `solid`: diagonal gradient `primary-start → primary → primary-hover` (light sky corner, primary under the label), white text, blue glow. **The one main action per view**: Send, Review, error-state "Try again", empty-state action, the intro's "See my archetype" and "See your utopia"

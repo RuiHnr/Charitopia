@@ -4,4 +4,4 @@ DESIGN.md used to say "nothing has a gradient": every button was a flat fill. Ne
 
 We considered installing ready-made "gloss" or "3D" button components (21st.dev, Kokonut UI). We rejected them: most have no license, several pull in `@base-ui/react`, and all of them would need recolouring anyway. The depth lives in tokens (`primary-start`, `primary-soft-start`, `shadow-depth-*`), so there are no hex values in components. The light corner is the reference's sky blue, too pale for white text on its own, so the gradient passes through `primary` in the middle where the label sits.
 
-Gold depth on coins and the Send coin chip was considered and rejected: money elements stay flat so gold only ever means money.
+Gold depth on coins and the Send coin chip was considered and rejected: money elements stay flat so gold only ever means money. *For coins this was superseded by [ADR 0003](0003-gold-depth-on-coins.md).*

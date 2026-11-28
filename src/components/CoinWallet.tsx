@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import { motion, type PanInfo } from "motion/react";
 import { useRef } from "react";
-import { COIN_AMOUNTS, type CoinAmount, type DonationTarget } from "@/lib/allocation";
+import { COIN_AMOUNTS, stackHeight, type CoinAmount, type DonationTarget } from "@/lib/allocation";
 import { TOP_UP_EUR } from "@/lib/donations";
 import { formatEur } from "@/lib/format";
 import { dropTargetAt } from "@/lib/drop-target";
@@ -12,13 +12,34 @@ import { Button } from "./ui/Button";
 // Motion reports page coordinates; elementsFromPoint wants viewport ones.
 const targetUnder = (info: PanInfo) => dropTargetAt(info.point.x - window.scrollX, info.point.y - window.scrollY);
 
-function Coin({
+// Size tells values apart before you read them (ADR 0003). All five fit one row of the 320px wallet.
+const COIN_SIZE: Record<CoinAmount, string> = {
+  5: "size-11",
+  10: "size-[46px]",
+  20: "size-12",
+  50: "size-13",
+  100: "size-14",
+};
+// How far each coin in a stack sits above the one below it.
+const STACK_STEP_PX = 4;
+
+/** The gold face: lit from the top left, a rim, an engraved inner ring and the value. */
+function coinFaceClass(amountEur: CoinAmount) {
+  return [
+    COIN_SIZE[amountEur],
+    "rounded-full shadow-depth-coin bg-[radial-gradient(circle_at_35%_28%,var(--color-coin-light),var(--color-accent)_55%,var(--color-coin-rim))]",
+  ].join(" ");
+}
+
+function DraggableCoin({
   amountEur,
   disabled,
+  bottomPx,
   onDrop,
 }: {
   amountEur: CoinAmount;
   disabled: boolean;
+  bottomPx: number;
   onDrop: (target: DonationTarget, amountEur: CoinAmount) => void;
 }) {
   // The pin, marker or tile under the coin, marked with data-active so it shows the gold drop ring.
@@ -35,7 +56,7 @@ function Coin({
       role="img"
       aria-label={
         disabled
-          ? `${formatEur(amountEur)} coin, more than is left in your wallet.`
+          ? `${formatEur(amountEur)} coin, more than is left in your wallet. Top up to use it.`
           : `${formatEur(amountEur)} coin. Drag it onto a project pin or an organization.`
       }
       drag={!disabled}
@@ -48,14 +69,55 @@ function Coin({
         const target = targetUnder(info)?.target;
         if (target) onDrop(target, amountEur);
       }}
+      style={{ bottom: bottomPx }}
       // touch-none: on phones the drag must move the coin, not scroll or rotate the globe.
       className={[
-        "relative z-10 flex size-14 touch-none select-none items-center justify-center rounded-full border-2 border-surface bg-accent text-base font-semibold text-accent-fg tabular-nums shadow-md",
-        disabled ? "cursor-not-allowed opacity-50" : "cursor-grab active:cursor-grabbing",
+        coinFaceClass(amountEur),
+        "absolute z-10 flex touch-none select-none items-center justify-center",
+        disabled ? "cursor-not-allowed opacity-50 saturate-50" : "cursor-grab active:cursor-grabbing",
       ].join(" ")}
     >
-      {formatEur(amountEur)}
+      <span aria-hidden className="absolute inset-[4px] rounded-full border border-coin-ring" />
+      <span className="text-sm font-bold text-accent-fg tabular-nums [text-shadow:0_1px_0_var(--coin-emboss)]">
+        {formatEur(amountEur)}
+      </span>
     </motion.div>
+  );
+}
+
+/**
+ * A coin stack (GLOSSARY): the top coin drags, the coins below stay, and the height shows how many
+ * of this coin the wallet still covers. None covered: one dimmed coin that doesn't drag.
+ */
+function CoinStack({
+  amountEur,
+  availableEur,
+  onDrop,
+}: {
+  amountEur: CoinAmount;
+  availableEur: number;
+  onDrop: (target: DonationTarget, amountEur: CoinAmount) => void;
+}) {
+  const height = stackHeight(amountEur, availableEur);
+  const below = Math.max(0, height - 1);
+  return (
+    // Reserve the tallest stack's height so every stack sits on the same baseline.
+    <div className={`relative flex justify-center ${COIN_SIZE[amountEur]}`} style={{ marginTop: 2 * STACK_STEP_PX }}>
+      {Array.from({ length: below }, (_, i) => (
+        <div
+          key={i}
+          aria-hidden
+          className={`absolute ${coinFaceClass(amountEur)}`}
+          style={{ bottom: i * STACK_STEP_PX }}
+        />
+      ))}
+      <DraggableCoin
+        amountEur={amountEur}
+        disabled={height === 0}
+        bottomPx={below * STACK_STEP_PX}
+        onDrop={onDrop}
+      />
+    </div>
   );
 }
 
@@ -98,9 +160,9 @@ export function CoinWallet({
         </Button>
       </div>
 
-      <div className="flex gap-3">
+      <div className="flex items-end justify-between">
         {COIN_AMOUNTS.map((amount) => (
-          <Coin key={amount} amountEur={amount} disabled={amount > availableEur} onDrop={onDrop} />
+          <CoinStack key={amount} amountEur={amount} availableEur={availableEur} onDrop={onDrop} />
         ))}
       </div>
       <p className="text-sm text-fg-muted">Drag a coin onto a project pin or an organization.</p>
