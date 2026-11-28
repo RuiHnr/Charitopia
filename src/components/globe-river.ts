@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, ShaderMaterial, Vector3, type Scene } from "three";
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, ShaderMaterial, Vector3, type PerspectiveCamera, type Scene } from "three";
 import { riverAt, type RiverLeg } from "@/lib/flow";
 
 // The golden rivers of the money flow, drawn as soft ribbons on the globe (one mesh per river).
@@ -10,8 +10,6 @@ import { riverAt, type RiverLeg } from "@/lib/flow";
 const ALTITUDE = 0.008;
 /** The ribbon is this many times the river's core width: the rest is its soft, long halo. */
 const GLOW_SCALE = 4.5; // wider folds over itself in tight bends, which shows as rays
-/** Screen pixels to globe units at the usual viewing distance (globe radius 100, altitude ~2). */
-const PX_TO_WORLD = 0.32;
 
 const vertexShader = /* glsl */ `
   attribute float aU;
@@ -86,6 +84,8 @@ export function createRivers({
   edgeColor,
   coreColor,
   toXYZ,
+  camera,
+  viewHeight,
 }: {
   scene: Scene;
   legs: RiverLeg[];
@@ -95,6 +95,10 @@ export function createRivers({
   /** The white-hot centre of the line. */
   coreColor: string;
   toXYZ: ToXYZ;
+  /** To keep the river the same width on screen at any zoom. */
+  camera: PerspectiveCamera;
+  /** The canvas height in CSS pixels. */
+  viewHeight: () => number;
 }): Rivers {
   const rivers: River[] = legs.map((leg) => {
     const n = riverAt(leg.shape, 0).length;
@@ -152,7 +156,9 @@ export function createRivers({
       for (const { leg, mesh, positions } of rivers) {
         const pts = riverAt(leg.shape, timeS);
         const n = pts.length;
-        const core = leg.widthPx * PX_TO_WORLD;
+        // Globe units per screen pixel at distance 1; times the distance to each point, the river keeps
+        // the same on-screen width whether the camera is close (following it) or far.
+        const unitsPerPx = (2 * Math.tan(((camera.fov / 2) * Math.PI) / 180)) / Math.max(1, viewHeight());
         for (let i = 0; i < n; i++) {
           const p = pts[i];
           const a = pts[Math.max(0, i - 1)];
@@ -164,6 +170,7 @@ export function createRivers({
           side.crossVectors(tangent, up).normalize();
           // Narrower at the source, opening up as it flows (the waterfall: thin above, fuller below).
           const t = i / (n - 1);
+          const core = leg.widthPx * unitsPerPx * point.distanceTo(camera.position);
           const half = (core * GLOW_SCALE * (0.6 + 0.4 * smoothstep(0, 0.35, t))) / 2;
           positions.set([point.x + side.x * half, point.y + side.y * half, point.z + side.z * half], i * 6);
           positions.set([point.x - side.x * half, point.y - side.y * half, point.z - side.z * half], i * 6 + 3);

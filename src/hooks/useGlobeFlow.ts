@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import type { GlobeMethods } from "react-globe.gl";
+import type { PerspectiveCamera } from "three";
 import { createRivers } from "@/components/globe-river";
 import { formatEur } from "@/lib/format";
 import {
@@ -150,6 +151,8 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
       edgeColor: getComputedStyle(document.documentElement).getPropertyValue("--flow-edge").trim(),
       coreColor: getComputedStyle(document.documentElement).getPropertyValue("--flow-core").trim(),
       toXYZ: (lat, lng, alt) => globe.getCoords(lat, lng, alt),
+      camera: globe.camera() as PerspectiveCamera,
+      viewHeight: () => sizeRef.current.height,
     });
     const progressAt = (ms: number) => (leg: RiverLeg) =>
       easeInOut(

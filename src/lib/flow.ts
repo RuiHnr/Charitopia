@@ -227,7 +227,7 @@ export function riverCourse(from: LatLng, to: LatLng, seed: string): LatLng[] {
 }
 
 /** Every river is equally wide, whatever the amount: the receipt carries the numbers. */
-const RIVER_WIDTH_PX = 6;
+const RIVER_WIDTH_PX = 3;
 /** Below this a headquarters counts as "in Munich": no first river, the money is already there. */
 const SAME_PLACE_DEG = 0.5;
 
