@@ -80,3 +80,12 @@ export type ProjectDetails = {
   /** Null when the organization publishes no progress. Euro amounts are null when only the percentage is known. */
   funding: { progressPct: number; raisedEur: number | null; goalEur: number | null; source: Source } | null;
 };
+
+/** Donor-scoped dashboard. Monetary totals include administration; units use the net project share. */
+export type ImpactData = {
+  totals: { givenEur: number; projects: number; organizations: number; countries: number; adminEur: number; projectEur: number };
+  byCategory: { category: Category | null; amountEur: number }[];
+  byOrganization: { name: string; amountEur: number }[];
+  overTime: { date: string; amountEur: number }[];
+  units: { label: string; quantity: number; source: Source }[];
+};
