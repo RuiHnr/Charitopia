@@ -2,7 +2,7 @@
   "organization": {
     "id": "welthungerhilfe",
     "name": {
-      "value": "Deutsche Welthungerhilfe e.V.",
+      "value": "German World Hunger Aid",
       "source": "https://api.betterplace.org/de/api_v4/organisations/13640.json"
     },
     "websiteUrl": {
@@ -12,7 +12,7 @@
     "headquarters": {
       "value": {
         "city": "Bonn",
-        "country": "Deutschland",
+        "country": "Germany",
         "lat": 50.6823765,
         "lng": 7.1605514
       },
@@ -40,7 +40,7 @@
     {
       "id": "welthungerhilfe-148716",
       "title": {
-        "value": "Schulmahlzeiten für Burundi: Bildung durch Ernährung sichern",
+        "value": "School meals for Burundi: supporting education through nutrition",
         "source": "https://www.betterplace.org/de/projects/148716-schulmahlzeiten-fuer-burundi-bildung-durch-ernaehrung-sichern"
       },
       "location": {
@@ -85,12 +85,12 @@
     {
       "id": "welthungerhilfe-102664",
       "title": {
-        "value": "Gemeinsam gegen Hunger: 1000 Tage entscheiden über ein ganzes Leben",
+        "value": "Together against hunger: 1,000 days shape a lifetime",
         "source": "https://www.betterplace.org/de/projects/102664-gemeinsam-gegen-hunger-1000-tage-entscheiden-ueber-ein-ganzes-leben"
       },
       "location": {
         "value": {
-          "country": "Äthiopien",
+          "country": "Ethiopia",
           "lat": 11.3494247,
           "lng": 37.97845850000001
         },
@@ -130,12 +130,12 @@
     {
       "id": "welthungerhilfe-115579",
       "title": {
-        "value": "Vergessene Krisen:  Südsudan #INDENFOKUS",
+        "value": "Forgotten crises: South Sudan in focus",
         "source": "https://www.betterplace.org/de/projects/115579-vergessene-krisen-suedsudan-indenfokus"
       },
       "location": {
         "value": {
-          "country": "Südsudan",
+          "country": "South Sudan",
           "lat": 8.7670867,
           "lng": 27.3998369
         },
@@ -175,7 +175,7 @@
     {
       "id": "welthungerhilfe-106625",
       "title": {
-        "value": "Humanitäre Hilfe für die Menschen in der Ukraine",
+        "value": "Humanitarian aid for people in Ukraine",
         "source": "https://www.betterplace.org/de/projects/106625-humanitaere-hilfe-fuer-die-menschen-in-der-ukraine"
       },
       "location": {
@@ -220,7 +220,7 @@
     {
       "id": "welthungerhilfe-132921",
       "title": {
-        "value": "Klimawandel kennt keine Grenzen",
+        "value": "Climate change knows no borders",
         "source": "https://www.betterplace.org/de/projects/132921-klimawandel-kennt-keine-grenzen"
       },
       "location": {
@@ -265,7 +265,7 @@
     {
       "id": "welthungerhilfe-153672",
       "title": {
-        "value": "Sudan: Größte Hungerkrise weltweit",
+        "value": "Sudan: the world's largest hunger crisis",
         "source": "https://www.betterplace.org/de/projects/153672-sudan-groesste-hungerkrise-weltweit"
       },
       "location": {
@@ -310,12 +310,12 @@
     {
       "id": "welthungerhilfe-119297",
       "title": {
-        "value": "Erdbeben in der türkischen Grenzregion: Bitte spende für Nothilfe!",
+        "value": "Earthquake in the Turkish border region: please donate for emergency aid",
         "source": "https://www.betterplace.org/de/projects/119297-erdbeben-in-der-tuerkischen-grenzregion-bitte-spende-fuer-nothilfe"
       },
       "location": {
         "value": {
-          "country": "Türkei",
+          "country": "Turkey",
           "lat": 37.065953,
           "lng": 37.37811
         },

@@ -14,6 +14,8 @@ Local documents require their published HTTP(S) source URL. Website URLs are fet
 
 Extraction validates strict JSON before connecting to the DB. Missing essential evidence is rejected; optional facts stay null. Check coordinates, percentages, source links, photo credits, and impact claims yourself: model citations are not verified evidence. The terminal displays the existing rows, proposed rows, and full sourced evidence. Only typing `approve` in an interactive terminal writes records. EOF, any other answer, or redirected stdin cancels. There is no auto-approve switch.
 
+The prompt requests English donor-facing text regardless of source language, including organization display names, project titles, location names, goals, impact labels, seal descriptions and photo-credit prose. Check translation fidelity during review; the schema validates structure, not language. Proper brand names and attribution identities stay intact. English display names may be editorial translations rather than official legal names. Source URLs, IDs and numeric facts remain unchanged. Cached candidates bypass extraction: translate older non-English candidates before replaying them. Existing database rows change only after reviewing and approving the updated candidate (or rerunning the reviewed demo seed).
+
 `--output` saves a validated candidate before review without overwriting existing files. If the network fails, existing DB data remains usable; retry later or review a previously saved candidate offline:
 
 ```sh

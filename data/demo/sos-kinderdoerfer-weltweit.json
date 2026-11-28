@@ -2,7 +2,7 @@
   "organization": {
     "id": "sos-kinderdoerfer-weltweit",
     "name": {
-      "value": "SOS-Kinderdörfer weltweit",
+      "value": "SOS Children's Villages Worldwide",
       "source": "https://api.betterplace.org/de/api_v4/organisations/892.json"
     },
     "websiteUrl": {
@@ -11,8 +11,8 @@
     },
     "headquarters": {
       "value": {
-        "city": "München",
-        "country": "Deutschland",
+        "city": "Munich",
+        "country": "Germany",
         "lat": 48.13410186767578,
         "lng": 11.53219985961914
       },
@@ -44,7 +44,7 @@
     {
       "id": "sos-kinderdoerfer-weltweit-106406",
       "title": {
-        "value": "Nothilfe-Maßnahmen für Kinder und Familien in der Ukraine",
+        "value": "Emergency aid for children and families in Ukraine",
         "source": "https://www.betterplace.org/de/projects/106406-nothilfe-massnahmen-fuer-kinder-und-familien-in-der-ukraine"
       },
       "location": {
@@ -89,12 +89,12 @@
     {
       "id": "sos-kinderdoerfer-weltweit-115085",
       "title": {
-        "value": "Hungersnot in Ostafrika",
+        "value": "Famine in East Africa",
         "source": "https://www.betterplace.org/de/projects/115085-hungersnot-in-ostafrika"
       },
       "location": {
         "value": {
-          "country": "Äthiopien",
+          "country": "Ethiopia",
           "lat": 8.9806034,
           "lng": 38.75776050000001
         },
@@ -134,7 +134,7 @@
     {
       "id": "sos-kinderdoerfer-weltweit-3281",
       "title": {
-        "value": "SOS-Kinderdörfer: Nothilfe-Maßnahmen weltweit",
+        "value": "SOS Children's Villages: emergency aid worldwide",
         "source": "https://www.betterplace.org/de/projects/3281-sos-kinderdoerfer-nothilfe-massnahmen-weltweit"
       },
       "location": {
