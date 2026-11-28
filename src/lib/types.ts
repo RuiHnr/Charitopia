@@ -45,6 +45,8 @@ export type ProjectPin = {
   label: string;
   /** CSS custom property from tokens.css; the globe resolves it at render time (WebGL can't read CSS vars). */
   colorToken: `--cat-${Category}`;
+  /** Hollow until the donor has funded the project (GLOSSARY: Pin). */
+  funded: boolean;
 };
 
 export type HeadquartersMarker = {
@@ -65,6 +67,12 @@ export type GlobeData = {
   projects: Project[];
 };
 
+/** The donor's wallet and what they have funded so far. Payload of GET /api/donor. */
+export type DonorState = {
+  walletEur: number;
+  fundedProjectIds: string[];
+};
+
 /** The donor profile derived in the utopia intro (GLOSSARY: Archetype). */
 export const ARCHETYPES = [
   "educator",
@@ -81,17 +89,8 @@ export type ArchetypeId = (typeof ARCHETYPES)[number];
 /** One helping hand on a building. Buildings map 1:1 to categories. */
 export type PlacedHand = { category: Category; placedAt: number };
 
+/** Payload of GET/PUT /api/donor/profile. */
 export type DonorProfile = {
   archetype: ArchetypeId;
   hands: PlacedHand[];
 };
-
-/**
- * Where the donor profile lives. The intro only talks to this interface, so the localStorage mock
- * can be swapped for the cookie-backed API store without touching the UI.
- */
-export interface DonorStore {
-  load(): Promise<DonorProfile | null>;
-  save(profile: DonorProfile): Promise<void>;
-  clear(): Promise<void>;
-}

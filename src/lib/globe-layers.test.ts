@@ -39,8 +39,15 @@ test("each project becomes a pin in its category's color", () => {
       lng: 34.8,
       label: "Chikwawa classrooms · Schools for Tomorrow",
       colorToken: "--cat-education",
+      funded: false,
     },
   ]);
+});
+
+test("a pin is filled once the donor has funded its project", () => {
+  const { pins } = toGlobeLayers(data, new Set(["proj-chikwawa"]));
+
+  assert.equal(pins[0]!.funded, true);
 });
 
 test("each organization's headquarters becomes a marker showing its admin share", () => {

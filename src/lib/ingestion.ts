@@ -16,6 +16,8 @@ export const candidateSchema = z.object({
     administrationPct: fact(pct),
     fundraisingPct: fact(pct),
     programPct: fact(pct),
+    // Some reports separate commercial/asset-management expenses from program work.
+    otherPct: fact(pct).optional(),
     seal: fact(label).nullable(),
     annualReportUrl: fact(sourceUrl).nullable(),
   }).strict(),
@@ -28,14 +30,19 @@ export const candidateSchema = z.object({
     progressPct: fact(pct).nullable(),
     status: fact(z.enum(["planned", "active", "completed", "paused"])).nullable(),
     impactUnit: fact(z.object({ amountEur: z.number().positive(), label }).strict()),
-    photos: z.array(fact(z.object({ url: sourceUrl, credit: label }).strict())),
+    photos: z.array(fact(z.object({
+      url: sourceUrl,
+      credit: label,
+      // Only cached, bundled assets use this; the original source URL stays available for review.
+      localPath: z.string().regex(/^\/demo\/[a-z0-9-]+\.(?:png|jpe?g|webp)$/).optional(),
+    }).strict())),
   }).strict()).min(1),
 }).strict().superRefine((data, ctx) => {
   const org = data.organization;
   if (org.administrationPct.value + org.fundraisingPct.value > 100) {
     ctx.addIssue({ code: "custom", path: ["organization"], message: "Combined admin share cannot exceed 100" });
   }
-  if (Math.abs(org.administrationPct.value + org.fundraisingPct.value + org.programPct.value - 100) > 1) {
+  if (Math.abs(org.administrationPct.value + org.fundraisingPct.value + org.programPct.value + (org.otherPct?.value ?? 0) - 100) > 1) {
     ctx.addIssue({ code: "custom", path: ["organization"], message: "Cost percentages must total 100 (within rounding tolerance of 1)" });
   }
   if (new Set(data.projects.map((p) => p.id)).size !== data.projects.length) {

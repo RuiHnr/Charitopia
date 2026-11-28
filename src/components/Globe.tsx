@@ -1,22 +1,48 @@
 "use client";
 
-import { useMemo, type MutableRefObject } from "react";
+import { useReducedMotion } from "motion/react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import { MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useLand } from "@/hooks/useLand";
+import { PIN_DROP_ATTRIBUTE } from "@/lib/pin-drop";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
+import { GLIDE_MS, INTRO_VIEW, INTRO_VIEW_PHONE, OVERVIEW, type IntroBuilding } from "./utopia-content";
 
 /** WebGL can't read CSS variables, so token colors are resolved once at mount. */
 function readToken(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-/** globe.gl renders point labels as HTML; names come from ingested data, so escape them. */
-function escapeHtml(text: string): string {
-  const el = document.createElement("span");
-  el.textContent = text;
-  return el.innerHTML;
+// Full class names (not built from the category) so Tailwind sees them in the source.
+const PIN_COLOR_CLASSES: Record<ProjectPin["colorToken"], { border: string; fill: string }> = {
+  "--cat-education": { border: "border-cat-education", fill: "bg-cat-education" },
+  "--cat-environment": { border: "border-cat-environment", fill: "bg-cat-environment" },
+  "--cat-animals": { border: "border-cat-animals", fill: "bg-cat-animals" },
+  "--cat-health": { border: "border-cat-health", fill: "bg-cat-health" },
+  "--cat-community": { border: "border-cat-community", fill: "bg-cat-community" },
+  "--cat-emergency": { border: "border-cat-emergency", fill: "bg-cat-emergency" },
+};
+
+function pinElement(pin: ProjectPin, allocated: boolean): HTMLElement {
+  // HTML instead of WebGL points: hollow vs filled is plain CSS, and a coin drop can find the pin
+  // with elementsFromPoint (globe.gl hides elements on the far side, so only visible pins match).
+  // The transparent padding is a bigger drop area than the dot itself.
+  const { border, fill } = PIN_COLOR_CLASSES[pin.colorToken];
+  const wrapper = document.createElement("div");
+  wrapper.className = "group pointer-events-auto p-2";
+  wrapper.setAttribute(PIN_DROP_ATTRIBUTE, pin.id);
+  wrapper.title = pin.label;
+  const dot = document.createElement("div");
+  dot.className = [
+    "size-4 rounded-full border-2 transition-transform duration-200 ease-out group-data-active:scale-150",
+    border,
+    pin.funded ? fill : "bg-surface",
+    allocated ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : "",
+  ].join(" ");
+  wrapper.append(dot);
+  return wrapper;
 }
 
 function headquartersElement(hq: HeadquartersMarker): HTMLElement {
@@ -28,28 +54,42 @@ function headquartersElement(hq: HeadquartersMarker): HTMLElement {
   return el;
 }
 
-const EMPTY: never[] = [];
-// Land is built while still blurred but drawn invisible, so the twist only recolors it instead of
-// building every country mesh at once (which stalls the main thread right when the twist plays).
-const INVISIBLE = "rgba(0, 0, 0, 0)";
-
 /**
- * `utopia` is the intro: the same globe, blurred, with no geography or pins. Switching to `real`
- * is the twist: the blur clears while land and pins appear.
+ * `intro`: the utopia. Buildings instead of pins, camera locked on Munich.
+ * `twist`: the buildings glide to their real projects while the camera pulls back.
+ * `real`: project pins and headquarters, free to rotate.
  */
-export function Globe({
-  layers,
-  mode = "real",
-  globeRef,
-}: {
+export type GlobeStage = "intro" | "twist" | "real";
+
+type GlobeProps = {
   layers: GlobeLayers;
-  mode?: "utopia" | "real";
-  /** Camera and projection access, e.g. to find a pin's spot on screen for the twist. */
-  globeRef?: MutableRefObject<GlobeMethods | undefined>;
-}) {
-  const real = mode === "real";
+  /** Projects with coins in the allocation; their pins get a gold ring until sent. */
+  allocatedProjectIds: ReadonlySet<string>;
+  stage?: GlobeStage;
+  /** Stable objects: globe.gl tracks elements by object identity, which is what lets them glide. */
+  buildings?: readonly IntroBuilding[];
+};
+
+type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: HeadquartersMarker } | IntroBuilding;
+
+// react-globe.gl types layer accessors as `(obj: object) => …`; this narrows to our data.
+const item = (d: object) => d as HtmlItem;
+const NO_BUILDINGS: readonly IntroBuilding[] = [];
+
+// Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl redraw the land.
+export const Globe = memo(function Globe({
+  layers,
+  allocatedProjectIds,
+  stage = "real",
+  buildings = NO_BUILDINGS,
+}: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const land = useLand();
+  const globeRef = useRef<GlobeMethods | undefined>(undefined);
+  const [ready, setReady] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const twisting = stage === "twist";
+  const narrow = width > 0 && width < 640;
 
   const colors = useMemo(
     () => ({
@@ -57,9 +97,8 @@ export function Globe({
       ocean: readToken("--globe-ocean"),
       land: readToken("--globe-land"),
       coast: readToken("--globe-coast"),
-      pins: new Map(layers.pins.map((p) => [p.colorToken, readToken(p.colorToken)])),
     }),
-    [layers.pins],
+    [],
   );
 
   const globeMaterial = useMemo(
@@ -67,18 +106,61 @@ export function Globe({
     [colors.ocean],
   );
 
-  // react-globe.gl types layer accessors as `(obj: object) => …`; these narrow to our data.
-  const pin = (d: object) => d as ProjectPin;
-  const hq = (d: object) => d as HeadquartersMarker;
+  // globe.gl has one HTML layer, so pins and headquarters share it (and the buildings, in the intro).
+  const htmlItems = useMemo<HtmlItem[]>(
+    () =>
+      stage === "real"
+        ? [
+            ...layers.pins.map((pin) => ({ kind: "pin" as const, pin })),
+            ...layers.headquarters.map((hq) => ({ kind: "hq" as const, hq })),
+          ]
+        : [...buildings], // a new array is fine: globe.gl matches the building objects inside it
+    [layers, stage, buildings],
+  );
+
+  // In the twist a building's position becomes its projects' spot; globe.gl tweens the change.
+  const position = useCallback(
+    (d: object) => {
+      const i = item(d);
+      if (i.kind === "building") return twisting && i.target ? i.target : i.home;
+      return i.kind === "pin" ? i.pin : i.hq;
+    },
+    [twisting],
+  );
+  const htmlLat = useCallback((d: object) => position(d).lat, [position]);
+  const htmlLng = useCallback((d: object) => position(d).lng, [position]);
+
+  // The intro is locked on Munich so the buildings (the drop targets) never move under a dragged hand.
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!ready || !globe) return;
+    const controls = globe.controls();
+    controls.enableRotate = stage === "real";
+    controls.enableZoom = stage === "real";
+    if (stage === "intro") globe.pointOfView(narrow ? INTRO_VIEW_PHONE : INTRO_VIEW, 0);
+    if (stage === "twist") globe.pointOfView(OVERVIEW, reduceMotion ? 0 : GLIDE_MS);
+  }, [ready, stage, reduceMotion, narrow]);
+
+  // Stable, so globe.gl only rebuilds the elements when the pins or the allocation change.
+  const htmlElement = useCallback(
+    (d: object) => {
+      const i = item(d);
+      if (i.kind === "building") return i.element;
+      return i.kind === "pin" ? pinElement(i.pin, allocatedProjectIds.has(i.pin.id)) : headquartersElement(i.hq);
+    },
+    [allocatedProjectIds],
+  );
 
   return (
-    <div
-      ref={containerRef}
-      className={`size-full transition duration-1000 ease-out motion-reduce:transition-none ${real ? "" : "scale-90 opacity-80 blur-md"}`}
-    >
+    <div ref={containerRef} className="size-full">
       {width > 0 && (
         <GlobeGL
           ref={globeRef}
+          onGlobeReady={() => {
+            // Returning donors skip the intro; start them on the overview instead of 0°/0°.
+            if (stage === "real") globeRef.current?.pointOfView(OVERVIEW, 0);
+            setReady(true);
+          }}
           width={width}
           height={height}
           backgroundColor={colors.sky}
@@ -86,23 +168,17 @@ export function Globe({
           showAtmosphere
           atmosphereColor={colors.ocean}
           polygonsData={land}
-          polygonCapColor={() => (real ? colors.land : INVISIBLE)}
-          polygonSideColor={() => (real ? colors.coast : INVISIBLE)}
-          polygonStrokeColor={() => (real ? colors.coast : INVISIBLE)}
+          polygonCapColor={() => colors.land}
+          polygonSideColor={() => colors.coast}
+          polygonStrokeColor={() => colors.coast}
           polygonAltitude={0.005}
-          pointsData={real ? layers.pins : EMPTY}
-          pointLat={(d) => pin(d).lat}
-          pointLng={(d) => pin(d).lng}
-          pointColor={(d) => colors.pins.get(pin(d).colorToken) ?? colors.coast}
-          pointLabel={(d) => escapeHtml(pin(d).label)}
-          pointAltitude={0.02}
-          pointRadius={0.6}
-          htmlElementsData={real ? layers.headquarters : EMPTY}
-          htmlLat={(d) => hq(d).lat}
-          htmlLng={(d) => hq(d).lng}
-          htmlElement={(d) => headquartersElement(hq(d))}
+          htmlElementsData={htmlItems}
+          htmlLat={htmlLat}
+          htmlLng={htmlLng}
+          htmlElement={htmlElement}
+          htmlTransitionDuration={twisting && !reduceMotion ? GLIDE_MS : 0}
         />
       )}
     </div>
   );
-}
+});

@@ -1,0 +1,356 @@
+{
+  "organization": {
+    "id": "welthungerhilfe",
+    "name": {
+      "value": "Deutsche Welthungerhilfe e.V.",
+      "source": "https://api.betterplace.org/de/api_v4/organisations/13640.json"
+    },
+    "websiteUrl": {
+      "value": "https://www.welthungerhilfe.de",
+      "source": "https://api.betterplace.org/de/api_v4/organisations/13640.json"
+    },
+    "headquarters": {
+      "value": {
+        "city": "Bonn",
+        "country": "Deutschland",
+        "lat": 50.6823765,
+        "lng": 7.1605514
+      },
+      "source": "https://api.betterplace.org/de/api_v4/organisations/13640.json"
+    },
+    "administrationPct": {
+      "value": 2.3,
+      "source": "https://www.welthungerhilfe.de/fileadmin/pictures/publications/de/organization/welthungerhilfe-jahresbericht-2024.pdf#page=47"
+    },
+    "fundraisingPct": {
+      "value": 3.5,
+      "source": "https://www.welthungerhilfe.de/fileadmin/pictures/publications/de/organization/welthungerhilfe-jahresbericht-2024.pdf#page=47"
+    },
+    "programPct": {
+      "value": 94.2,
+      "source": "https://www.welthungerhilfe.de/fileadmin/pictures/publications/de/organization/welthungerhilfe-jahresbericht-2024.pdf#page=47"
+    },
+    "seal": null,
+    "annualReportUrl": {
+      "value": "https://www.welthungerhilfe.de/fileadmin/pictures/publications/de/organization/welthungerhilfe-jahresbericht-2024.pdf#page=47",
+      "source": "https://www.welthungerhilfe.de/fileadmin/pictures/publications/de/organization/welthungerhilfe-jahresbericht-2024.pdf#page=47"
+    }
+  },
+  "projects": [
+    {
+      "id": "welthungerhilfe-148716",
+      "title": {
+        "value": "Schulmahlzeiten für Burundi: Bildung durch Ernährung sichern",
+        "source": "https://www.betterplace.org/de/projects/148716-schulmahlzeiten-fuer-burundi-bildung-durch-ernaehrung-sichern"
+      },
+      "location": {
+        "value": {
+          "country": "Burundi",
+          "lat": -2.5848378,
+          "lng": 30.0961296
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/148716.json"
+      },
+      "category": {
+        "value": "education",
+        "source": "https://www.betterplace.org/de/projects/148716-schulmahlzeiten-fuer-burundi-bildung-durch-ernaehrung-sichern"
+      },
+      "goal": {
+        "value": "EUR 47608.00 fundraising target; EUR 35708.00 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/148716.json"
+      },
+      "progressPct": {
+        "value": 75,
+        "source": "https://api.betterplace.org/de/api_v4/projects/148716.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 43,
+          "label": "year of school meals for one child"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/148716/needs/639907.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/148/716/fill_730x380_37aa956a-9074-44a4-a3ed-78eda9342db0.png",
+            "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/148716.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/148716.json"
+        }
+      ]
+    },
+    {
+      "id": "welthungerhilfe-102664",
+      "title": {
+        "value": "Gemeinsam gegen Hunger: 1000 Tage entscheiden über ein ganzes Leben",
+        "source": "https://www.betterplace.org/de/projects/102664-gemeinsam-gegen-hunger-1000-tage-entscheiden-ueber-ein-ganzes-leben"
+      },
+      "location": {
+        "value": {
+          "country": "Äthiopien",
+          "lat": 11.3494247,
+          "lng": 37.97845850000001
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/102664.json"
+      },
+      "category": {
+        "value": "community",
+        "source": "https://www.betterplace.org/de/projects/102664-gemeinsam-gegen-hunger-1000-tage-entscheiden-ueber-ein-ganzes-leben"
+      },
+      "goal": {
+        "value": "EUR 70726.00 fundraising target; EUR 46235.32 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/102664.json"
+      },
+      "progressPct": {
+        "value": 65,
+        "source": "https://api.betterplace.org/de/api_v4/projects/102664.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 10,
+          "label": "family vegetable-seed allocation"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/102664/needs/357291.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/102/664/fill_730x380_bp1658401476_ETH2020WIA151__1_.jpg",
+            "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/102664.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/102664.json"
+        }
+      ]
+    },
+    {
+      "id": "welthungerhilfe-115579",
+      "title": {
+        "value": "Vergessene Krisen:  Südsudan #INDENFOKUS",
+        "source": "https://www.betterplace.org/de/projects/115579-vergessene-krisen-suedsudan-indenfokus"
+      },
+      "location": {
+        "value": {
+          "country": "Südsudan",
+          "lat": 8.7670867,
+          "lng": 27.3998369
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/115579.json"
+      },
+      "category": {
+        "value": "emergency",
+        "source": "https://www.betterplace.org/de/projects/115579-vergessene-krisen-suedsudan-indenfokus"
+      },
+      "goal": {
+        "value": "EUR 17600.00 fundraising target; EUR 12972.23 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/115579.json"
+      },
+      "progressPct": {
+        "value": 73,
+        "source": "https://api.betterplace.org/de/api_v4/projects/115579.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 60,
+          "label": "irrigation treadle pump"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/115579/needs/798155.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/115/579/fill_730x380_233bae9f-92f9-4cfe-8b6b-b26b55598b70.png",
+            "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/115579.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/115579.json"
+        }
+      ]
+    },
+    {
+      "id": "welthungerhilfe-106625",
+      "title": {
+        "value": "Humanitäre Hilfe für die Menschen in der Ukraine",
+        "source": "https://www.betterplace.org/de/projects/106625-humanitaere-hilfe-fuer-die-menschen-in-der-ukraine"
+      },
+      "location": {
+        "value": {
+          "country": "Ukraine",
+          "lat": 49.83968300000001,
+          "lng": 24.029717
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/106625.json"
+      },
+      "category": {
+        "value": "emergency",
+        "source": "https://www.betterplace.org/de/projects/106625-humanitaere-hilfe-fuer-die-menschen-in-der-ukraine"
+      },
+      "goal": {
+        "value": "EUR 71379.00 fundraising target; EUR 38863.97 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/106625.json"
+      },
+      "progressPct": {
+        "value": 54,
+        "source": "https://api.betterplace.org/de/api_v4/projects/106625.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 5,
+          "label": "warm meal for a displaced person"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/106625/needs/401377.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/106/625/fill_730x380_bp1658423751_csm_2022-flucht-krieg-ukraine-c-stefanie-glinski_2d243e6062.jpg",
+            "credit": "© Stefanie Glinski / Welthungerhilfe",
+            "localPath": "/demo/106625.jpg"
+          },
+          "source": "https://www.welthungerhilfe.de/spenden"
+        }
+      ]
+    },
+    {
+      "id": "welthungerhilfe-132921",
+      "title": {
+        "value": "Klimawandel kennt keine Grenzen",
+        "source": "https://www.betterplace.org/de/projects/132921-klimawandel-kennt-keine-grenzen"
+      },
+      "location": {
+        "value": {
+          "country": "Uganda",
+          "lat": 2.8308738,
+          "lng": 34.1531947
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/132921.json"
+      },
+      "category": {
+        "value": "environment",
+        "source": "https://www.betterplace.org/de/projects/132921-klimawandel-kennt-keine-grenzen"
+      },
+      "goal": {
+        "value": "EUR 42050.00 fundraising target; EUR 25377.00 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/132921.json"
+      },
+      "progressPct": {
+        "value": 60,
+        "source": "https://api.betterplace.org/de/api_v4/projects/132921.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 2500,
+          "label": "well renovation"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/132921/needs/546696.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/132/921/fill_730x380_dab894fb-a9ae-45ed-8f0e-24f2d8eb2328.png",
+            "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/132921.png"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/132921.json"
+        }
+      ]
+    },
+    {
+      "id": "welthungerhilfe-153672",
+      "title": {
+        "value": "Sudan: Größte Hungerkrise weltweit",
+        "source": "https://www.betterplace.org/de/projects/153672-sudan-groesste-hungerkrise-weltweit"
+      },
+      "location": {
+        "value": {
+          "country": "Sudan",
+          "lat": 13.4882625,
+          "lng": 25.3101406
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/153672.json"
+      },
+      "category": {
+        "value": "emergency",
+        "source": "https://www.betterplace.org/de/projects/153672-sudan-groesste-hungerkrise-weltweit"
+      },
+      "goal": {
+        "value": "EUR 17600.00 fundraising target; EUR 4289.12 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/153672.json"
+      },
+      "progressPct": {
+        "value": 24,
+        "source": "https://api.betterplace.org/de/api_v4/projects/153672.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 50,
+          "label": "family hygiene kit"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/153672/needs/662940.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/153/672/fill_730x380_a2aa7139-9ada-416e-a339-a486e66f36cf.jpg",
+            "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/153672.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/153672.json"
+        }
+      ]
+    },
+    {
+      "id": "welthungerhilfe-119297",
+      "title": {
+        "value": "Erdbeben in der türkischen Grenzregion: Bitte spende für Nothilfe!",
+        "source": "https://www.betterplace.org/de/projects/119297-erdbeben-in-der-tuerkischen-grenzregion-bitte-spende-fuer-nothilfe"
+      },
+      "location": {
+        "value": {
+          "country": "Türkei",
+          "lat": 37.065953,
+          "lng": 37.37811
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/119297.json"
+      },
+      "category": {
+        "value": "emergency",
+        "source": "https://www.betterplace.org/de/projects/119297-erdbeben-in-der-tuerkischen-grenzregion-bitte-spende-fuer-nothilfe"
+      },
+      "goal": {
+        "value": "EUR 19998.00 fundraising target; EUR 12962.48 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/119297.json"
+      },
+      "progressPct": {
+        "value": 64,
+        "source": "https://api.betterplace.org/de/api_v4/projects/119297.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 9999,
+          "label": "earthquake emergency-supplies budget (published funding need)"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/119297/needs/463316.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/119/297/fill_730x380_e3355d62-f05d-4e1d-ae0a-cb10e0997a42.png",
+            "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/119297.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/119297.json"
+        }
+      ]
+    }
+  ]
+}

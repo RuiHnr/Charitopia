@@ -119,8 +119,12 @@ The callout anchored to a pin that shows a project's photos, progress, admin sha
 _Avoid_: detail panel, popup, tooltip
 
 **Organization row**:
-The floating row of organization bubbles at the bottom of the globe screen.
+The floating row of organization tiles at the bottom of the globe screen.
 _Avoid_: tray, carousel, dock
+
+**Organization tile**:
+One organization in the organization row, showing its logo, name and admin share. Dropping a coin on it makes an organization donation.
+_Avoid_: bubble, button, card
 
 ## My Impact
 

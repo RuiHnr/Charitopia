@@ -94,3 +94,26 @@ test("rounding tolerance cannot allow an admin share above 100", () => {
   candidate.organization.programPct.value = 0;
   assert.throws(() => parseCandidate(JSON.stringify(candidate)), /Combined admin share/);
 });
+
+test("published other expenses are preserved instead of being called program spending", () => {
+  const candidate = { ...validCandidate(), organization: {
+    ...validCandidate().organization,
+    administrationPct: { value: 6.3, source: "https://example.org/report" },
+    fundraisingPct: { value: 19.5, source: "https://example.org/report" },
+    programPct: { value: 60.7, source: "https://example.org/report" },
+    otherPct: { value: 13.5, source: "https://example.org/report" },
+  } };
+  assert.equal(parseCandidate(JSON.stringify(candidate)).organization.otherPct?.value, 13.5);
+  candidate.organization.otherPct.value = 30;
+  assert.throws(() => parseCandidate(JSON.stringify(candidate)), /total 100/);
+});
+
+test("cached photos retain their bundled demo asset without accepting arbitrary file paths", () => {
+  const candidate = validCandidate();
+  const photo = { value: { url: "https://example.org/photo.jpg", credit: "Example publisher", localPath: "/demo/42.jpg" }, source: "https://example.org/project" };
+  const project = { ...candidate.projects[0], photos: [photo] };
+  const cached = { ...candidate, projects: [project] };
+  assert.equal(parseCandidate(JSON.stringify(cached)).projects[0]?.photos[0]?.value.localPath, "/demo/42.jpg");
+  photo.value.localPath = "/../../.env.local";
+  assert.throws(() => parseCandidate(JSON.stringify(cached)), /localPath/);
+});

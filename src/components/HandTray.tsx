@@ -28,12 +28,11 @@ export function HandTray({ freeHandIds, total, onDrop, onHover }: Props) {
   const placed = total - freeHandIds.length;
 
   return (
-    <div className="flex flex-col items-center gap-2 rounded-lg border border-border bg-surface/90 px-6 py-3 shadow-md backdrop-blur">
+    <div className="flex flex-col items-center gap-2 rounded-xl bg-surface px-6 py-3 shadow-md">
       <ul className="flex h-12 items-center gap-3" aria-label="Helping hands left to place">
         {freeHandIds.map((id) => (
           <li key={id}>
             <motion.div
-              layoutId={`hand-${id}`}
               drag
               dragSnapToOrigin
               dragElastic={1}
@@ -45,7 +44,7 @@ export function HandTray({ freeHandIds, total, onDrop, onHover }: Props) {
                 const category = buildingAt(info.point.x - window.scrollX, info.point.y - window.scrollY);
                 if (category) onDrop(id, category);
               }}
-              className="relative flex size-12 cursor-grab touch-none items-center justify-center rounded-full border-2 border-primary bg-primary-soft text-primary active:cursor-grabbing"
+              className="relative flex size-12 cursor-grab touch-none items-center justify-center rounded-full bg-primary-soft text-primary shadow-sm active:cursor-grabbing"
             >
               <HandHeart className="size-6" aria-hidden />
               <span className="sr-only">Helping hand</span>

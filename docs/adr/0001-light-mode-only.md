@@ -1,0 +1,3 @@
+# Light mode only
+
+The UI follows a sky-and-white glass reference design: translucent white panels, soft blue shadows and navy text over a sky gradient. That look has no natural dark counterpart, and designing a dark version of every panel and the glass organization row would roughly double the UI work before the hackathon deadline, while the demo itself runs on a bright projector. So we dropped the `.dark` token set and the "verify in light and dark" rule: `tokens.css` defines one light theme, and components use no `dark:` variants. Reintroducing dark mode later means adding a token block back and reviewing every floating panel, which is why this is recorded.

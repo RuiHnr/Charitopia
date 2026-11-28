@@ -41,14 +41,30 @@ export const ingestionRecords = sqliteTable("ingestion_records", {
   candidateJson: text("candidate_json").notNull(),
 });
 
-// The anonymous donor behind the cookie ID (no auth). Hands are stored as JSON so the recommendation
-// filter can order categories by hand count. TODO(hackathon): no route reads or writes this yet;
-// the intro uses the localStorage DonorStore mock until /api/donor exists.
+// A Donor is only an anonymous cookie ID (GLOSSARY: Donor). The row holds the fake top-ups and
+// the intro result.
 export const donors = sqliteTable("donors", {
   id: text("id").primaryKey(),
-  archetype: text("archetype", { enum: ARCHETYPES }).notNull(),
-  handsJson: text("hands_json").notNull(),
+  topUpEur: real("top_up_eur").notNull().default(0),
+  // Set by the utopia intro; null until the donor has finished it. Hands are kept so the
+  // recommendation filter can order categories by hand count.
+  archetype: text("archetype", { enum: ARCHETYPES }),
+  handsJson: text("hands_json"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 
-export type DonorRow = typeof donors.$inferSelect;
+export const donations = sqliteTable("donations", {
+  id: text("id").primaryKey(),
+  donorId: text("donor_id")
+    .notNull()
+    .references(() => donors.id, { onDelete: "cascade" }),
+  // Null later for an organization donation (issue #7); every donation has an organization.
+  projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
+  organizationId: text("organization_id")
+    .notNull()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  amountEur: real("amount_eur").notNull(),
+  // Snapshotted at send time, so later data updates don't rewrite past donations.
+  adminSharePct: real("admin_share_pct").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});

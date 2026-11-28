@@ -1,0 +1,86 @@
+{
+  "organization": {
+    "id": "primaklima",
+    "name": {
+      "value": "PRIMAKLIMA e.V.",
+      "source": "https://api.betterplace.org/de/api_v4/organisations/3250.json"
+    },
+    "websiteUrl": {
+      "value": "https://www.primaklima.org",
+      "source": "https://api.betterplace.org/de/api_v4/organisations/3250.json"
+    },
+    "headquarters": {
+      "value": {
+        "city": "Köln",
+        "country": "Deutschland",
+        "lat": 50.98309450000001,
+        "lng": 7.0743852
+      },
+      "source": "https://api.betterplace.org/de/api_v4/organisations/3250.json"
+    },
+    "administrationPct": {
+      "value": 19.4,
+      "source": "https://www.primaklima.org/ueber-uns/transparenz"
+    },
+    "fundraisingPct": {
+      "value": 7.5,
+      "source": "https://www.primaklima.org/ueber-uns/transparenz"
+    },
+    "programPct": {
+      "value": 73.1,
+      "source": "https://www.primaklima.org/ueber-uns/transparenz"
+    },
+    "seal": null,
+    "annualReportUrl": {
+      "value": "https://www.primaklima.org/ueber-uns/transparenz",
+      "source": "https://www.primaklima.org/ueber-uns/transparenz"
+    }
+  },
+  "projects": [
+    {
+      "id": "primaklima-141633",
+      "title": {
+        "value": "Neue Bäume für den Klimaschutz - Dein Wald für Hartmannsgrün",
+        "source": "https://www.betterplace.org/de/projects/141633-neue-baeume-fuer-den-klimaschutz-dein-wald-fuer-hartmannsgruen"
+      },
+      "location": {
+        "value": {
+          "country": "Deutschland",
+          "lat": 50.55832690000001,
+          "lng": 12.293307
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/141633.json"
+      },
+      "category": {
+        "value": "environment",
+        "source": "https://www.betterplace.org/de/projects/141633-neue-baeume-fuer-den-klimaschutz-dein-wald-fuer-hartmannsgruen"
+      },
+      "goal": {
+        "value": "EUR 7875.00 fundraising target; EUR 2553.10 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/141633.json"
+      },
+      "progressPct": {
+        "value": 32,
+        "source": "https://api.betterplace.org/de/api_v4/projects/141633.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 7,
+          "label": "tree or shrub seedling"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/141633/needs/594526.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/141/633/fill_730x380_332785e8-6da4-4957-8a8a-ef11c1b27ed3.jpg",
+            "credit": "Published by PRIMAKLIMA e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/141633.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/141633.json"
+        }
+      ]
+    }
+  ]
+}

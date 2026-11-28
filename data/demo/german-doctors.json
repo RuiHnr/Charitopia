@@ -1,0 +1,135 @@
+{
+  "organization": {
+    "id": "german-doctors",
+    "name": {
+      "value": "German Doctors e.V.",
+      "source": "https://api.betterplace.org/de/api_v4/organisations/2968.json"
+    },
+    "websiteUrl": {
+      "value": "https://www.german-doctors.de",
+      "source": "https://api.betterplace.org/de/api_v4/organisations/2968.json"
+    },
+    "headquarters": {
+      "value": {
+        "city": "Bonn",
+        "country": "Deutschland",
+        "lat": 50.68375,
+        "lng": 7.15718
+      },
+      "source": "https://api.betterplace.org/de/api_v4/organisations/2968.json"
+    },
+    "administrationPct": {
+      "value": 4.32,
+      "source": "https://www.german-doctors.de/files/german-doctors/ueber-uns/service/transparenz/taetigkeitsberichte/Jahresbericht-2024.pdf#page=63"
+    },
+    "fundraisingPct": {
+      "value": 13.98,
+      "source": "https://www.german-doctors.de/files/german-doctors/ueber-uns/service/transparenz/taetigkeitsberichte/Jahresbericht-2024.pdf#page=63"
+    },
+    "programPct": {
+      "value": 81.29,
+      "source": "https://www.german-doctors.de/files/german-doctors/ueber-uns/service/transparenz/taetigkeitsberichte/Jahresbericht-2024.pdf#page=63"
+    },
+    "seal": null,
+    "annualReportUrl": {
+      "value": "https://www.german-doctors.de/files/german-doctors/ueber-uns/service/transparenz/taetigkeitsberichte/Jahresbericht-2024.pdf#page=63",
+      "source": "https://www.german-doctors.de/files/german-doctors/ueber-uns/service/transparenz/taetigkeitsberichte/Jahresbericht-2024.pdf#page=63"
+    },
+    "otherPct": {
+      "value": 0.41,
+      "source": "https://www.german-doctors.de/files/german-doctors/ueber-uns/service/transparenz/taetigkeitsberichte/Jahresbericht-2024.pdf#page=63"
+    }
+  },
+  "projects": [
+    {
+      "id": "german-doctors-181822",
+      "title": {
+        "value": "Kampf gegen Ebola: Helfen Sie den Menschen in Uganda",
+        "source": "https://www.betterplace.org/de/projects/181822-kampf-gegen-ebola-helfen-sie-den-menschen-in-uganda"
+      },
+      "location": {
+        "value": {
+          "country": "Uganda",
+          "lat": -0.7776875,
+          "lng": 30.94631249999999
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/181822.json"
+      },
+      "category": {
+        "value": "health",
+        "source": "https://www.betterplace.org/de/projects/181822-kampf-gegen-ebola-helfen-sie-den-menschen-in-uganda"
+      },
+      "goal": {
+        "value": "EUR 11620.00 fundraising target; EUR 0.00 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/181822.json"
+      },
+      "progressPct": {
+        "value": 0,
+        "source": "https://api.betterplace.org/de/api_v4/projects/181822.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 83,
+          "label": "month of protective equipment for one health worker"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/181822/needs/787848.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/181/822/fill_730x380_7b0b926d-7b9f-400b-881c-c4dc3242e0c6.jpg",
+            "credit": "Published by German Doctors e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/181822.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/181822.json"
+        }
+      ]
+    },
+    {
+      "id": "german-doctors-107080",
+      "title": {
+        "value": "Ukraine-Nothilfe: Medizinische Hilfe im Krisengebiet",
+        "source": "https://www.betterplace.org/de/projects/107080-ukraine-nothilfe-medizinische-hilfe-im-krisengebiet"
+      },
+      "location": {
+        "value": {
+          "country": "Ukraine",
+          "lat": 50.45010000000001,
+          "lng": 30.5234
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/107080.json"
+      },
+      "category": {
+        "value": "health",
+        "source": "https://www.betterplace.org/de/projects/107080-ukraine-nothilfe-medizinische-hilfe-im-krisengebiet"
+      },
+      "goal": {
+        "value": "EUR 140410.00 fundraising target; EUR 114495.31 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/107080.json"
+      },
+      "progressPct": {
+        "value": 81,
+        "source": "https://api.betterplace.org/de/api_v4/projects/107080.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 100,
+          "label": "month of care supplies for one seriously ill child"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/107080/needs/690918.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/107/080/fill_730x380_bp1658426568_betterplace-ukraine.jpg",
+            "credit": "Published by German Doctors e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/107080.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/107080.json"
+        }
+      ]
+    }
+  ]
+}
