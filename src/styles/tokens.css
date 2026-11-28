@@ -30,9 +30,9 @@
   --sand-300: #D2D0BA;
 
   --gold-100: #FBF1D6;
-  --gold-200: #F6DC8E;
+  --gold-300: #FFD927;
   --gold-400: #E9B949;
-  --gold-700: #9A6B12;
+  --gold-950: #373008;
 
   /* Navy ink, taken from the notification icon in the reference design. */
   --navy-300: #8A97A8;
@@ -127,10 +127,11 @@
   --globe-intro-cloud:  var(--white);
   --globe-intro-shadow: var(--navy-900);
 
-  /* The money flow after Send: a light, liquid gold river with a deep amber edge, so it stands out
-     on light land and desert as well as on the ocean. */
-  --flow-river: var(--gold-200);
-  --flow-edge:  var(--gold-700);
+  /* The money flow after Send, in the look of React Bits' Web Threads: a glowing gold thread with a
+     white-hot core and a dark olive edge, so it stands out on light land and desert as on the ocean. */
+  --flow-river: var(--gold-300);
+  --flow-edge:  var(--gold-950);
+  --flow-core:  var(--white);
 
   /* Categories (one per utopia building). Clear hues, readable as icons on white
      and as white icons on the color. Always paired with an icon or label. */

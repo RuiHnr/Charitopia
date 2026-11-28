@@ -8,8 +8,8 @@ import { riverAt, type RiverLeg } from "@/lib/flow";
 
 /** Just above the land (0.005). */
 const ALTITUDE = 0.008;
-/** The ribbon is this many times the river's core width: the rest is its soft glow. */
-const GLOW_SCALE = 3.4;
+/** The ribbon is this many times the river's core width: the rest is its soft, long halo. */
+const GLOW_SCALE = 4.5; // wider folds over itself in tight bends, which shows as rays
 /** Screen pixels to globe units at the usual viewing distance (globe radius 100, altitude ~2). */
 const PX_TO_WORLD = 0.32;
 
@@ -25,9 +25,13 @@ const vertexShader = /* glsl */ `
   }
 `;
 
+// The look follows React Bits' "Web Threads" (reactbits.dev, MIT + Commons Clause): a thread whose
+// energy falls off as glow / (distance / width)^falloff, gold turning white-hot where the energy is
+// high. Ported to a ribbon that follows the river's course on the globe instead of a flat canvas.
 const fragmentShader = /* glsl */ `
-  uniform vec3 uColor;
-  uniform vec3 uEdge;
+  uniform vec3 uColor; // the thread's gold (#ffd927)
+  uniform vec3 uEdge;  // its dark olive (#373008), as a fine edge so the gold reads on light land
+  uniform vec3 uCore;  // white-hot core
   uniform float uProgress;
   uniform float uTime;
   varying float vU; // 0 at the source, 1 at the destination
@@ -35,21 +39,26 @@ const fragmentShader = /* glsl */ `
   void main() {
     if (uProgress <= 0.0) discard;
     // Grows from the source; a short soft leading edge instead of a hard cut.
-    float grown = 1.0 - smoothstep(uProgress - 0.05, uProgress, vU);
+    float grown = 1.0 - smoothstep(uProgress - 0.04, uProgress, vU);
     float d = abs(vV);
-    float core = 1.0 - smoothstep(0.2, 0.32, d);
-    // A fine, deeper gold edge around the core: keeps the light river readable on light land.
-    float edge = smoothstep(0.16, 0.24, d) * (1.0 - smoothstep(0.3, 0.4, d));
-    float glow = exp(-d * d * 5.0) * 0.35;
-    // Water: light drifting slowly downstream, two slow waves so it never visibly repeats.
-    float shimmer = 0.93 + 0.07 * sin(vU * 26.0 - uTime * 0.8) * sin(vU * 9.0 - uTime * 0.47 + 1.3);
-    // Brighter near the source, softly running out towards the end.
-    float tail = mix(1.0, 0.6, smoothstep(0.8, 1.0, vU));
-    // The glow is paler than the core: translucent gold over green land would turn ochre.
-    vec3 glowColor = mix(uColor, vec3(1.0), 0.55);
-    vec3 coreColor = mix(uColor, vec3(1.0), 0.06 + 0.14 * (1.0 - vU));
-    vec3 color = mix(mix(glowColor, coreColor, core), uEdge, edge) * shimmer;
-    gl_FragColor = vec4(color, max(max(core, edge), glow) * grown * tail);
+    // Web Threads' energy: glow / pow(distance / width, falloff), with falloff 0.6.
+    float energy = 0.6 * pow(0.12 / max(d, 0.004), 0.6);
+    // The halo outside the line stays faint, so rivers running close together don't add up to a haze,
+    // and it fades to nothing before the ribbon's border.
+    energy *= mix(1.0, 0.45, smoothstep(0.16, 0.3, d)) * (1.0 - smoothstep(0.5, 1.0, d));
+    // Shimmer: a slow light drifting downstream (frozen once the river has landed).
+    energy *= 0.92 + 0.08 * sin(vU * 24.0 - uTime * 0.9) * sin(vU * 7.0 - uTime * 0.5 + 1.3);
+    // Softly running out towards the end, like the thread's faded tips.
+    energy *= mix(1.0, 0.7, smoothstep(0.85, 1.0, vU));
+
+    // White-hot where the energy is high, as Web Threads blends in its core color.
+    vec3 color = mix(uColor, uCore, smoothstep(0.5, 2.2, energy) * 0.65);
+    float alpha = clamp(energy, 0.0, 1.0);
+    // The fine dark edge just outside the bright line.
+    float edge = smoothstep(0.13, 0.16, d) * (1.0 - smoothstep(0.19, 0.23, d));
+    color = mix(color, uEdge, edge * 0.7);
+    alpha = max(alpha, edge * 0.7);
+    gl_FragColor = vec4(color, alpha * grown);
     // three.js hands uniforms over in linear light; convert back for the screen like its own materials.
     #include <colorspace_fragment>
   }
@@ -75,13 +84,16 @@ export function createRivers({
   legs,
   color,
   edgeColor,
+  coreColor,
   toXYZ,
 }: {
   scene: Scene;
   legs: RiverLeg[];
   color: string;
-  /** A deeper gold for the river's fine edge. */
+  /** A dark tone for the river's fine edge. */
   edgeColor: string;
+  /** The white-hot centre of the line. */
+  coreColor: string;
   toXYZ: ToXYZ;
 }): Rivers {
   const rivers: River[] = legs.map((leg) => {
@@ -110,6 +122,7 @@ export function createRivers({
       uniforms: {
         uColor: { value: new Color(color) },
         uEdge: { value: new Color(edgeColor) },
+        uCore: { value: new Color(coreColor) },
         uProgress: { value: 0 },
         uTime: { value: 0 },
       },
