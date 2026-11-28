@@ -1,4 +1,4 @@
-import { real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { CATEGORIES } from "../types.ts";
 
 // Every fact carries its Source URL in a `*_source` column next to it (GLOSSARY: Source).
@@ -39,4 +39,27 @@ export const ingestionRecords = sqliteTable("ingestion_records", {
   id: text("id").primaryKey(),
   organizationId: text("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
   candidateJson: text("candidate_json").notNull(),
+});
+
+// A Donor is only an anonymous cookie ID (GLOSSARY: Donor). The row holds the fake top-ups.
+export const donors = sqliteTable("donors", {
+  id: text("id").primaryKey(),
+  topUpEur: real("top_up_eur").notNull().default(0),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+export const donations = sqliteTable("donations", {
+  id: text("id").primaryKey(),
+  donorId: text("donor_id")
+    .notNull()
+    .references(() => donors.id, { onDelete: "cascade" }),
+  // Null later for an organization donation (issue #7); every donation has an organization.
+  projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
+  organizationId: text("organization_id")
+    .notNull()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  amountEur: real("amount_eur").notNull(),
+  // Snapshotted at send time, so later data updates don't rewrite past donations.
+  adminSharePct: real("admin_share_pct").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });

@@ -45,6 +45,8 @@ export type ProjectPin = {
   label: string;
   /** CSS custom property from tokens.css; the globe resolves it at render time (WebGL can't read CSS vars). */
   colorToken: `--cat-${Category}`;
+  /** Hollow until the donor has funded the project (GLOSSARY: Pin). */
+  funded: boolean;
 };
 
 export type HeadquartersMarker = {
@@ -63,4 +65,10 @@ export type GlobeLayers = {
 export type GlobeData = {
   organizations: Organization[];
   projects: Project[];
+};
+
+/** The donor's wallet and what they have funded so far. Payload of GET /api/donor. */
+export type DonorState = {
+  walletEur: number;
+  fundedProjectIds: string[];
 };

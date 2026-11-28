@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
+import { memo, useCallback, useMemo } from "react";
 import GlobeGL from "react-globe.gl";
 import { MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useLand } from "@/hooks/useLand";
+import { PIN_DROP_ATTRIBUTE } from "@/lib/pin-drop";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
 
 /** WebGL can't read CSS variables, so token colors are resolved once at mount. */
@@ -12,11 +13,34 @@ function readToken(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-/** globe.gl renders point labels as HTML; names come from ingested data, so escape them. */
-function escapeHtml(text: string): string {
-  const el = document.createElement("span");
-  el.textContent = text;
-  return el.innerHTML;
+// Full class names (not built from the category) so Tailwind sees them in the source.
+const PIN_COLOR_CLASSES: Record<ProjectPin["colorToken"], { border: string; fill: string }> = {
+  "--cat-education": { border: "border-cat-education", fill: "bg-cat-education" },
+  "--cat-environment": { border: "border-cat-environment", fill: "bg-cat-environment" },
+  "--cat-animals": { border: "border-cat-animals", fill: "bg-cat-animals" },
+  "--cat-health": { border: "border-cat-health", fill: "bg-cat-health" },
+  "--cat-community": { border: "border-cat-community", fill: "bg-cat-community" },
+  "--cat-emergency": { border: "border-cat-emergency", fill: "bg-cat-emergency" },
+};
+
+function pinElement(pin: ProjectPin, allocated: boolean): HTMLElement {
+  // HTML instead of WebGL points: hollow vs filled is plain CSS, and a coin drop can find the pin
+  // with elementsFromPoint (globe.gl hides elements on the far side, so only visible pins match).
+  // The transparent padding is a bigger drop area than the dot itself.
+  const { border, fill } = PIN_COLOR_CLASSES[pin.colorToken];
+  const wrapper = document.createElement("div");
+  wrapper.className = "group pointer-events-auto p-2";
+  wrapper.setAttribute(PIN_DROP_ATTRIBUTE, pin.id);
+  wrapper.title = pin.label;
+  const dot = document.createElement("div");
+  dot.className = [
+    "size-4 rounded-full border-2 transition-transform duration-200 ease-out group-data-active:scale-150",
+    border,
+    pin.funded ? fill : "bg-surface",
+    allocated ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : "",
+  ].join(" ");
+  wrapper.append(dot);
+  return wrapper;
 }
 
 function headquartersElement(hq: HeadquartersMarker): HTMLElement {
@@ -28,7 +52,25 @@ function headquartersElement(hq: HeadquartersMarker): HTMLElement {
   return el;
 }
 
-export function Globe({ layers }: { layers: GlobeLayers }) {
+type GlobeProps = {
+  layers: GlobeLayers;
+  /** Projects with coins in the allocation; their pins get a gold ring until sent. */
+  allocatedProjectIds: ReadonlySet<string>;
+};
+
+type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: HeadquartersMarker };
+
+// react-globe.gl types layer accessors as `(obj: object) => …`; this narrows to our data.
+const item = (d: object) => d as HtmlItem;
+const position = (d: object) => {
+  const i = item(d);
+  return i.kind === "pin" ? i.pin : i.hq;
+};
+const htmlLat = (d: object) => position(d).lat;
+const htmlLng = (d: object) => position(d).lng;
+
+// Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl redraw the land.
+export const Globe = memo(function Globe({ layers, allocatedProjectIds }: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const land = useLand();
 
@@ -38,9 +80,8 @@ export function Globe({ layers }: { layers: GlobeLayers }) {
       ocean: readToken("--globe-ocean"),
       land: readToken("--globe-land"),
       coast: readToken("--globe-coast"),
-      pins: new Map(layers.pins.map((p) => [p.colorToken, readToken(p.colorToken)])),
     }),
-    [layers.pins],
+    [],
   );
 
   const globeMaterial = useMemo(
@@ -48,9 +89,23 @@ export function Globe({ layers }: { layers: GlobeLayers }) {
     [colors.ocean],
   );
 
-  // react-globe.gl types layer accessors as `(obj: object) => …`; these narrow to our data.
-  const pin = (d: object) => d as ProjectPin;
-  const hq = (d: object) => d as HeadquartersMarker;
+  // globe.gl has one HTML layer, so pins and headquarters share it.
+  const htmlItems = useMemo<HtmlItem[]>(
+    () => [
+      ...layers.pins.map((pin) => ({ kind: "pin" as const, pin })),
+      ...layers.headquarters.map((hq) => ({ kind: "hq" as const, hq })),
+    ],
+    [layers],
+  );
+
+  // Stable, so globe.gl only rebuilds the elements when the pins or the allocation change.
+  const htmlElement = useCallback(
+    (d: object) => {
+      const i = item(d);
+      return i.kind === "pin" ? pinElement(i.pin, allocatedProjectIds.has(i.pin.id)) : headquartersElement(i.hq);
+    },
+    [allocatedProjectIds],
+  );
 
   return (
     <div ref={containerRef} className="size-full">
@@ -67,19 +122,13 @@ export function Globe({ layers }: { layers: GlobeLayers }) {
           polygonSideColor={() => colors.coast}
           polygonStrokeColor={() => colors.coast}
           polygonAltitude={0.005}
-          pointsData={layers.pins}
-          pointLat={(d) => pin(d).lat}
-          pointLng={(d) => pin(d).lng}
-          pointColor={(d) => colors.pins.get(pin(d).colorToken) ?? colors.coast}
-          pointLabel={(d) => escapeHtml(pin(d).label)}
-          pointAltitude={0.02}
-          pointRadius={0.6}
-          htmlElementsData={layers.headquarters}
-          htmlLat={(d) => hq(d).lat}
-          htmlLng={(d) => hq(d).lng}
-          htmlElement={(d) => headquartersElement(hq(d))}
+          htmlElementsData={htmlItems}
+          htmlLat={htmlLat}
+          htmlLng={htmlLng}
+          htmlElement={htmlElement}
+          htmlTransitionDuration={0}
         />
       )}
     </div>
   );
-}
+});
