@@ -40,6 +40,7 @@ export function searchGlobe(data: GlobeData, query: string, limit = 8): SearchRe
 
   // Stable sort: within each group, organizations stay ahead of projects, then data order.
   const startsWithQuery = (r: SearchResult) => (fold(r.name).startsWith(q) ? 0 : 1);
-  return [...organizations, ...projects].sort((a, b) => startsWithQuery(a) - startsWithQuery(b))
+  return [...organizations, ...projects]
+    .sort((a, b) => startsWithQuery(a) - startsWithQuery(b))
     .slice(0, limit);
 }

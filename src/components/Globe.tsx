@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import { MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
@@ -48,11 +48,19 @@ function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean): HTM
   return wrapper;
 }
 
-function headquartersElement(hq: HeadquartersMarker): HTMLElement {
+function headquartersElement(hq: HeadquartersMarker, selected: boolean): HTMLElement {
   // Squares, so headquarters read differently from round project pins. The HTML layer ignores the
   // pointer by default; re-enable it so the hover title (with the admin share) shows.
   const el = document.createElement("div");
-  el.className = "pointer-events-auto size-3 rounded-sm border-2 border-surface bg-fg";
+  // globe.gl positions this element with `transform`, so the scale lives on an inner square:
+  // scaling the positioned element itself would scale its screen offset too.
+  el.className = "pointer-events-auto";
+  const square = document.createElement("div");
+  square.className = [
+    "size-3 rounded-sm border-2 border-surface bg-fg transition-transform duration-200 ease-out",
+    selected ? "scale-150 ring-2 ring-primary ring-offset-1 ring-offset-surface" : "",
+  ].join(" ");
+  el.append(square);
   el.title = hq.label;
   return el;
 }
@@ -65,12 +73,20 @@ type GlobeProps = {
   focus: GlobeFocus | null;
 };
 
-/** A camera target on the globe; `projectId` marks that project's pin as selected. */
-export type GlobeFocus = { lat: number; lng: number; projectId: string | null };
+/** A camera target on the globe; `selected` marks that pin or headquarters marker in blue. */
+export type GlobeFocus = {
+  lat: number;
+  lng: number;
+  selected: { kind: "project" | "organization"; id: string };
+};
 
 /** Close enough to see the region around the target, far enough to keep the continent. */
 const FOCUS_ALTITUDE = 1.2;
 const FLY_MS = 1200;
+
+function isSelected(focus: GlobeFocus | null, kind: GlobeFocus["selected"]["kind"], id: string): boolean {
+  return focus?.selected.kind === kind && focus.selected.id === id;
+}
 
 type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: HeadquartersMarker };
 
@@ -88,12 +104,15 @@ export const Globe = memo(function Globe({ layers, allocatedProjectIds, focus }:
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const land = useLand();
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
+  // A pick made while the globe is still mounting would find no ref; `ready` replays it once it can fly.
+  const [ready, setReady] = useState(false);
+  const onGlobeReady = useCallback(() => setReady(true), []);
 
   useEffect(() => {
-    if (!focus) return;
+    if (!focus || !ready) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     globeRef.current?.pointOfView({ lat: focus.lat, lng: focus.lng, altitude: FOCUS_ALTITUDE }, reduceMotion ? 0 : FLY_MS);
-  }, [focus]);
+  }, [focus, ready]);
 
   const colors = useMemo(
     () => ({
@@ -124,8 +143,8 @@ export const Globe = memo(function Globe({ layers, allocatedProjectIds, focus }:
     (d: object) => {
       const i = item(d);
       return i.kind === "pin"
-        ? pinElement(i.pin, allocatedProjectIds.has(i.pin.id), focus?.projectId === i.pin.id)
-        : headquartersElement(i.hq);
+        ? pinElement(i.pin, allocatedProjectIds.has(i.pin.id), isSelected(focus, "project", i.pin.id))
+        : headquartersElement(i.hq, isSelected(focus, "organization", i.hq.id));
     },
     [allocatedProjectIds, focus],
   );
@@ -135,6 +154,7 @@ export const Globe = memo(function Globe({ layers, allocatedProjectIds, focus }:
       {width > 0 && (
         <GlobeGL
           ref={globeRef}
+          onGlobeReady={onGlobeReady}
           width={width}
           height={height}
           backgroundColor={colors.sky}

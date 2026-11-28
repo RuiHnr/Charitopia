@@ -146,12 +146,12 @@ function DonateLayer({ data }: { data: GlobeData }) {
 
   const onPick = useCallback((result: SearchResult) => {
     // TODO(hackathon): also open the project card here once it exists (#4).
-    setFocus({ lat: result.lat, lng: result.lng, projectId: result.kind === "project" ? result.id : null });
+    setFocus({ lat: result.lat, lng: result.lng, selected: { kind: result.kind, id: result.id } });
   }, []);
 
   return (
     <div className="relative size-full">
-      <TopBar active="globe" onLogoTripleClick={onReset} search={<GlobeSearch data={data} onPick={onPick} />} />
+      <TopBar active="globe" onReset={onReset} search={<GlobeSearch data={data} onPick={onPick} />} />
       <Globe layers={layers} allocatedProjectIds={allocatedIds} focus={focus} />
       <SrOnlyLists layers={layers} />
 

@@ -49,18 +49,18 @@ function Logo({ onTripleClick }: { onTripleClick?: () => void }) {
 
 type TopBarProps = {
   active: Tab["id"];
-  /** Hidden demo reset on the logo; only the globe screen has a donor to reset. */
-  onLogoTripleClick?: () => void;
+  /** Hidden demo reset, fired by a triple-click on the logo; only the globe screen has a donor to reset. */
+  onReset?: () => void;
   /** The search control; only the globe screen has something to fly to. */
   search?: ReactNode;
 };
 
 /** Logo, Globe | My Impact tabs, search and the archetype avatar, floating over the page. */
-export function TopBar({ active, onLogoTripleClick, search }: TopBarProps) {
+export function TopBar({ active, onReset, search }: TopBarProps) {
   return (
     <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-4 p-4 sm:px-6">
       <div className="pointer-events-auto flex-1">
-        <Logo onTripleClick={onLogoTripleClick} />
+        <Logo onTripleClick={onReset} />
       </div>
 
       {/* Desktop: centered in the header. Phone: a bottom bar within thumb reach (DESIGN.md §Layout). */}
