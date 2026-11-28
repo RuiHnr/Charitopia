@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Globe, Search, Sparkles } from "lucide-react";
+import { Check, ChevronDown, Globe, GripVertical, Search, Sparkles } from "lucide-react";
 import { formatPct } from "@/lib/format";
 import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
@@ -31,8 +31,13 @@ const CATEGORY_LABEL: Record<Category, string> = {
   emergency: "Emergency aid",
 };
 
+// Discrete Tailwind widths keep resize styling in the design scale (160–320px).
+const PANEL_WIDTHS = ["w-40", "w-44", "w-48", "w-52", "w-56", "w-60", "w-64", "w-68", "w-72", "w-76", "w-80"] as const;
+const MIN_WIDTH = 160;
+const WIDTH_STEP = 16;
+
 const tileClass =
-  "flex w-28 shrink-0 snap-start flex-col items-center gap-1 rounded-lg bg-surface p-3 text-center shadow-sm transition-transform duration-200 ease-out";
+  "flex aspect-square w-full shrink-0 snap-start justify-center flex-col items-center gap-1 rounded-lg bg-surface p-3 text-center shadow-sm transition-transform duration-200 ease-out";
 
 function Tile({ tile, allocated }: { tile: OrganizationTile; allocated: boolean }) {
   const categoryLabel = tile.category && CATEGORY_LABEL[tile.category];
@@ -83,6 +88,22 @@ type OrganizationRowProps = {
 /** The Organization row (GLOSSARY): drop a coin on a tile to give to the whole organization. */
 export function OrganizationRow({ tiles, selectedTypes, recommendationOn, onFilterChange, allocatedKeys, onShowAll }: OrganizationRowProps) {
   const [open, setOpen] = useState(false);
+  const [widthIndex, setWidthIndex] = useState(0);
+  const [maxIndex, setMaxIndex] = useState(PANEL_WIDTHS.length - 1);
+  const drag = useRef<{ x: number; index: number } | null>(null);
+  useEffect(() => {
+    function fitViewport() {
+      const max = Math.max(0, Math.min(PANEL_WIDTHS.length - 1, Math.floor((window.innerWidth - 32 - MIN_WIDTH) / WIDTH_STEP)));
+      setMaxIndex(max);
+      setWidthIndex((index) => Math.min(index, max));
+    }
+    fitViewport();
+    window.addEventListener("resize", fitViewport);
+    return () => window.removeEventListener("resize", fitViewport);
+  }, []);
+  function resize(index: number) {
+    setWidthIndex(Math.max(0, Math.min(maxIndex, index)));
+  }
   const root = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -106,8 +127,40 @@ export function OrganizationRow({ tiles, selectedTypes, recommendationOn, onFilt
         if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); }
       }}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
-      className="relative flex min-h-0 flex-1 flex-col rounded-xl border border-glass-border bg-glass p-2 shadow-md backdrop-blur-xl"
+      className={`relative flex max-h-full min-h-0 flex-col rounded-xl border border-glass-border bg-glass p-2 shadow-md backdrop-blur-xl ${PANEL_WIDTHS[widthIndex]}`}
     >
+      <div
+        role="separator"
+        tabIndex={0}
+        aria-label="Resize organization panel"
+        aria-orientation="vertical"
+        aria-valuemin={MIN_WIDTH}
+        aria-valuemax={MIN_WIDTH + maxIndex * WIDTH_STEP}
+        aria-valuenow={MIN_WIDTH + widthIndex * WIDTH_STEP}
+        title="Drag to resize, or use Left and Right arrow keys"
+        onPointerDown={(event) => {
+          if (event.button !== 0) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          drag.current = { x: event.clientX, index: widthIndex };
+        }}
+        onPointerMove={(event) => {
+          if (drag.current) resize(drag.current.index + Math.round((drag.current.x - event.clientX) / WIDTH_STEP));
+        }}
+        onPointerUp={(event) => {
+          drag.current = null;
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        }}
+        onPointerCancel={() => { drag.current = null; }}
+        onLostPointerCapture={() => { drag.current = null; }}
+        onKeyDown={(event) => {
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+          event.preventDefault();
+          resize(event.key === "Home" ? 0 : event.key === "End" ? maxIndex : widthIndex + (event.key === "ArrowLeft" ? 1 : -1));
+        }}
+        className="absolute -left-3 top-1/2 z-10 flex h-12 w-6 -translate-y-1/2 touch-none cursor-ew-resize items-center justify-center rounded-full bg-surface text-primary shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <GripVertical aria-hidden className="size-4" />
+      </div>
       <button
         ref={trigger}
         type="button"
@@ -145,7 +198,7 @@ export function OrganizationRow({ tiles, selectedTypes, recommendationOn, onFilt
         {tiles.map((tile) => (
           <Tile key={tile.id} tile={tile} allocated={allocatedKeys.has(targetKey({ kind: "organization", id: tile.id }))} />
         ))}
-        <li className="flex shrink-0 snap-start">
+        <li className="flex w-full shrink-0 snap-start">
           <button
             type="button"
             onClick={onShowAll}

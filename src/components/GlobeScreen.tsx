@@ -329,7 +329,7 @@ function DonateLayer({
         </div>
       </div>
       {real && (
-        <div ref={organizationRailRef} className={`pointer-events-auto absolute right-4 top-24 bottom-1/2 w-36 flex-col sm:bottom-4 sm:flex sm:w-40 ${selectedProject || selectedOrganization ? "hidden" : "flex"}`}>
+        <div ref={organizationRailRef} className={`pointer-events-auto absolute right-4 top-24 bottom-1/2 max-w-full flex-col items-end sm:bottom-4 sm:flex ${selectedProject || selectedOrganization ? "hidden" : "flex"}`}>
           <OrganizationRow
             selectedTypes={organizationTypes}
             recommendationOn={recommendationOn}
