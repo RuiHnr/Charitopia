@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import { motion, type PanInfo } from "motion/react";
 import { useRef } from "react";
-import { COIN_AMOUNTS, stackHeight, type CoinAmount, type DonationTarget } from "@/lib/allocation";
+import { COIN_AMOUNTS, MAX_STACK_HEIGHT, stackHeight, type CoinAmount, type DonationTarget } from "@/lib/allocation";
 import { TOP_UP_EUR } from "@/lib/donations";
 import { formatEur } from "@/lib/format";
 import { dropTargetAt } from "@/lib/drop-target";
@@ -15,31 +15,31 @@ const targetUnder = (info: PanInfo) => dropTargetAt(info.point.x - window.scroll
 // Size tells values apart before you read them (ADR 0003). All five fit one row of the 320px wallet.
 const COIN_SIZE: Record<CoinAmount, string> = {
   5: "size-11",
-  10: "size-[46px]",
+  10: "size-11.5",
   20: "size-12",
   50: "size-13",
   100: "size-14",
 };
-// How far each coin in a stack sits above the one below it.
-const STACK_STEP_PX = 4;
+// Where each coin in a stack sits: 4px above the one below it, one class per MAX_STACK_HEIGHT.
+const STACK_BOTTOM = ["bottom-0", "bottom-1", "bottom-2"] as const satisfies { length: typeof MAX_STACK_HEIGHT };
 
 /** The gold face: lit from the top left, a rim, an engraved inner ring and the value. */
 function coinFaceClass(amountEur: CoinAmount) {
   return [
     COIN_SIZE[amountEur],
-    "rounded-full shadow-depth-coin bg-[radial-gradient(circle_at_35%_28%,var(--color-coin-light),var(--color-accent)_55%,var(--color-coin-rim))]",
+    "rounded-full shadow-depth-coin bg-coin-face",
   ].join(" ");
 }
 
 function DraggableCoin({
   amountEur,
   disabled,
-  bottomPx,
+  bottomClass,
   onDrop,
 }: {
   amountEur: CoinAmount;
   disabled: boolean;
-  bottomPx: number;
+  bottomClass: string;
   onDrop: (target: DonationTarget, amountEur: CoinAmount) => void;
 }) {
   // The pin, marker or tile under the coin, marked with data-active so it shows the gold drop ring.
@@ -69,16 +69,18 @@ function DraggableCoin({
         const target = targetUnder(info)?.target;
         if (target) onDrop(target, amountEur);
       }}
-      style={{ bottom: bottomPx }}
+      // Sighted donors get the reason too (DESIGN.md §States: disabled needs a tooltip).
+      title={disabled ? "Top up to use this coin" : undefined}
       // touch-none: on phones the drag must move the coin, not scroll or rotate the globe.
       className={[
         coinFaceClass(amountEur),
+        bottomClass,
         "absolute z-10 flex touch-none select-none items-center justify-center",
-        disabled ? "cursor-not-allowed opacity-50 saturate-50" : "cursor-grab active:cursor-grabbing",
+        disabled ? "cursor-not-allowed opacity-50" : "cursor-grab active:cursor-grabbing",
       ].join(" ")}
     >
-      <span aria-hidden className="absolute inset-[4px] rounded-full border border-coin-ring" />
-      <span className="text-sm font-bold text-accent-fg tabular-nums [text-shadow:0_1px_0_var(--coin-emboss)]">
+      <span aria-hidden className="absolute inset-1 rounded-full border border-coin-ring" />
+      <span className="text-base font-bold text-accent-fg tabular-nums text-shadow-coin">
         {formatEur(amountEur)}
       </span>
     </motion.div>
@@ -101,20 +103,15 @@ function CoinStack({
   const height = stackHeight(amountEur, availableEur);
   const below = Math.max(0, height - 1);
   return (
-    // Reserve the tallest stack's height so every stack sits on the same baseline.
-    <div className={`relative flex justify-center ${COIN_SIZE[amountEur]}`} style={{ marginTop: 2 * STACK_STEP_PX }}>
-      {Array.from({ length: below }, (_, i) => (
-        <div
-          key={i}
-          aria-hidden
-          className={`absolute ${coinFaceClass(amountEur)}`}
-          style={{ bottom: i * STACK_STEP_PX }}
-        />
+    // mt-2 reserves the tallest stack's offset (the last STACK_BOTTOM) so every stack shares a baseline.
+    <div className={`relative mt-2 flex justify-center ${COIN_SIZE[amountEur]}`}>
+      {STACK_BOTTOM.slice(0, below).map((bottom) => (
+        <div key={bottom} aria-hidden className={`absolute ${bottom} ${coinFaceClass(amountEur)}`} />
       ))}
       <DraggableCoin
         amountEur={amountEur}
         disabled={height === 0}
-        bottomPx={below * STACK_STEP_PX}
+        bottomClass={STACK_BOTTOM[below] ?? "bottom-0"}
         onDrop={onDrop}
       />
     </div>

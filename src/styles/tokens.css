@@ -222,6 +222,7 @@
   --shadow-depth-raised-pressed: var(--depth-raised-pressed);
   --drop-shadow-depth-icon: var(--depth-icon);
   --shadow-depth-coin: var(--depth-coin);
+  --text-shadow-coin: 0 1px 0 var(--coin-emboss);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   /* `transition` without a duration class uses the motion token, so reduced motion zeroes it. */
@@ -231,6 +232,11 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+/* The coin face, lit from the top left (ADR 0003). A utility because Tailwind has no gradient token namespace. */
+@utility bg-coin-face {
+  background-image: radial-gradient(circle at 35% 28%, var(--coin-light), var(--accent) 55%, var(--coin-rim));
 }
 
 @layer base {
