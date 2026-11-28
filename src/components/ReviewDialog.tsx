@@ -104,7 +104,7 @@ export function ReviewDialog({ open, review, sending, error, onRemoveCoin, onSen
         )}
 
         <div className="flex justify-end gap-3">
-          <Button variant="ghost" size="lg" ringOffset="surface" onClick={onClose} disabled={sending}>
+          <Button variant="soft" size="lg" ringOffset="surface" onClick={onClose} disabled={sending}>
             Keep editing
           </Button>
           <Button
