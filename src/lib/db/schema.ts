@@ -1,5 +1,5 @@
 import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { CATEGORIES } from "../types.ts";
+import { ARCHETYPES, CATEGORIES } from "../types.ts";
 
 // Every fact carries its Source URL in a `*_source` column next to it (GLOSSARY: Source).
 
@@ -41,10 +41,15 @@ export const ingestionRecords = sqliteTable("ingestion_records", {
   candidateJson: text("candidate_json").notNull(),
 });
 
-// A Donor is only an anonymous cookie ID (GLOSSARY: Donor). The row holds the fake top-ups.
+// A Donor is only an anonymous cookie ID (GLOSSARY: Donor). The row holds the fake top-ups and
+// the intro result.
 export const donors = sqliteTable("donors", {
   id: text("id").primaryKey(),
   topUpEur: real("top_up_eur").notNull().default(0),
+  // Set by the utopia intro; null until the donor has finished it. Hands are kept so the
+  // recommendation filter can order categories by hand count.
+  archetype: text("archetype", { enum: ARCHETYPES }),
+  handsJson: text("hands_json"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 

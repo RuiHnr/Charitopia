@@ -73,6 +73,28 @@ export type DonorState = {
   fundedProjectIds: string[];
 };
 
+/** The donor profile derived in the utopia intro (GLOSSARY: Archetype). */
+export const ARCHETYPES = [
+  "educator",
+  "guardian",
+  "protector",
+  "healer",
+  "neighbor",
+  "first-responder",
+  "all-rounder",
+] as const;
+
+export type ArchetypeId = (typeof ARCHETYPES)[number];
+
+/** One helping hand on a building. Buildings map 1:1 to categories. */
+export type PlacedHand = { category: Category; placedAt: number };
+
+/** Payload of GET/PUT /api/donor/profile. */
+export type DonorProfile = {
+  archetype: ArchetypeId;
+  hands: PlacedHand[];
+};
+
 /** What the project card loads on open: the evidence kept out of the compact globe payload. Payload of GET /api/projects/[id]. */
 export type ProjectDetails = {
   projectId: string;
