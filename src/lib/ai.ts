@@ -22,7 +22,7 @@ export async function extractOrganization(document: IngestionDocument): Promise<
     const body = z.object({ stop_reason: z.literal("end_turn"), content: z.array(z.object({ type: z.literal("text"), text: z.string() })) }).parse(await response.json());
     return body.content.map((block) => block.text).join("");
   } catch (error) {
-    console.error("Claude ingestion request failed:", error instanceof Error ? error.name : "Unknown error");
+    console.error("Claude ingestion request failed:", error instanceof Error ? error.message : "Unknown error");
     throw new Error("Claude could not finish extraction (API error, timeout, or incomplete response). No records were changed. Retry later, or review a previously saved candidate with --candidate.");
   }
 }

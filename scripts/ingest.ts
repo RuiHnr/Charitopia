@@ -20,12 +20,13 @@ async function main() {
     let pdf = input!.toLowerCase().endsWith(".pdf");
     if (remote) {
       try {
-        const response = await fetch(source, { signal: AbortSignal.timeout(20_000) });
+        const response = await fetch(sourceUrl.parse(input), { signal: AbortSignal.timeout(20_000) });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         if (Number(response.headers.get("content-length")) > 20_000_000) throw new Error("Document exceeds 20 MB");
         bytes = Buffer.from(await response.arrayBuffer());
         pdf ||= (response.headers.get("content-type") ?? "").includes("application/pdf");
-      } catch {
+      } catch (error) {
+        console.error("Source fetch failed:", error instanceof Error ? error.message : "Unknown error");
         throw new Error("Could not fetch the source (timeout, network error, or oversized document). Retry or use a local file with --source-url.");
       }
     } else bytes = await readFile(input!);

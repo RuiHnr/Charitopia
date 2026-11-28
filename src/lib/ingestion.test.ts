@@ -54,7 +54,11 @@ test("approved import persists sourced evidence atomically and protects other or
   const { drizzle } = await import("drizzle-orm/libsql");
   const schema = await import("./db/schema.ts");
   const { ingestionStore } = await import("./db/ingestion.ts");
-  const client = createClient({ url: ":memory:" });
+  const { mkdtemp } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const directory = await mkdtemp(join(tmpdir(), "charitopia-ingestion-"));
+  const client = createClient({ url: `file:${join(directory, "test.db")}` });
   try {
     await client.executeMultiple(`
       CREATE TABLE organizations (id TEXT PRIMARY KEY, name TEXT NOT NULL, website_url TEXT NOT NULL, hq_city TEXT NOT NULL, hq_country TEXT NOT NULL, hq_lat REAL NOT NULL, hq_lng REAL NOT NULL, admin_share_pct REAL NOT NULL, admin_share_source TEXT NOT NULL);
@@ -80,4 +84,13 @@ test("approved import persists sourced evidence atomically and protects other or
     await database.update(schema.organizations).set({ name: "Changed concurrently" });
     await assert.rejects(store.write(candidate), /changed since review/);
   } finally { client.close(); }
+});
+
+
+test("rounding tolerance cannot allow an admin share above 100", () => {
+  const candidate = validCandidate();
+  candidate.organization.administrationPct.value = 100;
+  candidate.organization.fundraisingPct.value = 1;
+  candidate.organization.programPct.value = 0;
+  assert.throws(() => parseCandidate(JSON.stringify(candidate)), /Combined admin share/);
 });

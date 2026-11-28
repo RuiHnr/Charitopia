@@ -32,6 +32,9 @@ export const candidateSchema = z.object({
   }).strict()).min(1),
 }).strict().superRefine((data, ctx) => {
   const org = data.organization;
+  if (org.administrationPct.value + org.fundraisingPct.value > 100) {
+    ctx.addIssue({ code: "custom", path: ["organization"], message: "Combined admin share cannot exceed 100" });
+  }
   if (Math.abs(org.administrationPct.value + org.fundraisingPct.value + org.programPct.value - 100) > 1) {
     ctx.addIssue({ code: "custom", path: ["organization"], message: "Cost percentages must total 100 (within rounding tolerance of 1)" });
   }
