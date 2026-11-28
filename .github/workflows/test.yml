@@ -1,0 +1,32 @@
+name: Test
+
+on:
+  pull_request:
+
+# A newer push to the same PR makes the older run pointless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # package.json has no "packageManager" field, so the pnpm version is pinned here.
+      # Lockfile v9 is read by pnpm 9 and 10.
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      # Node >= 22.18 is required: tests run .ts files directly via Node's type stripping.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm test
