@@ -10,7 +10,7 @@ const data: GlobeData = {
       name: "Schools for Tomorrow",
       websiteUrl: "https://example.org/schools",
       headquarters: { city: "Berlin", country: "Germany", lat: 52.52, lng: 13.405 },
-      adminSharePct: 8,
+      adminSharePct: 8.000000000000002,
       adminShareSource: "https://example.org/schools/report",
     },
   ],

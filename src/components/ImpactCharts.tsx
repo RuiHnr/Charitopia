@@ -3,7 +3,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { ReactNode } from "react";
 import type { Category, ImpactData } from "@/lib/types";
-import { formatEur } from "@/lib/format";
+import { formatEur, formatEurCents } from "@/lib/format";
 
 const labels: Record<Category, string> = {
   education: "Education", environment: "Environment & Climate", animals: "Animals",
@@ -19,7 +19,7 @@ function ChartPanel({ title, children, rows, caption }: { title: string; childre
       <details className="mt-4 text-sm text-fg-muted">
         <summary className="cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">View chart values</summary>
         <dl className="mt-3 space-y-2">
-          {rows.map((row, index) => <div key={index} className="flex justify-between gap-4"><dt>{row.label}</dt><dd className="tabular-nums text-fg">{formatEur(row.value)}</dd></div>)}
+          {rows.map((row, index) => <div key={index} className="flex justify-between gap-4"><dt>{row.label}</dt><dd className="tabular-nums text-fg">{formatEurCents(row.value)}</dd></div>)}
         </dl>
       </details>
     </section>
@@ -39,7 +39,7 @@ export function ImpactCharts({ data }: { data: ImpactData }) {
         <ResponsiveContainer width="100%" height="100%">
           <PieChart accessibilityLayer={false}><Pie data={categories} dataKey="amountEur" nameKey="name" innerRadius="55%" outerRadius="85%" isAnimationActive={false}>
             {categories.map((row) => <Cell key={row.name} fill={row.color} />)}
-          </Pie><Tooltip /><Legend formatter={(value: string) => <span className="text-fg">{value}</span>} /></PieChart>
+          </Pie><Tooltip formatter={(value) => formatEurCents(Number(value))} /><Legend formatter={(value: string) => <span className="text-fg">{value}</span>} /></PieChart>
         </ResponsiveContainer>
       </ChartPanel>
       <ChartPanel title="By organization" rows={data.byOrganization.map((row) => ({ label: row.name, value: row.amountEur }))}>
@@ -47,7 +47,7 @@ export function ImpactCharts({ data }: { data: ImpactData }) {
           <BarChart accessibilityLayer={false} data={data.byOrganization} layout="vertical" margin={{ left: 0, right: 16 }}>
             <XAxis type="number" tickFormatter={(value: number) => formatEur(value)} stroke="var(--fg-muted)" />
             <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 12 }} stroke="var(--fg-muted)" />
-            <Tooltip /><Bar dataKey="amountEur" name="Given (€)" fill="var(--primary)" isAnimationActive={false} />
+            <Tooltip formatter={(value) => formatEurCents(Number(value))} /><Bar dataKey="amountEur" name="Given (€)" fill="var(--primary)" isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </ChartPanel>
@@ -57,7 +57,7 @@ export function ImpactCharts({ data }: { data: ImpactData }) {
             <CartesianGrid stroke="var(--border)" vertical={false} />
             <XAxis dataKey="date" tick={{ fontSize: 12 }} stroke="var(--fg-muted)" />
             <YAxis width={48} tickFormatter={(value: number) => formatEur(value)} stroke="var(--fg-muted)" />
-            <Tooltip /><Line dataKey="amountEur" name="Given (€), by day (UTC)" stroke="var(--primary)" strokeWidth={3} isAnimationActive={false} />
+            <Tooltip formatter={(value) => formatEurCents(Number(value))} /><Line dataKey="amountEur" name="Given (€), by day (UTC)" stroke="var(--primary)" strokeWidth={3} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </ChartPanel>
@@ -65,7 +65,7 @@ export function ImpactCharts({ data }: { data: ImpactData }) {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart accessibilityLayer={false} data={money} layout="vertical" margin={{ left: 0, right: 16 }}>
             <XAxis type="number" tickFormatter={(value: number) => formatEur(value)} stroke="var(--fg-muted)" /><YAxis type="category" dataKey="name" hide />
-            <Tooltip /><Legend formatter={(value: string) => <span className="text-fg">{value}</span>} /><Bar dataKey="Projects" name="Projects (€)" stackId="money" fill="var(--success)" isAnimationActive={false} />
+            <Tooltip formatter={(value) => formatEurCents(Number(value))} /><Legend formatter={(value: string) => <span className="text-fg">{value}</span>} /><Bar dataKey="Projects" name="Projects (€)" stackId="money" fill="var(--success)" isAnimationActive={false} />
             <Bar dataKey="Admin" name="Admin (€)" stackId="money" fill="var(--accent)" isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>

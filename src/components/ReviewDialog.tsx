@@ -2,7 +2,7 @@
 
 import { LoaderCircle, X } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { formatEur, plural } from "@/lib/format";
+import { formatEur, formatEurCents, formatPct, plural } from "@/lib/format";
 import type { Review } from "@/lib/review";
 
 type ReviewDialogProps = {
@@ -58,7 +58,7 @@ export function ReviewDialog({ open, review, sending, error, onRemoveCoin, onSen
               </div>
               <p className="text-sm text-fg-muted tabular-nums">
                 <span className="rounded-sm bg-accent px-2 py-0.5 text-xs font-medium text-accent-fg">
-                  Admin share {formatEur(row.adminEur)} ({row.adminSharePct}%)
+                  Admin share {formatEurCents(row.adminEur)} ({formatPct(row.adminSharePct)})
                 </span>{" "}
                 {row.target.kind === "project"
                   ? `${formatEur(row.projectEur)} reaches the project`
@@ -87,7 +87,7 @@ export function ReviewDialog({ open, review, sending, error, onRemoveCoin, onSen
 
         <dl className="grid grid-cols-2 gap-2 border-t border-border pt-4 tabular-nums">
           <dt className="text-fg-muted">Admin share</dt>
-          <dd className="text-right">{formatEur(review.total.adminEur)}</dd>
+          <dd className="text-right">{formatEurCents(review.total.adminEur)}</dd>
           <dt className="text-fg-muted">To projects</dt>
           <dd className="text-right">{formatEur(review.total.projectEur)}</dd>
           <dt className="text-lg font-semibold">Total</dt>
