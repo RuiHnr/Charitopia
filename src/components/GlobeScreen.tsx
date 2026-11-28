@@ -27,7 +27,7 @@ import { toProjectTiles } from "@/lib/project-row";
 import { recommend } from "@/lib/recommendation";
 import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
 import type { SearchResult } from "@/lib/search";
-import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, PlacedHand } from "@/lib/types";
+import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, Organization, PlacedHand } from "@/lib/types";
 import { BrowsePanel } from "./BrowsePanel";
 import { CoinWallet } from "./CoinWallet";
 import type { GlobeFocus, GlobeStage } from "./Globe";
@@ -150,6 +150,17 @@ function DonateLayer({
   const [sort, setSort] = useState<BrowseSort>("recommended");
   // Projects by default: the twist promises the buildings become real project pins (AGENTS.md demo step 2).
   const [view, setView] = useState<BrowseView>("projects");
+  // The organization whose card a project was opened from: closing the project card goes back there.
+  const [returnTo, setReturnTo] = useState<Organization | null>(null);
+
+  // Every way onto the globe from the intro (finish, skip, retake) starts from the defaults: the
+  // recommended view, sorted by the donor's hands, on the Projects tab the twist lands on.
+  useEffect(() => {
+    if (real) return;
+    setCategories([]);
+    setSort("recommended");
+    setView("projects");
+  }, [real]);
 
   useEffect(() => {
     if (!message) return;
@@ -242,6 +253,8 @@ function DonateLayer({
   };
 
   const onPick = useCallback((result: Pick<SearchResult, "kind" | "id" | "lat" | "lng">) => {
+    // Any new pick starts a new path; only the organization card's project list sets a return point.
+    setReturnTo(null);
     // Flying to a hidden target would land on an empty spot, so show everything first.
     const visible = result.kind === "project" ? shown.projects : shown.organizations;
     if (!visible.some((item) => item.id === result.id)) {
@@ -273,7 +286,14 @@ function DonateLayer({
     e.preventDefault();
     pickFromEvent(e.target);
   };
-  const closeCard = useCallback(() => setSelected(null), []);
+  const closeCard = useCallback(() => {
+    // A project opened from an organization's card returns there: fly back and reopen it.
+    if (selected?.kind === "project" && returnTo) {
+      onPick({ kind: "organization", id: returnTo.id, lat: returnTo.headquarters.lat, lng: returnTo.headquarters.lng });
+      return;
+    }
+    setSelected(null);
+  }, [selected, returnTo, onPick]);
   // From `shown`: switching to Recommended hides cards whose markers it just hid.
   const selectedProject = selected?.kind === "project" ? shown.projects.find((p) => p.id === selected.id) : undefined;
   const projectOrganization = data.organizations.find((o) => o.id === selectedProject?.organizationId);
@@ -323,7 +343,10 @@ function DonateLayer({
               avoidRef={bottomUiRef}
               sideAvoidRef={organizationRailRef}
               onClose={closeCard}
-              onProject={(project) => onPick({ kind: "project", id: project.id, lat: project.lat, lng: project.lng })}
+              onProject={(project) => {
+                onPick({ kind: "project", id: project.id, lat: project.lat, lng: project.lng });
+                setReturnTo(selectedOrganization);
+              }}
             />
           )}
         </AnimatePresence>
@@ -552,7 +575,15 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
               buildings={buildings}
               twisting={phase === "twist"}
               onComplete={completeIntro}
-              onSkip={profile.status === "ready" && profile.profile ? () => setChosenPhase("globe") : undefined}
+              onSkip={
+                profile.status === "ready" && profile.profile
+                  ? () => {
+                      // Skipping still ends the intro, which lands on the recommended view (concept.md).
+                      recommendation.set(true);
+                      setChosenPhase("globe");
+                    }
+                  : undefined
+              }
             />
           </motion.div>
         )}

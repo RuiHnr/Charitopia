@@ -9,3 +9,5 @@ Three things show regardless of the tab, so the globe never hides where money is
 - **Funded projects**, whose filled pins are the donor's impact on the map.
 
 We rejected keeping the temporary pin after the card closes, and switching the panel to Projects when a project is opened from an organization (option B). Both mean the globe no longer matches the tab the donor chose, and switching would change the tab under the donor without them asking.
+
+Closing a project card that was opened from an organization's card returns to that organization: the camera flies back to its headquarters and its card reopens, whether or not the donor dropped a coin. A project opened any other way (a project tile, a pin, search) just closes. Any new pick clears the way back, so the donor never jumps to an organization they have since left.
