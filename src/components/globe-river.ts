@@ -27,6 +27,7 @@ const vertexShader = /* glsl */ `
 
 const fragmentShader = /* glsl */ `
   uniform vec3 uColor;
+  uniform vec3 uEdge;
   uniform float uProgress;
   uniform float uTime;
   varying float vU; // 0 at the source, 1 at the destination
@@ -37,16 +38,18 @@ const fragmentShader = /* glsl */ `
     float grown = 1.0 - smoothstep(uProgress - 0.05, uProgress, vU);
     float d = abs(vV);
     float core = 1.0 - smoothstep(0.2, 0.32, d);
-    float glow = exp(-d * d * 5.0) * 0.5;
+    // A fine, deeper gold edge around the core: keeps the light river readable on light land.
+    float edge = smoothstep(0.14, 0.24, d) * (1.0 - smoothstep(0.26, 0.38, d));
+    float glow = exp(-d * d * 5.0) * 0.35;
     // Water: light drifting slowly downstream, two slow waves so it never visibly repeats.
     float shimmer = 0.93 + 0.07 * sin(vU * 26.0 - uTime * 0.8) * sin(vU * 9.0 - uTime * 0.47 + 1.3);
     // Brighter near the source, softly running out towards the end.
     float tail = mix(1.0, 0.6, smoothstep(0.8, 1.0, vU));
     // The glow is paler than the core: translucent gold over green land would turn ochre.
     vec3 glowColor = mix(uColor, vec3(1.0), 0.55);
-    vec3 coreColor = mix(uColor, vec3(1.0), 0.18 + 0.22 * (1.0 - vU));
-    vec3 color = mix(glowColor, coreColor, core) * shimmer;
-    gl_FragColor = vec4(color, max(core, glow) * grown * tail);
+    vec3 coreColor = mix(uColor, vec3(1.0), 0.06 + 0.14 * (1.0 - vU));
+    vec3 color = mix(mix(glowColor, coreColor, core), uEdge, edge * 0.7) * shimmer;
+    gl_FragColor = vec4(color, max(max(core, edge * 0.85), glow) * grown * tail);
     // three.js hands uniforms over in linear light; convert back for the screen like its own materials.
     #include <colorspace_fragment>
   }
@@ -67,7 +70,20 @@ const smoothstep = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-export function createRivers({ scene, legs, color, toXYZ }: { scene: Scene; legs: RiverLeg[]; color: string; toXYZ: ToXYZ }): Rivers {
+export function createRivers({
+  scene,
+  legs,
+  color,
+  edgeColor,
+  toXYZ,
+}: {
+  scene: Scene;
+  legs: RiverLeg[];
+  color: string;
+  /** A deeper gold for the river's fine edge. */
+  edgeColor: string;
+  toXYZ: ToXYZ;
+}): Rivers {
   const rivers: River[] = legs.map((leg) => {
     const n = riverAt(leg.shape, 0).length;
     const geometry = new BufferGeometry();
@@ -91,7 +107,12 @@ export function createRivers({ scene, legs, color, toXYZ }: { scene: Scene; legs
     const material = new ShaderMaterial({
       vertexShader,
       fragmentShader,
-      uniforms: { uColor: { value: new Color(color) }, uProgress: { value: 0 }, uTime: { value: 0 } },
+      uniforms: {
+        uColor: { value: new Color(color) },
+        uEdge: { value: new Color(edgeColor) },
+        uProgress: { value: 0 },
+        uTime: { value: 0 },
+      },
       transparent: true,
       depthWrite: false,
       side: DoubleSide,

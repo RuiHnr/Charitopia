@@ -112,6 +112,7 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, onLanded }: 
       scene: globe.scene(),
       legs: plan.legs,
       color: getComputedStyle(document.documentElement).getPropertyValue("--flow-river").trim(),
+      edgeColor: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
       toXYZ: (lat, lng, alt) => globe.getCoords(lat, lng, alt),
     });
     const progressAt = (ms: number) => (leg: RiverLeg) =>

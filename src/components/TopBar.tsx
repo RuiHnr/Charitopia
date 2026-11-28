@@ -7,6 +7,7 @@ import { useDonorProfile } from "@/hooks/useDonorProfile";
 import type { ArchetypeId } from "@/lib/types";
 import { ArchetypeAvatar } from "./ArchetypeAvatar";
 import { ARCHETYPE_COPY } from "./utopia-content";
+import { depthLook } from "./ui/button-classes";
 
 const TRIPLE_CLICK_MS = 800;
 
@@ -89,12 +90,13 @@ export function TopBar({ active, onReset, search, archetype, onRetake }: TopBarP
                 aria-selected={selected}
                 aria-current={selected ? "page" : undefined}
                 className={[
-                  "flex h-11 flex-1 items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors duration-200 ease-out",
+                  "flex h-11 flex-1 items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors ease-out",
                   focusRing,
-                  selected ? "bg-primary-soft text-primary" : "text-fg-muted hover:text-fg",
+                  // Soft depth like the soft button (docs/adr/0002-soft-depth-on-interactive-elements.md).
+                  selected ? depthLook.soft : "text-fg-muted hover:text-fg",
                 ].join(" ")}
               >
-                <Icon className="size-5" aria-hidden />
+                <Icon className={selected ? "size-5 drop-shadow-depth-icon" : "size-5"} aria-hidden />
                 {label}
               </Link>
             );

@@ -1,4 +1,6 @@
 import { UserRound } from "lucide-react";
+import { Button } from "./ui/Button";
+import { depthLook } from "./ui/button-classes";
 
 type ArchetypeAvatarProps = {
   /** e.g. { name: "The Educator", initial: "E" }; null until the donor has done the intro. */
@@ -7,7 +9,8 @@ type ArchetypeAvatarProps = {
   onRetake?: () => void;
 };
 
-const avatarClass = "flex size-11 items-center justify-center rounded-full bg-surface text-primary shadow-sm";
+// The display-only avatar wears the raised look without hover or press (it isn't clickable then).
+const avatarClass = `flex size-11 items-center justify-center rounded-full text-primary ${depthLook.raised}`;
 
 /** The donor's archetype as a round avatar in the top bar; a button that retakes the intro when it can. */
 export function ArchetypeAvatar({ archetype, onRetake }: ArchetypeAvatarProps) {
@@ -20,15 +23,15 @@ export function ArchetypeAvatar({ archetype, onRetake }: ArchetypeAvatarProps) {
 
   if (onRetake) {
     return (
-      <button
-        type="button"
+      <Button
+        variant="raised"
+        size="icon"
         onClick={onRetake}
         aria-label={`${label}. Retake the intro`}
         title={`${label} · Retake the intro`}
-        className={`${avatarClass} transition-shadow duration-200 ease-out hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none`}
       >
-        {face}
-      </button>
+        <span className="text-primary">{face}</span>
+      </Button>
     );
   }
   return (

@@ -7,6 +7,7 @@ import { organizationSearchResult, searchGlobe, type SearchResult } from "@/lib/
 import type { Category, GlobeData } from "@/lib/types";
 import { organizationInitials } from "@/lib/organization-row";
 import { OrganizationLogo } from "./OrganizationLogo";
+import { Button } from "./ui/Button";
 
 // Full class names so Tailwind sees them in the source.
 const CATEGORY_TEXT: Record<Category, string> = {
@@ -17,9 +18,6 @@ const CATEGORY_TEXT: Record<Category, string> = {
   community: "text-cat-community",
   emergency: "text-cat-emergency",
 };
-
-const focusRing =
-  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none";
 
 function ResultIcon({ result, data }: { result: SearchResult; data: GlobeData }) {
   if (result.kind === "organization") return <OrganizationLogo logo={data.organizations.find((o) => o.id === result.id)?.logo} initials={organizationInitials(result.name)} />;
@@ -103,16 +101,16 @@ export function GlobeSearch({ data, onPick, open, onOpenChange: setOpen }: Globe
 
   return (
     <div ref={rootRef} onBlur={onRootBlur} className="relative">
-      <button
+      <Button
         ref={buttonRef}
-        type="button"
+        variant="raised"
+        size="icon"
         aria-label="Search organizations and projects"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={`flex size-11 items-center justify-center rounded-full bg-surface text-fg shadow-sm transition-shadow duration-200 ease-out hover:shadow-md ${focusRing}`}
       >
         <Search className="size-5" aria-hidden />
-      </button>
+      </Button>
 
       {/* reducedMotion="user": with the OS setting on, the panel fades without sliding. */}
       <MotionConfig reducedMotion="user">
@@ -151,14 +149,9 @@ export function GlobeSearch({ data, onPick, open, onOpenChange: setOpen }: Globe
                     className="h-11 min-w-0 flex-1 bg-transparent text-base text-fg placeholder:text-fg-subtle focus:outline-none"
                   />
                 </div>
-                <button
-                  type="button"
-                  aria-label="Close search"
-                  onClick={close}
-                  className={`flex size-11 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors duration-200 ease-out hover:bg-muted hover:text-fg ${focusRing}`}
-                >
+                <Button variant="raised" size="icon" ringOffset="surface" aria-label="Close search" onClick={close}>
                   <X className="size-5" aria-hidden />
-                </button>
+                </Button>
               </div>
 
               <ul id={listId} role="listbox" aria-label="Results" className="flex max-h-64 flex-col gap-1 overflow-y-auto empty:hidden">

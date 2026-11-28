@@ -9,6 +9,8 @@ import { ArchetypeCard } from "./ArchetypeCard";
 import { BuildingMarker } from "./BuildingMarker";
 import { HandTray } from "./HandTray";
 import { ProjectDisc } from "./ProjectDisc";
+import { Button } from "./ui/Button";
+import { buttonClasses } from "./ui/button-classes";
 import { BUILDINGS, type IntroBuilding } from "./utopia-content";
 
 type Hand = { id: number; category: Category; placedAt: number };
@@ -109,7 +111,7 @@ export function UtopiaIntro({ buildings, twisting, onComplete, onSkip }: Props) 
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.32, ease: EASE_OUT }}
                 onClick={() => setShowArchetype(true)}
-                className="h-12 rounded-full bg-primary-soft text-primary hover:bg-primary hover:text-primary-fg px-6 font-medium shadow-md transition-colors duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none"
+                className={buttonClasses("solid", "lg")}
               >
                 See my archetype
               </motion.button>
@@ -119,13 +121,9 @@ export function UtopiaIntro({ buildings, twisting, onComplete, onSkip }: Props) 
       </div>
 
       {onSkip && !locked && (
-        <button
-          type="button"
-          onClick={onSkip}
-          className="pointer-events-auto absolute top-4 right-4 h-10 rounded-full px-4 text-sm font-medium text-fg-muted transition-colors duration-200 ease-out hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none sm:right-6"
-        >
+        <Button variant="ghost" onClick={onSkip} className="pointer-events-auto absolute top-4 right-4 text-sm sm:right-6">
           Skip
-        </button>
+        </Button>
       )}
 
       <AnimatePresence>

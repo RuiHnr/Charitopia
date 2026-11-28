@@ -7,6 +7,7 @@ import { COIN_AMOUNTS, type CoinAmount, type DonationTarget } from "@/lib/alloca
 import { TOP_UP_EUR } from "@/lib/donations";
 import { formatEur } from "@/lib/format";
 import { dropTargetAt } from "@/lib/drop-target";
+import { Button } from "./ui/Button";
 
 // Motion reports page coordinates; elementsFromPoint wants viewport ones.
 const targetUnder = (info: PanInfo) => dropTargetAt(info.point.x - window.scrollX, info.point.y - window.scrollY);
@@ -91,15 +92,10 @@ export function CoinWallet({
           <p className="text-sm text-fg-muted">Demo wallet</p>
           <p className="text-3xl font-bold tabular-nums">{formatEur(availableEur)}</p>
         </div>
-        <button
-          type="button"
-          onClick={onTopUp}
-          disabled={toppingUp}
-          className="flex h-8 items-center gap-1 rounded-md border border-border bg-surface px-3 text-sm font-medium text-fg transition-colors duration-200 ease-out hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <Button variant="raised" size="sm" ringOffset="surface" onClick={onTopUp} disabled={toppingUp}>
           <Plus className="size-4" aria-hidden />
           Top up {formatEur(TOP_UP_EUR)}
-        </button>
+        </Button>
       </div>
 
       <div className="flex gap-3">
@@ -114,13 +110,9 @@ export function CoinWallet({
       </p>
 
       {allocatedEur > 0 && (
-        <button
-          type="button"
-          onClick={onReview}
-          className="h-12 rounded-md bg-primary px-6 font-medium text-primary-fg transition-colors duration-200 ease-out hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-        >
+        <Button variant="solid" size="lg" ringOffset="surface" onClick={onReview}>
           Review {formatEur(allocatedEur)} for {targetSummary}
-        </button>
+        </Button>
       )}
     </section>
   );

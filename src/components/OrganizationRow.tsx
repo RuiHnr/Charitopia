@@ -1,6 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
+import { formatPct } from "@/lib/format";
 import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { OrganizationTile } from "@/lib/organization-row";
@@ -38,7 +39,7 @@ function Tile({ tile, allocated }: { tile: OrganizationTile; allocated: boolean 
     <li
       // The coin finds this by attribute and sets data-active while it hovers (see CoinWallet).
       {...{ [ORGANIZATION_DROP_ATTRIBUTE]: tile.id }}
-      aria-label={`${tile.name}${category}, ${tile.adminSharePct}% admin share. Drop a coin here to give to the whole organization.`}
+      aria-label={`${tile.name}${category}, ${formatPct(tile.adminSharePct)} admin share. Drop a coin here to give to the whole organization.`}
       title={`${tile.name}: drop a coin to give to the whole organization`}
       className={[
         tileClass,
@@ -58,7 +59,7 @@ function Tile({ tile, allocated }: { tile: OrganizationTile; allocated: boolean 
       <span className="line-clamp-2 text-sm font-semibold text-fg">{tile.name}</span>
       <span className="text-xs text-fg-muted tabular-nums">
         {categoryLabel && `${categoryLabel} · `}
-        {tile.adminSharePct}% admin
+        {formatPct(tile.adminSharePct)} admin
       </span>
     </li>
   );
