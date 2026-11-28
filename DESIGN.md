@@ -26,7 +26,7 @@ Personality: airy, calm and trustworthy. Sky-to-white backgrounds, floating whit
 
 | Token class | Use |
 |---|---|
-| `bg` → `bg-end` | Page background, always as `bg-linear-to-b from-bg to-bg-end` (sky to near-white). Set on `body` already. One exception: the globe screen uses a static, centered halo `bg-radial from-bg to-bg-end`, and the globe canvas is transparent so it shows through |
+| `bg` → `bg-end` | Page background, always as `bg-linear-to-b from-bg to-bg-end` (sky to near-white). Set on `body` already. One exception: the globe screen uses a static, centered halo `bg-radial from-bg from-60% to-bg-end` (sky across most of the screen, near-white only at the edges), and the globe canvas is transparent so it shows through |
 | `surface` / `surface-raised` | Floating panels and cards / popovers, modals. Both white |
 | `muted` | Subtle fills, hover on white, stripes |
 | `border` | Hairline, only where white sits on white (table rows, dividers inside a card) |

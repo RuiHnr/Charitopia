@@ -41,7 +41,7 @@
   color-scheme: light;
 
   /* Page background is a vertical gradient (bg-linear-to-b from-bg to-bg-end);
-     the globe screen uses the same pair as a radial halo (bg-radial from-bg to-bg-end). */
+     the globe screen uses the same pair as a radial halo (bg-radial from-bg from-60% to-bg-end). */
   --bg:             var(--sky-100);
   --bg-end:         var(--sky-25);
   --surface:        var(--white);
