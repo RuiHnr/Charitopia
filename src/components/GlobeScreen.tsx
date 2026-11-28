@@ -2,7 +2,7 @@
 
 import { MapPinOff } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDonor } from "@/hooks/useDonor";
 import { useGlobeData } from "@/hooks/useGlobeData";
 import { addCoin, allocationTotal, emptyAllocation, removeCoin, type CoinAmount } from "@/lib/allocation";
@@ -10,9 +10,13 @@ import { TOP_UP_EUR } from "@/lib/donations";
 import { formatEur } from "@/lib/format";
 import { toGlobeLayers } from "@/lib/globe-layers";
 import { buildReview } from "@/lib/review";
+import type { SearchResult } from "@/lib/search";
 import type { GlobeData, GlobeLayers } from "@/lib/types";
 import { CoinWallet } from "./CoinWallet";
+import type { GlobeFocus } from "./Globe";
+import { GlobeSearch } from "./GlobeSearch";
 import { ReviewDialog } from "./ReviewDialog";
+import { TopBar } from "./TopBar";
 
 // react-globe.gl touches `window` on import, so it only runs in the browser.
 const Globe = dynamic(() => import("./Globe").then((m) => m.Globe), {
@@ -45,7 +49,6 @@ function GlobeMessage({ text, tone, onRetry }: { text: string; tone: "danger" | 
 }
 
 const MESSAGE_MS = 4000;
-const TRIPLE_CLICK_MS = 800;
 
 type Message = { tone: "success" | "danger"; text: string };
 
@@ -77,6 +80,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
   const [sendError, setSendError] = useState<string | null>(null);
   const [toppingUp, setToppingUp] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const [focus, setFocus] = useState<GlobeFocus | null>(null);
 
   useEffect(() => {
     if (!message) return;
@@ -132,14 +136,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
   };
 
   // Hidden demo reset: a triple-click on the logo forgets this donor and starts over.
-  // TODO(hackathon): the logo lives here until the top bar (#10) exists; move it there.
-  // Clicks are counted by hand: `event.detail` doesn't count taps on many touch browsers.
-  const logoClicks = useRef<number[]>([]);
-  const onLogoClick = async () => {
-    const now = Date.now();
-    logoClicks.current = [...logoClicks.current.filter((t) => now - t < TRIPLE_CLICK_MS), now];
-    if (logoClicks.current.length < 3) return;
-    logoClicks.current = [];
+  const onReset = async () => {
     const result = await donor.reset();
     if (!result.ok) return setMessage({ tone: "danger", text: result.message });
     setAllocation(emptyAllocation());
@@ -147,20 +144,19 @@ function DonateLayer({ data }: { data: GlobeData }) {
     setMessage({ tone: "success", text: "Demo reset." });
   };
 
+  const onPick = useCallback((result: SearchResult) => {
+    // TODO(hackathon): also open the project card here once it exists (#4).
+    setFocus({ lat: result.lat, lng: result.lng, selected: { kind: result.kind, id: result.id } });
+  }, []);
+
   return (
     <div className="relative size-full">
-      <Globe layers={layers} allocatedProjectIds={allocatedIds} />
+      <TopBar active="globe" onReset={onReset} search={<GlobeSearch data={data} onPick={onPick} />} />
+      <Globe layers={layers} allocatedProjectIds={allocatedIds} focus={focus} />
       <SrOnlyLists layers={layers} />
 
-      <button
-        type="button"
-        onClick={onLogoClick}
-        className="absolute top-4 left-4 rounded-md px-2 font-display text-2xl font-bold text-fg transition-colors duration-200 ease-out select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-      >
-        Charitopia
-      </button>
-
-      <div className="absolute bottom-4 left-4 right-4 sm:right-auto">
+      {/* Phone: sits above the bottom tab bar. */}
+      <div className="absolute right-4 bottom-20 left-4 sm:right-auto sm:bottom-4">
         {donor.status === "loading" && <WalletSkeleton />}
         {donor.status === "error" && <WalletError onRetry={donor.retry} />}
         {donor.status === "ready" && (
@@ -217,12 +213,16 @@ function SrOnlyLists({ layers }: { layers: GlobeLayers }) {
 export function GlobeScreen() {
   const state = useGlobeData();
 
-  if (state.status === "loading") return <GlobeSkeleton />;
-  if (state.status === "error") {
-    return <GlobeMessage tone="danger" text="We couldn't load the projects." onRetry={state.retry} />;
-  }
-  if (state.data.projects.length === 0) {
-    return <GlobeMessage tone="muted" text="No projects to show yet." onRetry={state.retry} />;
-  }
-  return <DonateLayer data={state.data} />;
+  if (state.status === "ready" && state.data.projects.length > 0) return <DonateLayer data={state.data} />;
+  // Without data there is nothing to search or reset, but the tabs still work.
+  return (
+    <div className="relative size-full">
+      <TopBar active="globe" />
+      {state.status === "loading" && <GlobeSkeleton />}
+      {state.status === "error" && (
+        <GlobeMessage tone="danger" text="We couldn't load the projects." onRetry={state.retry} />
+      )}
+      {state.status === "ready" && <GlobeMessage tone="muted" text="No projects to show yet." onRetry={state.retry} />}
+    </div>
+  );
 }
