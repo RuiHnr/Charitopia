@@ -239,8 +239,8 @@ function along(from: LatLng, to: LatLng, t: number): LatLng {
   return pts[Math.round(t * (pts.length - 1))] ?? to;
 }
 
-/** Wider rivers for more money: 4 px for a coin, up to 9 px from €50. */
-const widthFor = (eur: number) => 4 + 5 * Math.min(1, eur / 50);
+/** Every river is equally wide, whatever the amount: the receipt carries the numbers. */
+const RIVER_WIDTH_PX = 6;
 /** Below this a headquarters counts as "in Munich": no first river, the money is already there. */
 const SAME_PLACE_DEG = 0.5;
 /** Within this angle from their middle, all destinations fit one view. */
@@ -299,13 +299,11 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
 
   const legs: RiverLeg[] = [];
   const chips: AdminChip[] = [];
-  const firstWidth = new Map<string, number>();
   for (const [id, { amountEur, adminEur, adminSharePct }] of perOrganization) {
     const hq = hqOf(id);
     if (!hq) continue;
     chips.push({ organizationId: id, at: hq, adminEur, adminSharePct });
-    const widthPx = widthFor(amountEur);
-    firstWidth.set(id, widthPx);
+    const widthPx = RIVER_WIDTH_PX;
     if (angleBetween(MUNICH, hq) < SAME_PLACE_DEG) continue;
     const shape = riverShape(MUNICH, hq, `hq:${id}`);
     legs.push({ id: `hq:${id}`, stage: "toHeadquarters", from: MUNICH, to: hq, amountEur, widthPx, shape, points: riverAt(shape, 0) });
@@ -322,8 +320,7 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
 
     if (project) {
       const to = { lat: project.lat, lng: project.lng };
-      // Narrower than the river into the headquarters: only the project share flows on.
-      const widthPx = Math.max(2, Math.min(widthFor(row.projectEur), (firstWidth.get(organizationId) ?? 3) - 1.5));
+      const widthPx = RIVER_WIDTH_PX;
       const shape = riverShape(hq, to, `p:${row.key}`);
       legs.push({ id: `p:${row.key}`, stage: "toProject", from: hq, to, amountEur: row.projectEur, widthPx, shape, points: riverAt(shape, 0) });
       landings.push({ kind: "project", id: project.id });

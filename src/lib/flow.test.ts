@@ -58,7 +58,7 @@ test("donations through one headquarters share one river from Munich, then branc
   assert.equal(toHq[0]?.amountEur, 30);
   assert.deepEqual(toHq[0]?.from, MUNICH);
   assert.equal(toProject.length, 2);
-  for (const leg of toProject) assert.ok(leg.widthPx < (toHq[0]?.widthPx ?? 0), "the branch is narrower");
+  for (const leg of toProject) assert.equal(leg.widthPx, toHq[0]?.widthPx, "every river is equally wide");
 });
 
 test("the branch after the headquarters carries only the project share", () => {
