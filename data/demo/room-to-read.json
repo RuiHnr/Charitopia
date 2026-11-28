@@ -41,13 +41,17 @@
         "localPath": "/demo/logos/room-to-read.png"
       },
       "source": "https://www.roomtoread.org"
+    },
+    "headquartersBasis": {
+      "value": "distributed-office",
+      "source": "https://www.roomtoread.org/contact-us/"
     }
   },
   "projects": [
     {
       "id": "room-to-read-nepal-literacy",
       "title": {
-        "value": "Literacy education in Nepal",
+        "value": "Literacy education in Nepal (country-level pin)",
         "source": "https://www.roomtoread.org/countries/nepal/our-approach/"
       },
       "location": {
@@ -77,7 +81,7 @@
     {
       "id": "room-to-read-cambodia-girls",
       "title": {
-        "value": "Girls education and life skills in Cambodia",
+        "value": "Girls education and life skills in Cambodia (country-level pin)",
         "source": "https://www.roomtoread.org/countries/cambodia/our-approach/"
       },
       "location": {
@@ -107,7 +111,7 @@
     {
       "id": "room-to-read-vietnam-literacy",
       "title": {
-        "value": "Literacy education in Vietnam",
+        "value": "Literacy education in Vietnam (country-level pin)",
         "source": "https://www.roomtoread.org/countries/vietnam/our-approach/"
       },
       "location": {

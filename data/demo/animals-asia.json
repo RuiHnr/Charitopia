@@ -47,16 +47,16 @@
     {
       "id": "animals-asia-china-bears",
       "title": {
-        "value": "Rescued bear care in China",
+        "value": "Chengdu rescued-bear care (city-level pin)",
         "source": "https://www.animalsasia.org/our-work/bear-sanctuaries/chengdu-bear-sanctuary-china/"
       },
       "location": {
         "value": {
           "country": "China",
-          "lat": 35.0,
-          "lng": 105.0
+          "lat": 30.66667,
+          "lng": 104.06667
         },
-        "source": "https://sws.geonames.org/1814991/about.rdf"
+        "source": "https://sws.geonames.org/1815286/about.rdf"
       },
       "category": {
         "value": "animals",
@@ -77,16 +77,16 @@
     {
       "id": "animals-asia-vietnam-bears",
       "title": {
-        "value": "Rescued bear care in Vietnam",
+        "value": "Tam Dao rescued-bear care (district-level pin)",
         "source": "https://www.animalsasia.org/our-work/bear-sanctuaries/tam-dao-bear-sanctuary/"
       },
       "location": {
         "value": {
           "country": "Vietnam",
-          "lat": 16.16667,
-          "lng": 107.83333
+          "lat": 21.4569,
+          "lng": 105.5946
         },
-        "source": "https://sws.geonames.org/1562822/about.rdf"
+        "source": "https://sws.geonames.org/1905572/about.rdf"
       },
       "category": {
         "value": "animals",

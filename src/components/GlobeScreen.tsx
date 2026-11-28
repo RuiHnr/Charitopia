@@ -281,7 +281,7 @@ function SrOnlyLists({ layers }: { layers: GlobeLayers }) {
           </li>
         ))}
       </ul>
-      <ul className="sr-only" aria-label="Headquarters on the globe">
+      <ul className="sr-only" aria-label="Organization locations on the globe">
         {layers.headquarters.map((h) => (
           <li key={h.id}>{h.label}</li>
         ))}

@@ -13,6 +13,8 @@ export const organizations = sqliteTable("organizations", {
   hqCountry: text("hq_country").notNull(),
   hqLat: real("hq_lat").notNull(),
   hqLng: real("hq_lng").notNull(),
+  hqBasis: text("hq_basis", { enum: ["distributed-office", "mailing-address"] }),
+  hqBasisSource: text("hq_basis_source"),
   adminSharePct: real("admin_share_pct").notNull(),
   adminShareSource: text("admin_share_source").notNull(),
 });

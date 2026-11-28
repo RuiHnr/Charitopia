@@ -3,7 +3,7 @@
 import { MapPin, Search, SearchX, X } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
-import { searchGlobe, type SearchResult } from "@/lib/search";
+import { organizationSearchResult, searchGlobe, type SearchResult } from "@/lib/search";
 import type { Category, GlobeData } from "@/lib/types";
 import { organizationInitials } from "@/lib/organization-row";
 import { OrganizationLogo } from "./OrganizationLogo";
@@ -44,9 +44,7 @@ export function GlobeSearch({ data, onPick, open, onOpenChange: setOpen }: Globe
 
   const results = useMemo<SearchResult[]>(() => query.trim()
     ? searchGlobe(data, query, data.organizations.length + data.projects.length)
-    : data.organizations.map((o) => ({ kind: "organization", id: o.id, name: o.name,
-      detail: `Organization · ${o.headquarters.city}, ${o.headquarters.country}`,
-      lat: o.headquarters.lat, lng: o.headquarters.lng })), [data, query]);
+    : data.organizations.map(organizationSearchResult), [data, query]);
   // Clamped so a stale index (e.g. after the data reloads) never points past the list.
   const active = Math.min(highlight, results.length - 1);
 

@@ -9,7 +9,10 @@ export function organizationFromRow(r: OrganizationRow): Organization {
     name: r.name,
     websiteUrl: r.websiteUrl,
     ...(r.logoPath && r.logoSource ? { logo: { src: r.logoPath, source: r.logoSource } } : {}),
-    headquarters: { city: r.hqCity, country: r.hqCountry, lat: r.hqLat, lng: r.hqLng },
+    headquarters: {
+      city: r.hqCity, country: r.hqCountry, lat: r.hqLat, lng: r.hqLng,
+      ...(r.hqBasis && r.hqBasisSource ? { basis: { kind: r.hqBasis, source: r.hqBasisSource } } : {}),
+    },
     adminSharePct: r.adminSharePct,
     adminShareSource: r.adminShareSource,
   };
@@ -26,6 +29,8 @@ export function organizationToRow(o: Organization): OrganizationRow {
     hqCountry: o.headquarters.country,
     hqLat: o.headquarters.lat,
     hqLng: o.headquarters.lng,
+    hqBasis: o.headquarters.basis?.kind ?? null,
+    hqBasisSource: o.headquarters.basis?.source ?? null,
     adminSharePct: o.adminSharePct,
     adminShareSource: o.adminShareSource,
   };

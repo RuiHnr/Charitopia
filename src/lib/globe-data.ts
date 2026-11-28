@@ -12,7 +12,10 @@ const organizationSchema = z.object({
   name: z.string().min(1),
   websiteUrl: url,
   logo: z.object({ src: logoPath, source: sourceUrl }).optional(),
-  headquarters: z.object({ city: z.string().min(1), country: z.string().min(1), lat, lng }),
+  headquarters: z.object({
+    city: z.string().min(1), country: z.string().min(1), lat, lng,
+    basis: z.object({ kind: z.enum(["distributed-office", "mailing-address"]), source: sourceUrl }).optional(),
+  }),
   adminSharePct: z.number().min(0).max(100),
   adminShareSource: source,
 });

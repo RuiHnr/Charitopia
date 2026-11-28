@@ -29,7 +29,10 @@ export const seedData = globeDataSchema.parse({
     name: o.name.value,
     websiteUrl: o.websiteUrl.value,
     ...(o.logo ? { logo: { src: o.logo.value.localPath, source: o.logo.source } } : {}),
-    headquarters: o.headquarters.value,
+    headquarters: {
+      ...o.headquarters.value,
+      ...(o.headquartersBasis ? { basis: { kind: o.headquartersBasis.value, source: o.headquartersBasis.source } } : {}),
+    },
     adminSharePct: Number((o.administrationPct.value + o.fundraisingPct.value).toFixed(2)),
     adminShareSource: o.administrationPct.source,
   })),

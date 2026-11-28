@@ -1,4 +1,4 @@
-import type { Category, GlobeData } from "./types.ts";
+import type { Category, GlobeData, Organization } from "./types.ts";
 
 export type SearchResult =
   | { kind: "project"; id: string; name: string; detail: string; category: Category; lat: number; lng: number }
@@ -9,6 +9,17 @@ function fold(text: string): string {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
+/** Shared by name search and the complete organization list, including qualified routing offices. */
+export function organizationSearchResult(o: Organization): SearchResult {
+  const basis = o.headquarters.basis?.kind;
+  const place = basis === "distributed-office" ? "Global office (distributed headquarters)" : basis === "mailing-address" ? "Mailing address" : "Organization";
+  return {
+    kind: "organization", id: o.id, name: o.name,
+    detail: `${place} · ${o.headquarters.city}, ${o.headquarters.country}`,
+    lat: o.headquarters.lat, lng: o.headquarters.lng,
+  };
+}
+
 /** Organizations and projects whose name contains `query`; organizations fly to their headquarters. */
 export function searchGlobe(data: GlobeData, query: string, limit = 8): SearchResult[] {
   const q = fold(query.trim());
@@ -17,14 +28,7 @@ export function searchGlobe(data: GlobeData, query: string, limit = 8): SearchRe
 
   const organizations: SearchResult[] = data.organizations
     .filter((o) => fold(o.name).includes(q))
-    .map((o) => ({
-      kind: "organization",
-      id: o.id,
-      name: o.name,
-      detail: `Organization · ${o.headquarters.city}, ${o.headquarters.country}`,
-      lat: o.headquarters.lat,
-      lng: o.headquarters.lng,
-    }));
+    .map(organizationSearchResult);
 
   const projects: SearchResult[] = data.projects
     .filter((p) => fold(p.title).includes(q))

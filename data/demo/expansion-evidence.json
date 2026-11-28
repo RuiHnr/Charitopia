@@ -98,16 +98,6 @@
       "rawSha256": "9553a3c33fbdde026240ebd0d59db531f43839ae6c651fb7b795c626dd38530c"
     },
     {
-      "name": "china",
-      "value": {
-        "country": "china",
-        "lat": 35.0,
-        "lng": 105.0
-      },
-      "source": "https://sws.geonames.org/1814991/about.rdf",
-      "rawSha256": "3f4755ebc03bf01424b934b86ccd8d55eacc6132ad2a299b025d3e035a71c69a"
-    },
-    {
       "name": "vietnam",
       "value": {
         "country": "vietnam",
@@ -148,16 +138,6 @@
       "rawSha256": "6a970b06d7a650e818d4bf9dc30cacbdc3e11050d15ee52f372466fa7359de87"
     },
     {
-      "name": "bangladesh",
-      "value": {
-        "country": "bangladesh",
-        "lat": 24.0,
-        "lng": 90.0
-      },
-      "source": "https://sws.geonames.org/1210997/about.rdf",
-      "rawSha256": "93c259c679a109075ed9df0c0e6f82c4c597246e400cb5fada0b843d217c0e07"
-    },
-    {
       "name": "brazil",
       "value": {
         "country": "brazil",
@@ -176,6 +156,46 @@
       },
       "source": "https://sws.geonames.org/3932488/about.rdf",
       "rawSha256": "221bea1b7cff27da33c4113cdc4ecd88190ec928431a93b0c0e417335c4fb055"
+    },
+    {
+      "name": "chengdu",
+      "value": {
+        "country": "chengdu",
+        "lat": 30.66667,
+        "lng": 104.06667
+      },
+      "source": "https://sws.geonames.org/1815286/about.rdf",
+      "rawSha256": "9a7b89fe1df5fbe5705ae3423b2225765f1d64405943319ad0b200c939d33b4b"
+    },
+    {
+      "name": "tam-dao",
+      "value": {
+        "country": "tam-dao",
+        "lat": 21.4569,
+        "lng": 105.5946
+      },
+      "source": "https://sws.geonames.org/1905572/about.rdf",
+      "rawSha256": "b08ba212ddca0a400a5e81a5dd5b6be9b3480a741ba2bc95a98f3c3dbfc051ce"
+    },
+    {
+      "name": "noakhali",
+      "value": {
+        "country": "noakhali",
+        "lat": 22.75,
+        "lng": 91.16667
+      },
+      "source": "https://sws.geonames.org/1337196/about.rdf",
+      "rawSha256": "8f36c6d4ecf432d8a9ed6755755aa801ceb8ee593c289e0933fe35df26bc84d0"
+    },
+    {
+      "name": "narayanganj",
+      "value": {
+        "country": "narayanganj",
+        "lat": 23.61352,
+        "lng": 90.50298
+      },
+      "source": "https://sws.geonames.org/1185155/about.rdf",
+      "rawSha256": "303a662b87d1a3ed7c616971469da5605a7ea0ff6ca58c8eca813012b5dbf854"
     }
   ],
   "organizations": [
@@ -252,7 +272,7 @@
     {
       "organizationId": "actionaid",
       "headquartersBasis": "https://www.actionaid.org.uk/about-us/where-we-work/south-africa",
-      "headquartersScope": "International headquarters in Johannesburg. Federation aggregation is explicitly UNAUDITED. Rounded 2024 chart: program 63%, fundraising 15%, governance 1%, support 21%; administration combines support and governance. Country budgets are historical equivalents, not per-person prices.",
+      "headquartersScope": "International headquarters in Johannesburg. Federation aggregation is explicitly UNAUDITED. Rounded 2024 chart: program 63%, fundraising 15%, governance 1%, support 21%; administration combines support and governance.",
       "financeSource": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=2",
       "reportedExpenses": [
         22,
@@ -302,8 +322,8 @@
       "amountEur": 1570.58,
       "unitSource": "https://www.animalsasia.org/support-us/leave-a-gift-in-your-will/",
       "conversionSource": "https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf",
-      "locationScope": "country-level representative pin",
-      "note": "Global illustration; China country pin represents the Chengdu sanctuary, not its exact address."
+      "locationScope": "Chengdu city-level pin",
+      "note": "Global USD 1,700/year food illustration; representative Chengdu city coordinate, not sanctuary entrance."
     },
     {
       "projectId": "animals-asia-vietnam-bears",
@@ -312,8 +332,8 @@
       "amountEur": 300.26,
       "unitSource": "https://www.animalsasia.org/support-us/leave-a-gift-in-your-will/",
       "conversionSource": "https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf",
-      "locationScope": "country-level representative pin",
-      "note": "USD 32,500 / 100 checks. Country pin represents the Tam Dao sanctuary; exact sanctuary coordinates are not claimed."
+      "locationScope": "Tam Dao district-level pin",
+      "note": "Global USD 32,500 / 100 health checks; representative Tam Dao district coordinate, not sanctuary entrance."
     },
     {
       "projectId": "room-to-read-nepal-literacy",
@@ -386,24 +406,25 @@
       "note": "Published rounded USD 4 per acre. Page invites support for more work like this; current project status is unverified, so status stays null."
     },
     {
-      "projectId": "actionaid-bangladesh-programme",
-      "originalAmount": 8343000,
-      "currency": "EUR",
-      "amountEur": 8343000,
-      "unitSource": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19",
-      "conversionSource": null,
-      "locationScope": "country-level representative pin",
-      "note": "Historical country-programme total EUR 8,343 thousand, not a per-person impact cost or current fundraising target."
+      "projectId": "actionaid-noakhali-flood-recovery",
+      "originalAmount": 80,
+      "currency": "GBP",
+      "amountEur": 94.49,
+      "unitSource": "https://www.actionaid.org.uk/charity-gifts/essentials-kit",
+      "conversionSource": "https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf",
+      "locationScope": "district-level pin",
+      "note": "Official ActionAid UK global gift/cost illustration, not a country-specific price, delivery guarantee or real earmarked payment. Historical 2024 GBP/EUR average used for fixed demo conversion."
     },
     {
-      "projectId": "actionaid-brazil-programme",
-      "originalAmount": 2668000,
-      "currency": "EUR",
-      "amountEur": 2668000,
-      "unitSource": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19",
-      "conversionSource": null,
-      "locationScope": "country-level representative pin",
-      "note": "Historical country-programme total EUR 2,668 thousand, not a per-person impact cost or current fundraising target."
+      "projectId": "actionaid-narayanganj-period-health",
+      "originalAmount": 3,
+      "currency": "GBP",
+      "amountEur": 3.54,
+      "unitSource": "https://www.actionaid.org.uk/sites/default/files/AAUK%20explains%20period%20poverty.pdf",
+      "conversionSource": "https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf",
+      "locationScope": "city-level pin",
+      "note": "Official ActionAid UK global gift/cost illustration, not a country-specific price, delivery guarantee or real earmarked payment. Historical 2024 GBP/EUR average used for fixed demo conversion."
     }
-  ]
+  ],
+  "gbpPerEur": 0.84662
 }

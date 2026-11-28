@@ -61,7 +61,7 @@ test("approved import persists sourced evidence atomically and protects other or
   const client = createClient({ url: `file:${join(directory, "test.db")}` });
   try {
     await client.executeMultiple(`
-      CREATE TABLE organizations (id TEXT PRIMARY KEY, name TEXT NOT NULL, website_url TEXT NOT NULL, hq_city TEXT NOT NULL, hq_country TEXT NOT NULL, hq_lat REAL NOT NULL, hq_lng REAL NOT NULL, admin_share_pct REAL NOT NULL, admin_share_source TEXT NOT NULL, logo_path TEXT, logo_source TEXT);
+      CREATE TABLE organizations (id TEXT PRIMARY KEY, name TEXT NOT NULL, website_url TEXT NOT NULL, hq_city TEXT NOT NULL, hq_country TEXT NOT NULL, hq_lat REAL NOT NULL, hq_lng REAL NOT NULL, admin_share_pct REAL NOT NULL, admin_share_source TEXT NOT NULL, logo_path TEXT, logo_source TEXT, hq_basis TEXT, hq_basis_source TEXT);
       CREATE TABLE projects (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL REFERENCES organizations(id), title TEXT NOT NULL, country TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, category TEXT NOT NULL, impact_amount_eur REAL NOT NULL, impact_label TEXT NOT NULL, impact_source TEXT NOT NULL, source TEXT NOT NULL);
       CREATE TABLE ingestion_records (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL REFERENCES organizations(id), candidate_json TEXT NOT NULL);
     `);
@@ -75,7 +75,8 @@ test("approved import persists sourced evidence atomically and protects other or
     assert.equal(organization?.adminSharePct, 10);
     assert.equal((await database.select().from(schema.projects))[0]?.impactLabel, "desk");
     assert.equal(JSON.parse((await database.select().from(schema.ingestionRecords))[0]!.candidateJson).organization.name.source, "https://example.org/report");
-    const withLogo = { ...candidate, organization: { ...candidate.organization, logo: {
+    const withLogo = { ...candidate, organization: { ...candidate.organization,
+      headquartersBasis: { value: "distributed-office" as const, source: "https://example.org/contact" }, logo: {
       value: { url: "https://example.org/logo.png", localPath: "/demo/logos/example.png" },
       source: "https://example.org/media",
     } } };
@@ -86,10 +87,12 @@ test("approved import persists sourced evidence atomically and protects other or
     const updated = (await database.select().from(schema.organizations))[0]!;
     const payload = globeDataSchema.parse({ organizations: [organizationFromRow(updated)], projects: [] });
     assert.deepEqual(payload.organizations[0]?.logo, { src: "/demo/logos/example.png", source: "https://example.org/media" });
+    assert.deepEqual(payload.organizations[0]?.headquarters.basis, { kind: "distributed-office", source: "https://example.org/contact" });
     // Legacy imports update their fields without removing an already reviewed logo.
     await store.preview(candidate);
     await store.write(candidate);
     assert.equal((await database.select().from(schema.organizations))[0]?.logoPath, "/demo/logos/example.png");
+    assert.equal((await database.select().from(schema.organizations))[0]?.hqBasis, "distributed-office");
     const collision = structuredClone(candidate);
     collision.organization.id = "another";
     await store.preview(collision);

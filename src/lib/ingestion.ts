@@ -15,6 +15,7 @@ export const candidateSchema = z.object({
     websiteUrl: fact(sourceUrl),
     logo: fact(z.object({ url: sourceUrl, localPath: logoPath }).strict()).optional(),
     headquarters: fact(location),
+    headquartersBasis: fact(z.enum(["distributed-office", "mailing-address"])).optional(),
     administrationPct: fact(pct),
     fundraisingPct: fact(pct),
     programPct: fact(pct),

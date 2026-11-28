@@ -69,7 +69,14 @@ test("new offline candidates retain qualified impact evidence without invented f
     assert.equal(project.progressPct, null);
     assert.equal(project.status, null);
     assert.ok(snapshot.note.length > 0);
+    assert.match(project.title.value, /\((?:country|city|district)-level pin\)$/);
   }
+  const chengdu = projects.find((p) => p.id === "animals-asia-china-bears");
+  assert.equal(chengdu?.location.value.lat, 30.66667);
+  assert.equal(chengdu?.location.value.lng, 104.06667);
+  const tamDao = projects.find((p) => p.id === "animals-asia-vietnam-bears");
+  assert.equal(tamDao?.location.value.lat, 21.4569);
+  assert.equal(tamDao?.location.value.lng, 105.5946);
 });
 
 test("all organizations ship their sourced logo bytes with the offline candidate", () => {

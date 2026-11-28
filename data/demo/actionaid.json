@@ -45,62 +45,62 @@
   },
   "projects": [
     {
-      "id": "actionaid-bangladesh-programme",
+      "id": "actionaid-noakhali-flood-recovery",
       "title": {
-        "value": "Community development in Bangladesh (2024 programme)",
-        "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19"
+        "value": "Flood recovery in Noakhali (district-level pin)",
+        "source": "https://www.actionaid.org.uk/our-work/emergencies-disasters-humanitarian-response/bangladesh-floods"
       },
       "location": {
         "value": {
           "country": "Bangladesh",
-          "lat": 24.0,
-          "lng": 90.0
+          "lat": 22.75,
+          "lng": 91.16667
         },
-        "source": "https://sws.geonames.org/1210997/about.rdf"
+        "source": "https://sws.geonames.org/1337196/about.rdf"
       },
       "category": {
-        "value": "community",
-        "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19"
+        "value": "emergency",
+        "source": "https://www.actionaid.org.uk/our-work/emergencies-disasters-humanitarian-response/bangladesh-floods"
       },
       "goal": null,
       "progressPct": null,
       "status": null,
       "impactUnit": {
         "value": {
-          "amountEur": 8343000,
-          "label": "2024 Bangladesh country-programme expense budget"
+          "amountEur": 94.49,
+          "label": "emergency essentials kit (global GBP gift illustration)"
         },
-        "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19"
+        "source": "https://www.actionaid.org.uk/charity-gifts/essentials-kit"
       },
       "photos": []
     },
     {
-      "id": "actionaid-brazil-programme",
+      "id": "actionaid-narayanganj-period-health",
       "title": {
-        "value": "Community development in Brazil (2024 programme)",
-        "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19"
+        "value": "Period health in Narayanganj (city-level pin)",
+        "source": "https://www.actionaid.org.uk/our-work/womens-rights/period-poverty"
       },
       "location": {
         "value": {
-          "country": "Brazil",
-          "lat": -10.0,
-          "lng": -55.0
+          "country": "Bangladesh",
+          "lat": 23.61352,
+          "lng": 90.50298
         },
-        "source": "https://sws.geonames.org/3469034/about.rdf"
+        "source": "https://sws.geonames.org/1185155/about.rdf"
       },
       "category": {
-        "value": "community",
-        "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19"
+        "value": "health",
+        "source": "https://www.actionaid.org.uk/our-work/womens-rights/period-poverty"
       },
       "goal": null,
       "progressPct": null,
       "status": null,
       "impactUnit": {
         "value": {
-          "amountEur": 2668000,
-          "label": "2024 Brazil country-programme expense budget"
+          "amountEur": 3.54,
+          "label": "period hygiene kit (global GBP cost illustration)"
         },
-        "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19"
+        "source": "https://www.actionaid.org.uk/sites/default/files/AAUK%20explains%20period%20poverty.pdf"
       },
       "photos": []
     }

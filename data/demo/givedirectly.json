@@ -41,13 +41,17 @@
         "localPath": "/demo/logos/givedirectly.png"
       },
       "source": "https://www.givedirectly.org"
+    },
+    "headquartersBasis": {
+      "value": "mailing-address",
+      "source": "https://www.givedirectly.org/contact/"
     }
   },
   "projects": [
     {
       "id": "givedirectly-kenya-cash",
       "title": {
-        "value": "Cash for poverty relief in Kenya",
+        "value": "Cash for poverty relief in Kenya (country-level pin)",
         "source": "https://www.givedirectly.org/kenya/"
       },
       "location": {
@@ -77,7 +81,7 @@
     {
       "id": "givedirectly-malawi-cash",
       "title": {
-        "value": "Cash for poverty relief in Malawi",
+        "value": "Cash for poverty relief in Malawi (country-level pin)",
         "source": "https://www.givedirectly.org/malawi/"
       },
       "location": {

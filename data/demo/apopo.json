@@ -47,7 +47,7 @@
     {
       "id": "apopo-cambodia-mine-action",
       "title": {
-        "value": "Landmine clearance in Cambodia",
+        "value": "Landmine clearance in Cambodia (country-level pin)",
         "source": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=14"
       },
       "location": {
@@ -77,7 +77,7 @@
     {
       "id": "apopo-tanzania-tb",
       "title": {
-        "value": "Tuberculosis detection in Tanzania",
+        "value": "Tuberculosis detection in Tanzania (country-level pin)",
         "source": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=50"
       },
       "location": {
@@ -107,7 +107,7 @@
     {
       "id": "apopo-mozambique-tb",
       "title": {
-        "value": "Tuberculosis detection in Mozambique",
+        "value": "Tuberculosis detection in Mozambique (country-level pin)",
         "source": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=99"
       },
       "location": {
