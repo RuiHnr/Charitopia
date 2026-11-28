@@ -7,7 +7,7 @@ import { MeshLambertMaterial, MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useLand, type LandFeature } from "@/hooks/useLand";
 import { targetKey } from "@/lib/allocation";
-import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
+import { ORGANIZATION_DROP_ATTRIBUTE, PIN_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
 import { createIntroLook, type IntroLook } from "./globe-intro-look";
 import { GLIDE_MS, INTRO_CENTER, introAltitude, OVERVIEW, type IntroBuilding } from "./utopia-content";
@@ -35,6 +35,7 @@ function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean): HTM
   const wrapper = document.createElement("div");
   wrapper.className = "group pointer-events-auto cursor-pointer p-2 outline-none";
   wrapper.setAttribute(PROJECT_DROP_ATTRIBUTE, pin.id);
+  wrapper.setAttribute(PIN_ATTRIBUTE, pin.id);
   wrapper.title = pin.label;
   // A real button for keyboards and screen readers; GlobeScreen opens the project card on activation.
   wrapper.tabIndex = 0;

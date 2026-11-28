@@ -1,4 +1,4 @@
-// Shared by the globe and organization row (which mark drop targets) and the coins (which find them).
+// Shared by the globe and side panel (which mark drop targets) and the coins (which find them).
 // Kept out of Globe.tsx so importing it doesn't pull react-globe.gl out of its lazy, browser-only chunk.
 import type { DonationTarget } from "./allocation.ts";
 
@@ -25,12 +25,15 @@ export function dropTargetAt(clientX: number, clientY: number): { element: HTMLE
   return null;
 }
 
+/** Only on globe pins: project tiles in the side panel carry the same drop attribute. */
+export const PIN_ATTRIBUTE = "data-pin-id";
+
 /** A project's pin element on the globe, if it is rendered. */
 export function findPin(projectId: string): HTMLElement | null {
-  return document.querySelector<HTMLElement>(`[${PROJECT_DROP_ATTRIBUTE}="${CSS.escape(projectId)}"]`);
+  return document.querySelector<HTMLElement>(`[${PIN_ATTRIBUTE}="${CSS.escape(projectId)}"]`);
 }
 
-/** HQ lookup excludes the organization row, which carries the same donation target ID. */
+/** Pin and HQ lookups exclude the side panel's tiles, which carry the same donation target IDs. */
 export function findDetailMarker(target: DonationTarget): HTMLElement | null {
   return target.kind === "project" ? findPin(target.id)
     : document.querySelector<HTMLElement>(`[data-hq-id="${CSS.escape(target.id)}"]`);

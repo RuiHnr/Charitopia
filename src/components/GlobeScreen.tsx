@@ -21,15 +21,17 @@ import { TOP_UP_EUR } from "@/lib/donations";
 import { formatEur } from "@/lib/format";
 import { toGlobeLayers } from "@/lib/globe-layers";
 import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
+import { browse, type BrowseSort } from "@/lib/browse";
 import { toOrganizationTiles } from "@/lib/organization-row";
+import { toProjectTiles } from "@/lib/project-row";
 import { recommend } from "@/lib/recommendation";
 import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
 import type { SearchResult } from "@/lib/search";
 import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, PlacedHand } from "@/lib/types";
+import { BrowsePanel, type BrowseView } from "./BrowsePanel";
 import { CoinWallet } from "./CoinWallet";
 import type { GlobeFocus, GlobeStage } from "./Globe";
 import { GlobeSearch } from "./GlobeSearch";
-import { OrganizationRow } from "./OrganizationRow";
 import { OrganizationCard } from "./OrganizationCard";
 import { ProjectCard } from "./ProjectCard";
 import { ReviewDialog } from "./ReviewDialog";
@@ -144,7 +146,9 @@ function DonateLayer({
   const [focus, setFocus] = useState<GlobeFocus | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [organizationTypes, setOrganizationTypes] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [sort, setSort] = useState<BrowseSort>("recommended");
+  const [view, setView] = useState<BrowseView>("organizations");
 
   useEffect(() => {
     if (!message) return;
@@ -154,17 +158,23 @@ function DonateLayer({
 
   const walletEur = donor.status === "ready" ? donor.donor.walletEur : 0;
   const fundedIds = donor.status === "ready" ? donor.donor.fundedProjectIds : null;
-  // What the globe and the organization row show. Review, names and search keep the full `data`, so
-  // coins on a target the filter hides still count and search still finds everything.
-  const shown = useMemo(() => recommend(data, hands, recommendationOn), [data, hands, recommendationOn]);
-  const layers = useMemo(() => toGlobeLayers(shown, new Set(fundedIds)), [shown, fundedIds]);
+  // What the globe and the side panel show, so pins, headquarters and tiles always agree. Review,
+  // names and search keep the full `data`, so coins on a target the filter hides still count and
+  // search still finds everything.
+  const shown = useMemo(
+    () => browse(data, hands, { recommendationOn, categories, sort }),
+    [data, hands, recommendationOn, categories, sort],
+  );
+  const fundedSet = useMemo(() => new Set(fundedIds), [fundedIds]);
+  const layers = useMemo(() => toGlobeLayers(shown, fundedSet), [shown, fundedSet]);
+  const projectTiles = useMemo(() => toProjectTiles(shown, fundedSet), [shown, fundedSet]);
   const allocatedKeys = useMemo(() => new Set(allocation.coins.map((c) => targetKey(c.target))), [allocation]);
   const tiles = useMemo(() => {
     const ordered = focus?.selected.kind === "organization"
       ? [...shown.organizations.filter((o) => o.id === focus.selected.id), ...shown.organizations.filter((o) => o.id !== focus.selected.id)]
       : shown.organizations;
-    return toOrganizationTiles({ ...shown, organizations: ordered }, undefined, organizationTypes.length ? organizationTypes : null);
-  }, [shown, focus, organizationTypes]);
+    return toOrganizationTiles({ ...shown, organizations: ordered });
+  }, [shown, focus]);
   const review = useMemo(() => buildReview(allocation, data), [allocation, data]);
   const allocatedEur = allocationTotal(allocation);
 
@@ -228,14 +238,17 @@ function DonateLayer({
   const onPick = useCallback((result: Pick<SearchResult, "kind" | "id" | "lat" | "lng">) => {
     // Flying to a hidden target would land on an empty spot, so show everything first.
     const visible = result.kind === "project" ? shown.projects : shown.organizations;
-    if (!visible.some((item) => item.id === result.id)) onRecommendationChange(false);
+    if (!visible.some((item) => item.id === result.id)) {
+      onRecommendationChange(false);
+      setCategories([]);
+    }
     const target = { kind: result.kind, id: result.id };
     setFocus({ lat: result.lat, lng: result.lng, selected: target });
     setSelected(target);
     if (window.matchMedia("(max-width: 639px)").matches) setSidebarOpen(false);
   }, [shown, onRecommendationChange]);
 
-  // Globe markers and organization tiles share delegation; tiles retain their coin drop areas.
+  // Globe markers and side-panel tiles share delegation; tiles retain their coin drop areas.
   const pickFromEvent = (target: EventTarget) => {
     if (!(target instanceof Element)) return;
     const element = target.closest(`[${PROJECT_DROP_ATTRIBUTE}], [${ORGANIZATION_DROP_ATTRIBUTE}]`);
@@ -310,7 +323,7 @@ function DonateLayer({
         </AnimatePresence>
       </MotionConfig>
 
-      {/* The wallet stays below the globe; the organization rail has its own scroll area. */}
+      {/* The wallet stays below the globe; the side panel has its own scroll area. */}
       <div
         ref={bottomUiRef}
         className={`pointer-events-none absolute inset-x-4 bottom-20 flex flex-col gap-4 sm:bottom-4 sm:flex-row sm:items-end ${real ? "" : "hidden"}`}
@@ -337,14 +350,20 @@ function DonateLayer({
       </div>
       {real && (
         <div ref={organizationRailRef} className={`pointer-events-auto absolute right-4 top-24 bottom-1/2 max-w-full flex-col items-end sm:bottom-4 ${sidebarOpen ? "flex" : "hidden"}`}>
-          <OrganizationRow
-            selectedTypes={organizationTypes}
+          <BrowsePanel
+            view={view}
+            onViewChange={setView}
+            selectedTypes={categories}
             recommendationOn={recommendationOn}
-            onFilterChange={(mode, categories) => {
-              setOrganizationTypes(categories);
+            onFilterChange={(mode, next) => {
+              setCategories(next);
               onRecommendationChange(mode === "recommended");
             }}
-            tiles={tiles}
+            sort={sort}
+            onSortChange={setSort}
+            organizationTiles={tiles}
+            projectTiles={projectTiles}
+            selectedProjectId={selectedProject?.id ?? null}
             allocatedKeys={allocatedKeys}
             onShowAll={() => setSearchOpen(true)}
           />
