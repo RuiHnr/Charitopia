@@ -2,16 +2,19 @@
 
 import { MapPinOff } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, MotionConfig } from "motion/react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useDonor } from "@/hooks/useDonor";
 import { useGlobeData } from "@/hooks/useGlobeData";
 import { addCoin, allocationTotal, emptyAllocation, removeCoin, type CoinAmount } from "@/lib/allocation";
 import { TOP_UP_EUR } from "@/lib/donations";
 import { formatEur } from "@/lib/format";
 import { toGlobeLayers } from "@/lib/globe-layers";
+import { PIN_DROP_ATTRIBUTE } from "@/lib/pin-drop";
 import { buildReview } from "@/lib/review";
 import type { GlobeData, GlobeLayers } from "@/lib/types";
 import { CoinWallet } from "./CoinWallet";
+import { ProjectCard } from "./ProjectCard";
 import { ReviewDialog } from "./ReviewDialog";
 
 // react-globe.gl touches `window` on import, so it only runs in the browser.
@@ -77,6 +80,8 @@ function DonateLayer({ data }: { data: GlobeData }) {
   const [sendError, setSendError] = useState<string | null>(null);
   const [toppingUp, setToppingUp] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const bottomUiRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!message) return;
@@ -147,10 +152,47 @@ function DonateLayer({ data }: { data: GlobeData }) {
     setMessage({ tone: "success", text: "Demo reset." });
   };
 
+  // Pins are plain DOM built by globe.gl, so their clicks and keys are caught here as they bubble up.
+  const pinFromEvent = (target: EventTarget) =>
+    target instanceof Element ? target.closest(`[${PIN_DROP_ATTRIBUTE}]`)?.getAttribute(PIN_DROP_ATTRIBUTE) : null;
+  const onPinClick = (e: MouseEvent) => {
+    const projectId = pinFromEvent(e.target);
+    if (projectId) setSelectedProjectId(projectId);
+  };
+  const onPinKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const projectId = pinFromEvent(e.target);
+    if (!projectId) return;
+    e.preventDefault();
+    setSelectedProjectId(projectId);
+  };
+  const closeCard = useCallback(() => setSelectedProjectId(null), []);
+  const selectedProject = data.projects.find((p) => p.id === selectedProjectId);
+  const selectedOrganization = data.organizations.find((o) => o.id === selectedProject?.organizationId);
+
   return (
-    <div className="relative size-full">
-      <Globe layers={layers} allocatedProjectIds={allocatedIds} />
+    <div className="relative size-full" onClick={onPinClick} onKeyDown={onPinKeyDown}>
+      {/* isolate: globe.gl gives every pin its own z-index; contain them so the card stays on top. */}
+      <div className="isolate size-full">
+        <Globe layers={layers} allocatedProjectIds={allocatedIds} />
+      </div>
       <SrOnlyLists layers={layers} />
+
+      {/* reducedMotion="user": with the OS setting on, the card fades without scaling. */}
+      <MotionConfig reducedMotion="user">
+        <AnimatePresence>
+          {selectedProject && selectedOrganization && (
+            <ProjectCard
+              key={selectedProject.id}
+              project={selectedProject}
+              organization={selectedOrganization}
+              funded={fundedIds?.includes(selectedProject.id) ?? false}
+              avoidRef={bottomUiRef}
+              onClose={closeCard}
+            />
+          )}
+        </AnimatePresence>
+      </MotionConfig>
 
       <button
         type="button"
@@ -160,7 +202,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
         Charitopia
       </button>
 
-      <div className="absolute bottom-4 left-4 right-4 sm:right-auto">
+      <div ref={bottomUiRef} className="absolute bottom-4 left-4 right-4 sm:right-auto">
         {donor.status === "loading" && <WalletSkeleton />}
         {donor.status === "error" && <WalletError onRetry={donor.retry} />}
         {donor.status === "ready" && (

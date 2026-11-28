@@ -12,3 +12,8 @@ export function pinAt(clientX: number, clientY: number): HTMLElement | null {
   }
   return null;
 }
+
+/** A project's pin element on the globe, if it is rendered. */
+export function findPin(projectId: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[${PIN_DROP_ATTRIBUTE}="${CSS.escape(projectId)}"]`);
+}
