@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import evidence from "../../../data/demo/evidence.json" with { type: "json" };
 import expansion from "../../../data/demo/expansion-evidence.json" with { type: "json" };
 import logos from "../../../data/demo/logos.json" with { type: "json" };
+import { projectImages } from "../project-images.ts";
 import { createHash } from "node:crypto";
 
 test("offline candidates supply 12 organizations, 30–40 projects, and every category", () => {
@@ -91,5 +92,25 @@ test("all organizations ship their sourced logo bytes with the offline candidate
     assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
     assert.equal(createHash("sha256").update(bytes).digest("hex"), asset.sha256);
     assert.deepEqual(seedData.organizations.find((o) => o.id === candidate.organization.id)?.logo, { src: asset.localPath, source: asset.sourcePage });
+  }
+});
+
+test("every project has a locally cached image with a source and credit", () => {
+  for (const candidate of demoCandidates) {
+    for (const project of candidate.projects) {
+      assert.ok(project.photos.length > 0, project.id);
+      const photo = project.photos[0]!;
+      assert.ok(photo.value.localPath, project.id);
+      assert.ok(photo.value.credit.trim().length > 0, project.id);
+      assert.match(photo.source, /^https?:\/\//);
+      const bytes = readFileSync(new URL(`../../../public${photo.value.localPath}`, import.meta.url));
+      assert.ok(bytes.length > 1000, project.id);
+      const evidence = projectImages.find((image) => image.projectId === project.id);
+      assert.ok(evidence, project.id);
+      assert.equal(evidence.localPath, photo.value.localPath);
+      assert.equal(evidence.source, photo.source);
+      assert.equal(evidence.credit, photo.value.credit);
+      assert.equal(createHash("sha256").update(bytes).digest("hex"), evidence.sha256);
+    }
   }
 });

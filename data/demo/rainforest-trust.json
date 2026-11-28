@@ -72,7 +72,16 @@
         },
         "source": "https://www.rainforesttrust.org/urgent-projects/last-stand-against-deforestation-in-the-peruvian-andes/"
       },
-      "photos": []
+      "photos": [
+        {
+          "value": {
+            "url": "https://www.rainforesttrust.org/app/uploads/2021/12/Peru-Black-and-chestnut-eagle-by-Mark-Wilson_Zunac-min.jpg",
+            "localPath": "/demo/rainforest-trust-peru-andes.jpg",
+            "credit": "Mark Wilson / Zunac; published by Rainforest Trust"
+          },
+          "source": "https://www.rainforesttrust.org/urgent-projects/last-stand-against-deforestation-in-the-peruvian-andes/"
+        }
+      ]
     },
     {
       "id": "rainforest-trust-brazil-lago-capana",
@@ -102,7 +111,16 @@
         },
         "source": "https://www.rainforesttrust.org/urgent-projects/protect-a-critical-forest-from-a-mega-highway-in-brazil/"
       },
-      "photos": []
+      "photos": [
+        {
+          "value": {
+            "url": "https://www.rainforesttrust.org/app/uploads/2023/10/Giant-Otter-with-pups-by-Slowmotiongli-shutterstock_1617073732.jpg",
+            "localPath": "/demo/rainforest-trust-brazil-lago-capana.jpg",
+            "credit": "Slowmotiongli / Shutterstock; published by Rainforest Trust"
+          },
+          "source": "https://www.rainforesttrust.org/urgent-projects/protect-a-critical-forest-from-a-mega-highway-in-brazil/"
+        }
+      ]
     }
   ]
 }

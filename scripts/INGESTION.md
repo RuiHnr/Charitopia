@@ -29,3 +29,15 @@ For issue #29, run `pnpm db:push` before starting the updated app to add the nul
 Edit a candidate to fix errors or ID collisions, then rerun `--candidate` for fresh validation and review. Organization/project IDs are upserted atomically. Projects absent from the candidate remain unchanged; cross-organization project ID collisions abort the transaction. Concurrent record changes require a new review. Complete fact sources and extra fields are retained in `ingestion_records`; compact rows serve the current globe API. The displayed admin share combines administration and fundraising, as defined in the glossary.
 
 For distributed headquarters or a mailing-city routing anchor, optional `headquartersBasis` is a sourced fact (`distributed-office` or `mailing-address`). It survives persistence and appears in globe/search labels. A legacy candidate that omits it preserves the existing basis. Representative project pins identify their country/city/district precision in the project title.
+
+### Offline project images (#43)
+
+All 32 demo projects now have local images. `data/demo/project-images.json` records the original asset URL, source page, credit, local path and SHA-256. To verify the cache without network access:
+
+```sh
+node scripts/cache-project-images.ts
+```
+
+Use `--download-missing` to restore missing files from those reviewed URLs (20-second timeout, 10 MB limit). Existing files are verified and never overwritten; changed source bytes require fresh review. New candidates include the photos, and the details projection also fills empty photo lists in older ingestion records using this manifest. No database reseed is required for image enrichment.
+
+Official project/country pages are preferred, including Room to Read, GiveDirectly, ActionAid and Rainforest Trust. Rainforest Trust credits retain the identified photographers. APOPO's general mine-action and TB program images are explicitly labelled illustrative because the page does not establish the pictured country. Animals Asia's official images returned HTTP 403; both bear projects use an illustrative Asian black bear photograph by Dr. Raju Kasambe at Bhagawan Birsa Biological Park, Ranchi, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Asian_Black_Bear_Ursus_thibetanus_by_Dr._Raju_Kasambe_01.jpg), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The original bytes are unchanged; the UI crops their display. Source and license links accompany that image. Official publisher images retain their original attribution and the existing dataset's usage-review policy in `data/demo/REVIEW.md`.

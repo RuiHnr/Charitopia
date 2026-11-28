@@ -19,7 +19,7 @@ import {
 import { TOP_UP_EUR } from "@/lib/donations";
 import { formatEur } from "@/lib/format";
 import { toGlobeLayers } from "@/lib/globe-layers";
-import { PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
+import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import { toOrganizationTiles } from "@/lib/organization-row";
 import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
 import type { SearchResult } from "@/lib/search";
@@ -28,6 +28,7 @@ import { CoinWallet } from "./CoinWallet";
 import type { GlobeFocus, GlobeStage } from "./Globe";
 import { GlobeSearch } from "./GlobeSearch";
 import { OrganizationRow } from "./OrganizationRow";
+import { OrganizationCard } from "./OrganizationCard";
 import { ProjectCard } from "./ProjectCard";
 import { ReviewDialog } from "./ReviewDialog";
 import { TopBar } from "./TopBar";
@@ -121,7 +122,7 @@ function DonateLayer({ data, stage, buildings, archetype, onReset: onDonorReset,
   const [sendError, setSendError] = useState<string | null>(null);
   const [toppingUp, setToppingUp] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<DonationTarget | null>(null);
   const bottomUiRef = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<GlobeFocus | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -202,31 +203,35 @@ function DonateLayer({ data, stage, buildings, archetype, onReset: onDonorReset,
     onDonorReset();
   };
 
-  // Pins are plain DOM built by globe.gl, so their clicks and keys are caught here as they bubble up.
-  const pinFromEvent = (target: EventTarget) =>
-    target instanceof Element
-      ? target.closest(`[${PROJECT_DROP_ATTRIBUTE}]`)?.getAttribute(PROJECT_DROP_ATTRIBUTE)
-      : null;
-  const onPinClick = (e: MouseEvent) => {
-    const projectId = pinFromEvent(e.target);
-    if (projectId) setSelectedProjectId(projectId);
+  const onPick = useCallback((result: Pick<SearchResult, "kind" | "id" | "lat" | "lng">) => {
+    const target = { kind: result.kind, id: result.id };
+    setFocus({ lat: result.lat, lng: result.lng, selected: target });
+    setSelected(target);
+  }, []);
+
+  // Globe markers and organization tiles share delegation; tiles retain their coin drop areas.
+  const pickFromEvent = (target: EventTarget) => {
+    if (!(target instanceof Element)) return;
+    const element = target.closest(`[${PROJECT_DROP_ATTRIBUTE}], [${ORGANIZATION_DROP_ATTRIBUTE}]`);
+    const projectId = element?.getAttribute(PROJECT_DROP_ATTRIBUTE);
+    const organizationId = element?.getAttribute(ORGANIZATION_DROP_ATTRIBUTE);
+    const project = data.projects.find((p) => p.id === projectId);
+    const organization = data.organizations.find((o) => o.id === organizationId);
+    if (project) onPick({ kind: "project", id: project.id, lat: project.lat, lng: project.lng });
+    else if (organization) onPick({ kind: "organization", id: organization.id, ...organization.headquarters });
   };
+  const onPinClick = (e: MouseEvent) => pickFromEvent(e.target);
   const onPinKeyDown = (e: KeyboardEvent) => {
     if (e.key !== "Enter" && e.key !== " ") return;
-    const projectId = pinFromEvent(e.target);
-    if (!projectId) return;
+    // Native tile buttons already synthesize clicks; only globe.gl's role buttons need this.
+    if (!(e.target instanceof Element) || e.target.getAttribute("role") !== "button") return;
     e.preventDefault();
-    setSelectedProjectId(projectId);
+    pickFromEvent(e.target);
   };
-  const closeCard = useCallback(() => setSelectedProjectId(null), []);
-  const selectedProject = data.projects.find((p) => p.id === selectedProjectId);
-  const selectedOrganization = data.organizations.find((o) => o.id === selectedProject?.organizationId);
-
-  const onPick = useCallback((result: SearchResult) => {
-    setFocus({ lat: result.lat, lng: result.lng, selected: { kind: result.kind, id: result.id } });
-    // A picked project also opens its card; an organization has no card, so any open one closes.
-    setSelectedProjectId(result.kind === "project" ? result.id : null);
-  }, []);
+  const closeCard = useCallback(() => setSelected(null), []);
+  const selectedProject = selected?.kind === "project" ? data.projects.find((p) => p.id === selected.id) : undefined;
+  const projectOrganization = data.organizations.find((o) => o.id === selectedProject?.organizationId);
+  const selectedOrganization = selected?.kind === "organization" ? data.organizations.find((o) => o.id === selected.id) : undefined;
 
   return (
     <div className="relative size-full" onClick={onPinClick} onKeyDown={onPinKeyDown}>
@@ -247,15 +252,25 @@ function DonateLayer({ data, stage, buildings, archetype, onReset: onDonorReset,
 
       {/* reducedMotion="user": with the OS setting on, the card fades without sliding. */}
       <MotionConfig reducedMotion="user">
-        <AnimatePresence>
-          {real && selectedProject && selectedOrganization && (
+        <AnimatePresence mode="wait">
+          {real && selectedProject && projectOrganization && (
             <ProjectCard
               key={selectedProject.id}
               project={selectedProject}
-              organization={selectedOrganization}
+              organization={projectOrganization}
               funded={fundedIds?.includes(selectedProject.id) ?? false}
               avoidRef={bottomUiRef}
               onClose={closeCard}
+            />
+          )}
+          {real && selectedOrganization && (
+            <OrganizationCard
+              key={`organization-${selectedOrganization.id}`}
+              organization={selectedOrganization}
+              projects={data.projects.filter((p) => p.organizationId === selectedOrganization.id)}
+              avoidRef={bottomUiRef}
+              onClose={closeCard}
+              onProject={(project) => onPick({ kind: "project", id: project.id, lat: project.lat, lng: project.lng })}
             />
           )}
         </AnimatePresence>

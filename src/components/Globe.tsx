@@ -62,12 +62,16 @@ function headquartersElement(hq: HeadquartersMarker, allocated: boolean, selecte
   // wrapper with `transform`, so the scale lives on the inner square: scaling the positioned
   // element itself would scale its screen offset too.
   const wrapper = document.createElement("div");
-  wrapper.className = "group pointer-events-auto p-2";
+  wrapper.className = "group pointer-events-auto cursor-pointer p-2 outline-none";
+  wrapper.dataset.hqId = hq.id;
+  wrapper.tabIndex = 0;
+  wrapper.setAttribute("role", "button");
+  wrapper.setAttribute("aria-label", `Open ${hq.label}`);
   wrapper.setAttribute(ORGANIZATION_DROP_ATTRIBUTE, hq.id);
   wrapper.title = hq.label;
   const square = document.createElement("div");
   square.className = [
-    "size-3 rounded-sm border-2 border-surface bg-fg transition-transform duration-200 ease-out group-data-active:scale-150",
+    "size-3 rounded-sm border-2 border-surface bg-fg group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring transition-transform duration-200 ease-out group-data-active:scale-150",
     // Selected (picked in search) wins over allocated, as on pins. Otherwise the gold ring while a
     // coin hovers is the DESIGN.md drop-target cue: money goes here, it isn't a click.
     selected
