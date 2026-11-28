@@ -143,6 +143,7 @@ function DonateLayer({
   const organizationRailRef = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<GlobeFocus | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [organizationTypes, setOrganizationTypes] = useState<Category[]>([]);
 
   useEffect(() => {
@@ -231,6 +232,7 @@ function DonateLayer({
     const target = { kind: result.kind, id: result.id };
     setFocus({ lat: result.lat, lng: result.lng, selected: target });
     setSelected(target);
+    if (window.matchMedia("(max-width: 639px)").matches) setSidebarOpen(false);
   }, [shown, onRecommendationChange]);
 
   // Globe markers and organization tiles share delegation; tiles retain their coin drop areas.
@@ -263,6 +265,11 @@ function DonateLayer({
       {real && (
         <TopBar
           active="globe"
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => {
+            if (!sidebarOpen && window.matchMedia("(max-width: 639px)").matches) setSelected(null);
+            setSidebarOpen((open) => !open);
+          }}
           onReset={onReset}
           search={<GlobeSearch data={data} onPick={onPick} open={searchOpen} onOpenChange={setSearchOpen} />}
           archetype={archetype}
@@ -329,7 +336,7 @@ function DonateLayer({
         </div>
       </div>
       {real && (
-        <div ref={organizationRailRef} className={`pointer-events-auto absolute right-4 top-24 bottom-1/2 max-w-full flex-col items-end sm:bottom-4 sm:flex ${selectedProject || selectedOrganization ? "hidden" : "flex"}`}>
+        <div ref={organizationRailRef} className={`pointer-events-auto absolute right-4 top-24 bottom-1/2 max-w-full flex-col items-end sm:bottom-4 ${sidebarOpen ? "flex" : "hidden"}`}>
           <OrganizationRow
             selectedTypes={organizationTypes}
             recommendationOn={recommendationOn}

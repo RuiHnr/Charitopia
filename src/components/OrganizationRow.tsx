@@ -37,7 +37,7 @@ const MIN_WIDTH = 160;
 const WIDTH_STEP = 16;
 
 const tileClass =
-  "flex w-full shrink-0 snap-start justify-center flex-col items-center gap-1 rounded-lg bg-surface p-3 text-center shadow-sm transition-transform duration-200 ease-out";
+  "flex h-36 w-full shrink-0 snap-start justify-center flex-col items-center gap-1 rounded-lg bg-surface p-3 text-center shadow-sm transition-transform duration-200 ease-out";
 
 function Tile({ tile, allocated }: { tile: OrganizationTile; allocated: boolean }) {
   const categoryLabel = tile.category && CATEGORY_LABEL[tile.category];
@@ -88,7 +88,7 @@ type OrganizationRowProps = {
 /** The Organization row (GLOSSARY): drop a coin on a tile to give to the whole organization. */
 export function OrganizationRow({ tiles, selectedTypes, recommendationOn, onFilterChange, allocatedKeys, onShowAll }: OrganizationRowProps) {
   const [open, setOpen] = useState(false);
-  const [widthIndex, setWidthIndex] = useState(0);
+  const [widthIndex, setWidthIndex] = useState(2);
   const [maxIndex, setMaxIndex] = useState(PANEL_WIDTHS.length - 1);
   const drag = useRef<{ x: number; index: number } | null>(null);
   useEffect(() => {
@@ -122,6 +122,7 @@ export function OrganizationRow({ tiles, selectedTypes, recommendationOn, onFilt
   return (
     <section
       ref={root}
+      id="organization-panel"
       aria-label="Organizations"
       onKeyDown={(event) => {
         if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); }
