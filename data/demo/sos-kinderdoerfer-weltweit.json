@@ -1,0 +1,180 @@
+{
+  "organization": {
+    "id": "sos-kinderdoerfer-weltweit",
+    "name": {
+      "value": "SOS-Kinderdörfer weltweit",
+      "source": "https://api.betterplace.org/de/api_v4/organisations/892.json"
+    },
+    "websiteUrl": {
+      "value": "https://www.sos-kinderdoerfer.de",
+      "source": "https://api.betterplace.org/de/api_v4/organisations/892.json"
+    },
+    "headquarters": {
+      "value": {
+        "city": "München",
+        "country": "Deutschland",
+        "lat": 48.13410186767578,
+        "lng": 11.53219985961914
+      },
+      "source": "https://api.betterplace.org/de/api_v4/organisations/892.json"
+    },
+    "administrationPct": {
+      "value": 2.54,
+      "source": "https://www.sos-kinderdoerfer.de/getmedia/3fdf1bba-2f7b-434d-b5f3-b58e2aeb66cb/Jahresbericht-2024-SOS-Kinderdoerfer.pdf#page=20"
+    },
+    "fundraisingPct": {
+      "value": 18.94,
+      "source": "https://www.sos-kinderdoerfer.de/getmedia/3fdf1bba-2f7b-434d-b5f3-b58e2aeb66cb/Jahresbericht-2024-SOS-Kinderdoerfer.pdf#page=20"
+    },
+    "programPct": {
+      "value": 77.02,
+      "source": "https://www.sos-kinderdoerfer.de/getmedia/3fdf1bba-2f7b-434d-b5f3-b58e2aeb66cb/Jahresbericht-2024-SOS-Kinderdoerfer.pdf#page=20"
+    },
+    "seal": null,
+    "annualReportUrl": {
+      "value": "https://www.sos-kinderdoerfer.de/getmedia/3fdf1bba-2f7b-434d-b5f3-b58e2aeb66cb/Jahresbericht-2024-SOS-Kinderdoerfer.pdf#page=20",
+      "source": "https://www.sos-kinderdoerfer.de/getmedia/3fdf1bba-2f7b-434d-b5f3-b58e2aeb66cb/Jahresbericht-2024-SOS-Kinderdoerfer.pdf#page=20"
+    },
+    "otherPct": {
+      "value": 1.49,
+      "source": "https://www.sos-kinderdoerfer.de/getmedia/3fdf1bba-2f7b-434d-b5f3-b58e2aeb66cb/Jahresbericht-2024-SOS-Kinderdoerfer.pdf#page=20"
+    }
+  },
+  "projects": [
+    {
+      "id": "sos-kinderdoerfer-weltweit-106406",
+      "title": {
+        "value": "Nothilfe-Maßnahmen für Kinder und Familien in der Ukraine",
+        "source": "https://www.betterplace.org/de/projects/106406-nothilfe-massnahmen-fuer-kinder-und-familien-in-der-ukraine"
+      },
+      "location": {
+        "value": {
+          "country": "Ukraine",
+          "lat": 50.51108300000001,
+          "lng": 30.7909
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/106406.json"
+      },
+      "category": {
+        "value": "emergency",
+        "source": "https://www.betterplace.org/de/projects/106406-nothilfe-massnahmen-fuer-kinder-und-familien-in-der-ukraine"
+      },
+      "goal": {
+        "value": "EUR 831260.00 fundraising target; EUR 770873.85 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/106406.json"
+      },
+      "progressPct": {
+        "value": 92,
+        "source": "https://api.betterplace.org/de/api_v4/projects/106406.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 15,
+          "label": "baby-food package"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/106406/needs/407203.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/106/406/fill_730x380_bp1658422449_ukraine_luhansk_2019_fsp_foto-maxim-shemet._web-2.jpg",
+            "credit": "Published by SOS-Kinderdörfer weltweit on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/106406.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/106406.json"
+        }
+      ]
+    },
+    {
+      "id": "sos-kinderdoerfer-weltweit-115085",
+      "title": {
+        "value": "Hungersnot in Ostafrika",
+        "source": "https://www.betterplace.org/de/projects/115085-hungersnot-in-ostafrika"
+      },
+      "location": {
+        "value": {
+          "country": "Äthiopien",
+          "lat": 8.9806034,
+          "lng": 38.75776050000001
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/115085.json"
+      },
+      "category": {
+        "value": "community",
+        "source": "https://www.betterplace.org/de/projects/115085-hungersnot-in-ostafrika"
+      },
+      "goal": {
+        "value": "EUR 105600.00 fundraising target; EUR 876.54 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/115085.json"
+      },
+      "progressPct": {
+        "value": 1,
+        "source": "https://api.betterplace.org/de/api_v4/projects/115085.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 6,
+          "label": "emergency food provision for one child"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/115085/needs/435587.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/115/085/fill_730x380_bp1667460401_kinder-kenya-marsabit_nothilfe_foto-rory-sheldon_31_2560x960_b.jpg",
+            "credit": "Published by SOS-Kinderdörfer weltweit on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/115085.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/115085.json"
+        }
+      ]
+    },
+    {
+      "id": "sos-kinderdoerfer-weltweit-3281",
+      "title": {
+        "value": "SOS-Kinderdörfer: Nothilfe-Maßnahmen weltweit",
+        "source": "https://www.betterplace.org/de/projects/3281-sos-kinderdoerfer-nothilfe-massnahmen-weltweit"
+      },
+      "location": {
+        "value": {
+          "country": "Somalia",
+          "lat": 5.152149,
+          "lng": 46.199616
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/3281.json"
+      },
+      "category": {
+        "value": "emergency",
+        "source": "https://www.betterplace.org/de/projects/3281-sos-kinderdoerfer-nothilfe-massnahmen-weltweit"
+      },
+      "goal": {
+        "value": "EUR 265596.94 fundraising target; EUR 224496.23 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/3281.json"
+      },
+      "progressPct": {
+        "value": 84,
+        "source": "https://api.betterplace.org/de/api_v4/projects/3281.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 600,
+          "label": "emergency food-parcel budget (published funding need)"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/3281/needs/451105.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/003/281/fill_730x380_bp1658234491_nothilfe-corona-042020.jpg",
+            "credit": "Published by SOS-Kinderdörfer weltweit on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/3281.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/3281.json"
+        }
+      ]
+    }
+  ]
+}

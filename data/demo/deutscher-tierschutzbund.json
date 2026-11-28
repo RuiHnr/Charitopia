@@ -1,0 +1,180 @@
+{
+  "organization": {
+    "id": "deutscher-tierschutzbund",
+    "name": {
+      "value": "Deutscher Tierschutzbund e.V.",
+      "source": "https://api.betterplace.org/de/api_v4/organisations/14494.json"
+    },
+    "websiteUrl": {
+      "value": "https://www.tierschutzbund.de",
+      "source": "https://api.betterplace.org/de/api_v4/organisations/14494.json"
+    },
+    "headquarters": {
+      "value": {
+        "city": "Bonn",
+        "country": "Deutschland",
+        "lat": 50.70632,
+        "lng": 7.12299
+      },
+      "source": "https://api.betterplace.org/de/api_v4/organisations/14494.json"
+    },
+    "administrationPct": {
+      "value": 6.3,
+      "source": "https://www.lobbyregister.bundestag.de/media/24/52/871467/Tierschutzbund_Jahresbericht.pdf#page=63"
+    },
+    "fundraisingPct": {
+      "value": 19.5,
+      "source": "https://www.lobbyregister.bundestag.de/media/24/52/871467/Tierschutzbund_Jahresbericht.pdf#page=63"
+    },
+    "programPct": {
+      "value": 60.7,
+      "source": "https://www.lobbyregister.bundestag.de/media/24/52/871467/Tierschutzbund_Jahresbericht.pdf#page=63"
+    },
+    "seal": null,
+    "annualReportUrl": {
+      "value": "https://www.lobbyregister.bundestag.de/media/24/52/871467/Tierschutzbund_Jahresbericht.pdf#page=63",
+      "source": "https://www.lobbyregister.bundestag.de/media/24/52/871467/Tierschutzbund_Jahresbericht.pdf#page=63"
+    },
+    "otherPct": {
+      "value": 13.5,
+      "source": "https://www.lobbyregister.bundestag.de/media/24/52/871467/Tierschutzbund_Jahresbericht.pdf#page=63"
+    }
+  },
+  "projects": [
+    {
+      "id": "deutscher-tierschutzbund-36609",
+      "title": {
+        "value": "Tierschutzzentrum Odessa / Ukraine",
+        "source": "https://www.betterplace.org/de/projects/36609-tierschutzzentrum-odessa-ukraine"
+      },
+      "location": {
+        "value": {
+          "country": "Ukraine",
+          "lat": 46.48572,
+          "lng": 30.74383
+        },
+        "source": "https://www.geonames.org/698740/odesa.html"
+      },
+      "category": {
+        "value": "animals",
+        "source": "https://www.betterplace.org/de/projects/36609-tierschutzzentrum-odessa-ukraine"
+      },
+      "goal": {
+        "value": "EUR 10500.00 fundraising target; EUR 4855.00 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/36609.json"
+      },
+      "progressPct": {
+        "value": 46,
+        "source": "https://api.betterplace.org/de/api_v4/projects/36609.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 50,
+          "label": "street-animal neutering procedure (average)"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/36609/needs/384952.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/036/609/fill_730x380_e6d95392-d8ad-4389-8e2d-a4608aff654b.jpg",
+            "credit": "Published by Deutscher Tierschutzbund e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/36609.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/36609.json"
+        }
+      ]
+    },
+    {
+      "id": "deutscher-tierschutzbund-135492",
+      "title": {
+        "value": "Tierschutzzentrum Weidefeld",
+        "source": "https://www.betterplace.org/de/projects/135492-tierschutzzentrum-weidefeld"
+      },
+      "location": {
+        "value": {
+          "country": "Deutschland",
+          "lat": 54.64726200000001,
+          "lng": 10.0105701
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/135492.json"
+      },
+      "category": {
+        "value": "animals",
+        "source": "https://www.betterplace.org/de/projects/135492-tierschutzzentrum-weidefeld"
+      },
+      "goal": {
+        "value": "EUR 27699.00 fundraising target; EUR 1788.50 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/135492.json"
+      },
+      "progressPct": {
+        "value": 6,
+        "source": "https://api.betterplace.org/de/api_v4/projects/135492.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 20,
+          "label": "25 kg bag of maize for rescued pigs"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/135492/needs/569659.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/135/492/fill_730x380_3945b6a9-5ac8-4a77-aa6c-001006c0a414.jpg",
+            "credit": "Published by Deutscher Tierschutzbund e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/135492.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/135492.json"
+        }
+      ]
+    },
+    {
+      "id": "deutscher-tierschutzbund-186825",
+      "title": {
+        "value": "Gemeinsam für Igel in Not – Hilfe für verletzte und geschwächte Wildtiere",
+        "source": "https://www.betterplace.org/de/projects/186825-gemeinsam-fuer-igel-in-not-hilfe-fuer-verletzte-und-geschwaechte-wildtiere"
+      },
+      "location": {
+        "value": {
+          "country": "Deutschland",
+          "lat": 54.64724640000001,
+          "lng": 10.0105019
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/186825.json"
+      },
+      "category": {
+        "value": "animals",
+        "source": "https://www.betterplace.org/de/projects/186825-gemeinsam-fuer-igel-in-not-hilfe-fuer-verletzte-und-geschwaechte-wildtiere"
+      },
+      "goal": {
+        "value": "EUR 11000.00 fundraising target; EUR 333.00 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/186825.json"
+      },
+      "progressPct": {
+        "value": 3,
+        "source": "https://api.betterplace.org/de/api_v4/projects/186825.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 3000,
+          "label": "hedgehog care and feeding budget"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/186825/needs/818263.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/186/825/fill_730x380_b822577b-c512-43c4-9869-e5c2d71bd42f.png",
+            "credit": "Published by Deutscher Tierschutzbund e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/186825.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/186825.json"
+        }
+      ]
+    }
+  ]
+}

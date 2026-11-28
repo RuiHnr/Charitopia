@@ -1,0 +1,370 @@
+{
+  "capturedOn": "2026-11-28",
+  "reviewStatus": "pending-human-review",
+  "projects": [
+    {
+      "projectId": "welthungerhilfe-148716",
+      "source": "https://api.betterplace.org/de/api_v4/projects/148716.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/148716-schulmahlzeiten-fuer-burundi-bildung-durch-ernaehrung-sichern",
+      "goalCents": 4760800,
+      "raisedCents": 3570800,
+      "progressPct": 75,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 639907,
+        "source": "https://api.betterplace.org/de/api_v4/projects/148716/needs/639907.json",
+        "requestedCents": 43000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/148/716/fill_730x380_37aa956a-9074-44a4-a3ed-78eda9342db0.png",
+        "localPath": "/demo/148716.jpg",
+        "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "welthungerhilfe-102664",
+      "source": "https://api.betterplace.org/de/api_v4/projects/102664.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/102664-gemeinsam-gegen-hunger-1000-tage-entscheiden-ueber-ein-ganzes-leben",
+      "goalCents": 7072600,
+      "raisedCents": 4623532,
+      "progressPct": 65,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 357291,
+        "source": "https://api.betterplace.org/de/api_v4/projects/102664/needs/357291.json",
+        "requestedCents": 6000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/102/664/fill_730x380_bp1658401476_ETH2020WIA151__1_.jpg",
+        "localPath": "/demo/102664.jpg",
+        "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "welthungerhilfe-115579",
+      "source": "https://api.betterplace.org/de/api_v4/projects/115579.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/115579-vergessene-krisen-suedsudan-indenfokus",
+      "goalCents": 1760000,
+      "raisedCents": 1297223,
+      "progressPct": 73,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 798155,
+        "source": "https://api.betterplace.org/de/api_v4/projects/115579/needs/798155.json",
+        "requestedCents": 60000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/115/579/fill_730x380_233bae9f-92f9-4cfe-8b6b-b26b55598b70.png",
+        "localPath": "/demo/115579.jpg",
+        "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "welthungerhilfe-106625",
+      "source": "https://api.betterplace.org/de/api_v4/projects/106625.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/106625-humanitaere-hilfe-fuer-die-menschen-in-der-ukraine",
+      "goalCents": 7137900,
+      "raisedCents": 3886397,
+      "progressPct": 54,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 401377,
+        "source": "https://api.betterplace.org/de/api_v4/projects/106625/needs/401377.json",
+        "requestedCents": 500000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/106/625/fill_730x380_bp1658423751_csm_2022-flucht-krieg-ukraine-c-stefanie-glinski_2d243e6062.jpg",
+        "localPath": "/demo/106625.jpg",
+        "credit": "© Stefanie Glinski / Welthungerhilfe",
+        "creditSource": "https://www.welthungerhilfe.de/spenden"
+      }
+    },
+    {
+      "projectId": "welthungerhilfe-132921",
+      "source": "https://api.betterplace.org/de/api_v4/projects/132921.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/132921-klimawandel-kennt-keine-grenzen",
+      "goalCents": 4205000,
+      "raisedCents": 2537700,
+      "progressPct": 60,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 546696,
+        "source": "https://api.betterplace.org/de/api_v4/projects/132921/needs/546696.json",
+        "requestedCents": 250000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/132/921/fill_730x380_dab894fb-a9ae-45ed-8f0e-24f2d8eb2328.png",
+        "localPath": "/demo/132921.png",
+        "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "welthungerhilfe-153672",
+      "source": "https://api.betterplace.org/de/api_v4/projects/153672.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/153672-sudan-groesste-hungerkrise-weltweit",
+      "goalCents": 1760000,
+      "raisedCents": 428912,
+      "progressPct": 24,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 662940,
+        "source": "https://api.betterplace.org/de/api_v4/projects/153672/needs/662940.json",
+        "requestedCents": 250000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/153/672/fill_730x380_a2aa7139-9ada-416e-a339-a486e66f36cf.jpg",
+        "localPath": "/demo/153672.jpg",
+        "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "sos-kinderdoerfer-weltweit-106406",
+      "source": "https://api.betterplace.org/de/api_v4/projects/106406.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/106406-nothilfe-massnahmen-fuer-kinder-und-familien-in-der-ukraine",
+      "goalCents": 83126000,
+      "raisedCents": 77087385,
+      "progressPct": 92,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 407203,
+        "source": "https://api.betterplace.org/de/api_v4/projects/106406/needs/407203.json",
+        "requestedCents": 75000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/106/406/fill_730x380_bp1658422449_ukraine_luhansk_2019_fsp_foto-maxim-shemet._web-2.jpg",
+        "localPath": "/demo/106406.jpg",
+        "credit": "Published by SOS-Kinderdörfer weltweit on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "sos-kinderdoerfer-weltweit-115085",
+      "source": "https://api.betterplace.org/de/api_v4/projects/115085.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/115085-hungersnot-in-ostafrika",
+      "goalCents": 10560000,
+      "raisedCents": 87654,
+      "progressPct": 1,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 435587,
+        "source": "https://api.betterplace.org/de/api_v4/projects/115085/needs/435587.json",
+        "requestedCents": 120000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/115/085/fill_730x380_bp1667460401_kinder-kenya-marsabit_nothilfe_foto-rory-sheldon_31_2560x960_b.jpg",
+        "localPath": "/demo/115085.jpg",
+        "credit": "Published by SOS-Kinderdörfer weltweit on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "sos-kinderdoerfer-weltweit-3281",
+      "source": "https://api.betterplace.org/de/api_v4/projects/3281.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/3281-sos-kinderdoerfer-nothilfe-massnahmen-weltweit",
+      "goalCents": 26559694,
+      "raisedCents": 22449623,
+      "progressPct": 84,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 451105,
+        "source": "https://api.betterplace.org/de/api_v4/projects/3281/needs/451105.json",
+        "requestedCents": 60000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/003/281/fill_730x380_bp1658234491_nothilfe-corona-042020.jpg",
+        "localPath": "/demo/3281.jpg",
+        "credit": "Published by SOS-Kinderdörfer weltweit on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "german-doctors-181822",
+      "source": "https://api.betterplace.org/de/api_v4/projects/181822.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/181822-kampf-gegen-ebola-helfen-sie-den-menschen-in-uganda",
+      "goalCents": 1162000,
+      "raisedCents": 0,
+      "progressPct": 0,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 787848,
+        "source": "https://api.betterplace.org/de/api_v4/projects/181822/needs/787848.json",
+        "requestedCents": 8300
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/181/822/fill_730x380_7b0b926d-7b9f-400b-881c-c4dc3242e0c6.jpg",
+        "localPath": "/demo/181822.jpg",
+        "credit": "Published by German Doctors e.V. on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "german-doctors-107080",
+      "source": "https://api.betterplace.org/de/api_v4/projects/107080.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/107080-ukraine-nothilfe-medizinische-hilfe-im-krisengebiet",
+      "goalCents": 14041000,
+      "raisedCents": 11449531,
+      "progressPct": 81,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 690918,
+        "source": "https://api.betterplace.org/de/api_v4/projects/107080/needs/690918.json",
+        "requestedCents": 10000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/107/080/fill_730x380_bp1658426568_betterplace-ukraine.jpg",
+        "localPath": "/demo/107080.jpg",
+        "credit": "Published by German Doctors e.V. on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "deutscher-tierschutzbund-36609",
+      "source": "https://api.betterplace.org/de/api_v4/projects/36609.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/36609-tierschutzzentrum-odessa-ukraine",
+      "goalCents": 1050000,
+      "raisedCents": 485500,
+      "progressPct": 46,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 384952,
+        "source": "https://api.betterplace.org/de/api_v4/projects/36609/needs/384952.json",
+        "requestedCents": 375000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/036/609/fill_730x380_e6d95392-d8ad-4389-8e2d-a4608aff654b.jpg",
+        "localPath": "/demo/36609.jpg",
+        "credit": "Published by Deutscher Tierschutzbund e.V. on betterplace.org; photographer not named in API."
+      },
+      "locationNote": "City-level Odesa pin from GeoNames 698740; replaces incorrect country-center coordinates in the project API. Not an exact shelter address."
+    },
+    {
+      "projectId": "deutscher-tierschutzbund-135492",
+      "source": "https://api.betterplace.org/de/api_v4/projects/135492.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/135492-tierschutzzentrum-weidefeld",
+      "goalCents": 2769900,
+      "raisedCents": 178850,
+      "progressPct": 6,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 569659,
+        "source": "https://api.betterplace.org/de/api_v4/projects/135492/needs/569659.json",
+        "requestedCents": 100000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/135/492/fill_730x380_3945b6a9-5ac8-4a77-aa6c-001006c0a414.jpg",
+        "localPath": "/demo/135492.jpg",
+        "credit": "Published by Deutscher Tierschutzbund e.V. on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "deutscher-tierschutzbund-186825",
+      "source": "https://api.betterplace.org/de/api_v4/projects/186825.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/186825-gemeinsam-fuer-igel-in-not-hilfe-fuer-verletzte-und-geschwaechte-wildtiere",
+      "goalCents": 1100000,
+      "raisedCents": 33300,
+      "progressPct": 3,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 818263,
+        "source": "https://api.betterplace.org/de/api_v4/projects/186825/needs/818263.json",
+        "requestedCents": 300000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/186/825/fill_730x380_b822577b-c512-43c4-9869-e5c2d71bd42f.png",
+        "localPath": "/demo/186825.jpg",
+        "credit": "Published by Deutscher Tierschutzbund e.V. on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "sos-kinderdorf-141768",
+      "source": "https://api.betterplace.org/de/api_v4/projects/141768.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/141768-wir-staerken-demokratie",
+      "goalCents": 2160000,
+      "raisedCents": 9900,
+      "progressPct": 1,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 603935,
+        "source": "https://api.betterplace.org/de/api_v4/projects/141768/needs/603935.json",
+        "requestedCents": 45000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/141/768/fill_730x380_2dfbada4-98c8-4d24-89de-af6381a224e2.jpg",
+        "localPath": "/demo/141768.jpg",
+        "credit": "Published by SOS-Kinderdorf e.V. on betterplace.org; photographer not named in API."
+      },
+      "locationNote": "Gera city-level pin, GeoNames2921232. The project description and official SOS page identify the democracy-education work in Gera; replaces the publisher headquarters geotag in Munich.",
+      "locationEvidence": "https://www.sos-kinderdorf.de/kinderdorf-thueringen/angebot/demokratie-familienbildung-gera"
+    },
+    {
+      "projectId": "sos-kinderdorf-159829",
+      "source": "https://api.betterplace.org/de/api_v4/projects/159829.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/159829-hoffnung-fuer-kinder-in-gaza",
+      "goalCents": 5000000,
+      "raisedCents": 602600,
+      "progressPct": 12,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 689121,
+        "source": "https://api.betterplace.org/de/api_v4/projects/159829/needs/689121.json",
+        "requestedCents": 50000
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/159/829/fill_730x380_2ff3424f-4a99-45e5-b5c9-8c2b432397e4.jpg",
+        "localPath": "/demo/159829.jpg",
+        "credit": "Published by SOS-Kinderdorf e.V. on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "primaklima-141633",
+      "source": "https://api.betterplace.org/de/api_v4/projects/141633.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/141633-neue-baeume-fuer-den-klimaschutz-dein-wald-fuer-hartmannsgruen",
+      "goalCents": 787500,
+      "raisedCents": 255310,
+      "progressPct": 32,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 594526,
+        "source": "https://api.betterplace.org/de/api_v4/projects/141633/needs/594526.json",
+        "requestedCents": 787500
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/141/633/fill_730x380_332785e8-6da4-4957-8a8a-ef11c1b27ed3.jpg",
+        "localPath": "/demo/141633.jpg",
+        "credit": "Published by PRIMAKLIMA e.V. on betterplace.org; photographer not named in API."
+      }
+    },
+    {
+      "projectId": "welthungerhilfe-119297",
+      "source": "https://api.betterplace.org/de/api_v4/projects/119297.json",
+      "platformUrl": "https://www.betterplace.org/de/projects/119297-erdbeben-in-der-tuerkischen-grenzregion-bitte-spende-fuer-nothilfe",
+      "goalCents": 1999800,
+      "raisedCents": 1296248,
+      "progressPct": 64,
+      "closedAt": null,
+      "donationsProhibited": false,
+      "need": {
+        "id": 463316,
+        "source": "https://api.betterplace.org/de/api_v4/projects/119297/needs/463316.json",
+        "requestedCents": 999900
+      },
+      "photo": {
+        "remoteUrl": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/119/297/fill_730x380_e3355d62-f05d-4e1d-ae0a-cb10e0997a42.png",
+        "localPath": "/demo/119297.jpg",
+        "credit": "Published by Deutsche Welthungerhilfe e.V. on betterplace.org; photographer not named in API."
+      }
+    }
+  ]
+}

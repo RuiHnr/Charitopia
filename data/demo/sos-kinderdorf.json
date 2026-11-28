@@ -1,0 +1,131 @@
+{
+  "organization": {
+    "id": "sos-kinderdorf",
+    "name": {
+      "value": "SOS-Kinderdorf e.V.",
+      "source": "https://api.betterplace.org/de/api_v4/organisations/6697.json"
+    },
+    "websiteUrl": {
+      "value": "https://www.sos-kinderdorf.de",
+      "source": "https://api.betterplace.org/de/api_v4/organisations/6697.json"
+    },
+    "headquarters": {
+      "value": {
+        "city": "München",
+        "country": "Deutschland",
+        "lat": 48.15859985351562,
+        "lng": 11.52579975128174
+      },
+      "source": "https://api.betterplace.org/de/api_v4/organisations/6697.json"
+    },
+    "administrationPct": {
+      "value": 4.4,
+      "source": "https://www.sos-kinderdorf.de/service/download/Zahlen%20und%20Fakten%20des%20SOS-Kinderdorf%20e.V.?id=223484"
+    },
+    "fundraisingPct": {
+      "value": 7.9,
+      "source": "https://www.sos-kinderdorf.de/service/download/Zahlen%20und%20Fakten%20des%20SOS-Kinderdorf%20e.V.?id=223484"
+    },
+    "programPct": {
+      "value": 87.7,
+      "source": "https://www.sos-kinderdorf.de/service/download/Zahlen%20und%20Fakten%20des%20SOS-Kinderdorf%20e.V.?id=223484"
+    },
+    "seal": null,
+    "annualReportUrl": {
+      "value": "https://www.sos-kinderdorf.de/service/download/Zahlen%20und%20Fakten%20des%20SOS-Kinderdorf%20e.V.?id=223484",
+      "source": "https://www.sos-kinderdorf.de/service/download/Zahlen%20und%20Fakten%20des%20SOS-Kinderdorf%20e.V.?id=223484"
+    }
+  },
+  "projects": [
+    {
+      "id": "sos-kinderdorf-141768",
+      "title": {
+        "value": "Wir stärken Demokratie",
+        "source": "https://www.betterplace.org/de/projects/141768-wir-staerken-demokratie"
+      },
+      "location": {
+        "value": {
+          "country": "Deutschland",
+          "lat": 50.88029,
+          "lng": 12.08187
+        },
+        "source": "https://www.geonames.org/2921232/gera.html"
+      },
+      "category": {
+        "value": "education",
+        "source": "https://www.betterplace.org/de/projects/141768-wir-staerken-demokratie"
+      },
+      "goal": {
+        "value": "EUR 21600.00 fundraising target; EUR 99.00 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/141768.json"
+      },
+      "progressPct": {
+        "value": 1,
+        "source": "https://api.betterplace.org/de/api_v4/projects/141768.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 450,
+          "label": "four-day civic-education session for 35 young people"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/141768/needs/603935.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/141/768/fill_730x380_2dfbada4-98c8-4d24-89de-af6381a224e2.jpg",
+            "credit": "Published by SOS-Kinderdorf e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/141768.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/141768.json"
+        }
+      ]
+    },
+    {
+      "id": "sos-kinderdorf-159829",
+      "title": {
+        "value": "Hoffnung für Kinder in Gaza",
+        "source": "https://www.betterplace.org/de/projects/159829-hoffnung-fuer-kinder-in-gaza"
+      },
+      "location": {
+        "value": {
+          "country": "Palästina",
+          "lat": 31.5016951,
+          "lng": 34.4668445
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/159829.json"
+      },
+      "category": {
+        "value": "emergency",
+        "source": "https://www.betterplace.org/de/projects/159829-hoffnung-fuer-kinder-in-gaza"
+      },
+      "goal": {
+        "value": "EUR 50000.00 fundraising target; EUR 6026.00 raised on 2026-11-28",
+        "source": "https://api.betterplace.org/de/api_v4/projects/159829.json"
+      },
+      "progressPct": {
+        "value": 12,
+        "source": "https://api.betterplace.org/de/api_v4/projects/159829.json"
+      },
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 500,
+          "label": "psychological first-aid budget"
+        },
+        "source": "https://api.betterplace.org/de/api_v4/projects/159829/needs/689121.json"
+      },
+      "photos": [
+        {
+          "value": {
+            "url": "https://betterplace-assets.betterplace.org/uploads/project/profile_picture/000/159/829/fill_730x380_2ff3424f-4a99-45e5-b5c9-8c2b432397e4.jpg",
+            "credit": "Published by SOS-Kinderdorf e.V. on betterplace.org; photographer not named in API.",
+            "localPath": "/demo/159829.jpg"
+          },
+          "source": "https://api.betterplace.org/de/api_v4/projects/159829.json"
+        }
+      ]
+    }
+  ]
+}

@@ -20,4 +20,6 @@ Extraction validates strict JSON before connecting to the DB. Missing essential 
 node --env-file-if-exists=.env.local scripts/ingest.ts --candidate /tmp/candidate.json
 ```
 
+The issue #3 demo candidates and bundled photos are in `data/demo` and `public/demo`. Read [the dataset review](../data/demo/REVIEW.md) before running `pnpm db:seed`. It replays six candidates through the same interactive review gate, without network access or a Claude key. Non-interactive seeding is rejected before opening the DB. Use a fresh DB path to avoid retaining legacy placeholder rows; approved candidates upsert IDs and never delete unrelated data. Published other expenses are retained as optional `otherPct`, rather than relabeled as program spending.
+
 Edit a candidate to fix errors or ID collisions, then rerun `--candidate` for fresh validation and review. Organization/project IDs are upserted atomically. Projects absent from the candidate remain unchanged; cross-organization project ID collisions abort the transaction. Concurrent record changes require a new review. Complete fact sources and extra fields are retained in `ingestion_records`; compact rows serve the current globe API. The displayed admin share combines administration and fundraising, as defined in the glossary.
