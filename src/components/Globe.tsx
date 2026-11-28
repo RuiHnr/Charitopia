@@ -1,12 +1,16 @@
 "use client";
 
+import { useReducedMotion } from "motion/react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
-import { MeshPhongMaterial } from "three";
+import { MeshLambertMaterial, MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
+import { useLand, type LandFeature } from "@/hooks/useLand";
 import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
+import { createIntroLook, type IntroLook } from "./globe-intro-look";
+import { GLIDE_MS, INTRO_CENTER, introAltitude, OVERVIEW, type IntroBuilding } from "./utopia-content";
 
 /** WebGL can't read CSS variables, so token colors are resolved once at mount. */
 function readToken(name: string): string {
@@ -76,6 +80,22 @@ function headquartersElement(hq: HeadquartersMarker, allocated: boolean, selecte
   return wrapper;
 }
 
+/**
+ * An instant pointOfView jump leaves globe.gl's "behind the globe" check stale, so some markers stay
+ * hidden. A controls `change` event (what a manual rotation sends) makes it re-check every marker.
+ */
+function refreshVisibility(globe: GlobeMethods) {
+  // Next frame: the check reads the camera only after the renderer has applied the jump.
+  requestAnimationFrame(() => globe.controls().dispatchEvent({ type: "change" }));
+}
+
+/**
+ * `intro`: the utopia. Buildings instead of pins, camera locked on Munich.
+ * `twist`: the buildings glide to their real projects while the camera pulls back.
+ * `real`: project pins and headquarters, free to rotate.
+ */
+export type GlobeStage = "intro" | "twist" | "real";
+
 type GlobeProps = {
   layers: GlobeLayers;
   /** `targetKey`s of projects and organizations with coins in the allocation; their pins and
@@ -83,6 +103,9 @@ type GlobeProps = {
   allocatedKeys: ReadonlySet<string>;
   /** Where the camera should fly; a new object flies again, even to the same place. */
   focus: GlobeFocus | null;
+  stage?: GlobeStage;
+  /** Stable objects: globe.gl tracks elements by object identity, which is what lets them glide. */
+  buildings?: readonly IntroBuilding[];
 };
 
 /** A camera target on the globe; `selected` marks that pin or headquarters marker in blue. */
@@ -111,38 +134,81 @@ function isSelected(focus: GlobeFocus | null, kind: GlobeFocus["selected"]["kind
   return focus?.selected.kind === kind && focus.selected.id === id;
 }
 
-type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: HeadquartersMarker };
+type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: HeadquartersMarker } | IntroBuilding;
 
 // react-globe.gl types layer accessors as `(obj: object) => …`; this narrows to our data.
 const item = (d: object) => d as HtmlItem;
-const position = (d: object) => {
-  const i = item(d);
-  return i.kind === "pin" ? i.pin : i.hq;
-};
-const htmlLat = (d: object) => position(d).lat;
-const htmlLng = (d: object) => position(d).lng;
+const NO_BUILDINGS: readonly IntroBuilding[] = [];
+// The texture already paints the land, so the real globe drops the shapes.
+const NO_LAND: LandFeature[] = [];
+// Given a modifier, globe.gl stops hiding markers itself. The intro buildings all stand on the side
+// facing the camera, so they skip the "behind the globe" check, which can lag after a camera jump.
+const keepVisible = () => {};
+// The intro raises the land like a model globe; the twist lowers it back to the real globe's height.
+const INTRO_LAND_ALTITUDE = 0.012;
+const LAND_ALTITUDE = 0.005;
+// Country borders would break the toy look; the twist draws them again until the texture takes over.
+const noStroke = () => null;
 
 // Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl rebuild its layers.
-export const Globe = memo(function Globe({ layers, allocatedKeys, focus }: GlobeProps) {
+export const Globe = memo(function Globe({
+  layers,
+  allocatedKeys,
+  focus,
+  stage = "real",
+  buildings = NO_BUILDINGS,
+}: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
+  const land = useLand();
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   // A pick made while the globe is still mounting would find no ref; `ready` replays it once it can fly.
   const [ready, setReady] = useState(false);
-  const onGlobeReady = useCallback(() => setReady(true), []);
+  const reduceMotion = useReducedMotion();
+  const twisting = stage === "twist";
+  const lastStage = useRef(stage);
 
   useEffect(() => {
     if (!focus || !ready) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     globeRef.current?.pointOfView({ lat: focus.lat, lng: focus.lng, altitude: FOCUS_ALTITUDE }, reduceMotion ? 0 : FLY_MS);
-  }, [focus, ready]);
+  }, [focus, ready, reduceMotion]);
 
-  const ocean = useMemo(() => readToken("--globe-ocean"), []);
+  const colors = useMemo(
+    () => ({
+      ocean: readToken("--globe-ocean"),
+      land: readToken("--globe-land"),
+      coast: readToken("--globe-coast"),
+    }),
+    [],
+  );
+  const introPalette = useMemo(
+    () => ({
+      intro: {
+        ocean: readToken("--globe-intro-ocean"),
+        land: readToken("--globe-intro-land"),
+        coast: readToken("--globe-intro-coast"),
+        cloud: readToken("--globe-intro-cloud"),
+        shadow: readToken("--globe-intro-shadow"),
+      },
+      real: colors,
+    }),
+    [colors],
+  );
 
-  // The ocean color shows until the texture loads, and stays if it never does.
-  const globeMaterial = useMemo(() => new MeshPhongMaterial({ color: ocean, shininess: 0 }), [ocean]);
+  const globeMaterial = useMemo(
+    () => new MeshPhongMaterial({ color: colors.ocean, shininess: 0 }),
+    [colors.ocean],
+  );
+  // Shared, lit land materials for the intro: the twist fades their colors without re-processing
+  // every country. Afterwards globe.gl's own flat materials take over again, exactly as before.
+  const introCap = useMemo(() => new MeshLambertMaterial(), []);
+  const introSide = useMemo(() => new MeshLambertMaterial(), []);
+  const introLook = useRef<IntroLook | null>(null);
+  const toy = stage !== "real";
+  const capStroke = useCallback(() => colors.coast, [colors.coast]);
 
-  // globe.gl waits for its image before it shows the globe at all, so the image is preloaded and only
-  // handed over once it loaded: a missing file then means the plain ocean sphere, not an empty screen.
+  // The real globe wears a painted texture; the intro and the twist keep their land shapes and toy look.
+  // Only on the real globe: when globe.gl puts a texture on the material it drops the material's color,
+  // which the intro look blends. Until it loads (or if it never does) the plain ocean shows.
   const [texture, setTexture] = useState<"loading" | "ok" | "missing">("loading");
   useEffect(() => {
     let settled = false;
@@ -164,31 +230,121 @@ export const Globe = memo(function Globe({ layers, allocatedKeys, focus }: Globe
       img.onload = img.onerror = null;
     };
   }, []);
+  const showTexture = stage === "real" && texture === "ok";
 
-  // The default scene lights grey a texture out. globe.gl is ready once the texture is on the
-  // material, so reuse it as a self-lit copy: pastel colors stay bright, the day side keeps soft shading.
+  // The default scene lights grey a texture out, so it also lights itself a little. globe.gl puts the
+  // texture on the material asynchronously after the URL arrives, so wait for it frame by frame.
   useEffect(() => {
-    const map = globeMaterial.map;
-    if (!ready || !map) return;
-    globeMaterial.emissiveMap = map;
-    globeMaterial.emissive.set("#ffffff");
-    globeMaterial.emissiveIntensity = TEXTURE_SELF_LIGHT;
-    globeMaterial.needsUpdate = true;
-  }, [ready, globeMaterial]);
+    if (!ready || !showTexture) return;
+    let frame = 0;
+    const apply = () => {
+      const map = globeMaterial.map;
+      if (!map) {
+        frame = requestAnimationFrame(apply);
+        return;
+      }
+      globeMaterial.emissiveMap = map;
+      globeMaterial.emissive.set("#ffffff");
+      globeMaterial.emissiveIntensity = TEXTURE_SELF_LIGHT;
+      globeMaterial.needsUpdate = true;
+    };
+    apply();
+    return () => cancelAnimationFrame(frame);
+  }, [ready, showTexture, globeMaterial]);
 
-  // globe.gl has one HTML layer, so pins and headquarters share it.
+  // globe.gl has one HTML layer, so pins and headquarters share it (and the buildings, in the intro).
   const htmlItems = useMemo<HtmlItem[]>(
-    () => [
-      ...layers.pins.map((pin) => ({ kind: "pin" as const, pin })),
-      ...layers.headquarters.map((hq) => ({ kind: "hq" as const, hq })),
-    ],
-    [layers],
+    () =>
+      stage === "real"
+        ? [
+            ...layers.pins.map((pin) => ({ kind: "pin" as const, pin })),
+            ...layers.headquarters.map((hq) => ({ kind: "hq" as const, hq })),
+          ]
+        : [...buildings], // a new array is fine: globe.gl matches the building objects inside it
+    [layers, stage, buildings],
+  );
+
+  // In the twist a building's position becomes its projects' spot; globe.gl tweens the change.
+  const position = useCallback(
+    (d: object) => {
+      const i = item(d);
+      if (i.kind === "building") return twisting && i.target ? i.target : i.home;
+      return i.kind === "pin" ? i.pin : i.hq;
+    },
+    [twisting],
+  );
+  const htmlLat = useCallback((d: object) => position(d).lat, [position]);
+  const htmlLng = useCallback((d: object) => position(d).lng, [position]);
+
+  // The intro is locked on Munich so the buildings (the drop targets) never move under a dragged hand.
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!ready || !globe) return;
+    const controls = globe.controls();
+    controls.enableRotate = stage === "real";
+    controls.enableZoom = stage === "real";
+    if (stage === "intro") {
+      globe.pointOfView({ ...INTRO_CENTER, altitude: introAltitude(width, height) }, 0);
+      introLook.current?.aim(globe.camera().position);
+    }
+    if (stage === "twist") globe.pointOfView(OVERVIEW, reduceMotion ? 0 : GLIDE_MS);
+    // "Skip" goes from the intro straight to the real globe: pull back to the overview it would have reached.
+    if (stage === "real" && lastStage.current === "intro") globe.pointOfView(OVERVIEW, reduceMotion ? 0 : FLY_MS);
+    // After the twist's camera tween the check can lag too; re-run it so edge pins show.
+    if (stage === "real") refreshVisibility(globe);
+    lastStage.current = stage;
+  }, [ready, stage, reduceMotion, width, height]);
+
+  // The toy look: created when the intro starts, faded out during the twist, removed on the real globe.
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!ready || !globe) return;
+    if (stage === "real") {
+      introLook.current?.dispose();
+      introLook.current = null;
+      return;
+    }
+    if (!introLook.current) {
+      introLook.current = createIntroLook({
+        scene: globe.scene(),
+        radius: globe.getGlobeRadius(),
+        lights: globe.lights(),
+        ocean: globeMaterial,
+        cap: introCap,
+        side: introSide,
+        palette: introPalette,
+      });
+      introLook.current.aim(globe.camera().position);
+    }
+    const look = introLook.current;
+    if (stage === "intro") look.mix(0);
+
+    let frame = 0;
+    const start = performance.now();
+    let last = start;
+    const tick = (now: number) => {
+      if (!reduceMotion) look.drift(now - last);
+      last = now;
+      if (stage === "twist") look.mix(reduceMotion ? 1 : (now - start) / GLIDE_MS);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [ready, stage, reduceMotion, globeMaterial, introCap, introSide, introPalette]);
+
+  useEffect(
+    () => () => {
+      introLook.current?.dispose();
+      introLook.current = null;
+    },
+    [],
   );
 
   // Stable, so globe.gl only rebuilds the elements when the pins or the allocation change.
   const htmlElement = useCallback(
     (d: object) => {
       const i = item(d);
+      if (i.kind === "building") return i.element;
       return i.kind === "pin"
         ? pinElement(
             i.pin,
@@ -205,23 +361,42 @@ export const Globe = memo(function Globe({ layers, allocatedKeys, focus }: Globe
   );
 
   return (
-    <div ref={containerRef} className="size-full">
-      {width > 0 && texture !== "loading" && (
+    // `isolate`: globe.gl gives each HTML marker a z-index by depth; without its own stacking context
+    // those markers would rise above overlays such as the archetype card.
+    <div ref={containerRef} className="isolate size-full">
+      {width > 0 && (
         <GlobeGL
           ref={globeRef}
-          onGlobeReady={onGlobeReady}
+          onGlobeReady={() => {
+            // Returning donors skip the intro; start them on the overview instead of 0°/0°.
+            const globe = globeRef.current;
+            if (stage === "real" && globe) {
+              globe.pointOfView(OVERVIEW, 0);
+              refreshVisibility(globe);
+            }
+            setReady(true);
+          }}
           width={width}
           height={height}
           backgroundColor={CLEAR_CANVAS}
           globeMaterial={globeMaterial}
-          globeImageUrl={texture === "ok" ? GLOBE_TEXTURE_URL : undefined}
+          globeImageUrl={showTexture ? GLOBE_TEXTURE_URL : undefined}
           showAtmosphere
-          atmosphereColor={ocean}
+          atmosphereColor={colors.ocean}
+          polygonsData={showTexture ? NO_LAND : land}
+          polygonCapColor={() => colors.land}
+          polygonSideColor={() => colors.coast}
+          polygonStrokeColor={toy ? noStroke : capStroke}
+          polygonCapMaterial={toy ? introCap : undefined}
+          polygonSideMaterial={toy ? introSide : undefined}
+          polygonAltitude={stage === "intro" ? INTRO_LAND_ALTITUDE : LAND_ALTITUDE}
+          polygonsTransitionDuration={twisting && !reduceMotion ? GLIDE_MS : 0}
           htmlElementsData={htmlItems}
           htmlLat={htmlLat}
           htmlLng={htmlLng}
           htmlElement={htmlElement}
-          htmlTransitionDuration={0}
+          htmlTransitionDuration={twisting && !reduceMotion ? GLIDE_MS : 0}
+          htmlElementVisibilityModifier={stage === "intro" ? keepVisible : undefined}
         />
       )}
     </div>

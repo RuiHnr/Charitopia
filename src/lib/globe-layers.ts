@@ -17,7 +17,7 @@ export function toGlobeLayers(data: GlobeData, fundedProjectIds: ReadonlySet<str
     id: o.id,
     lat: o.headquarters.lat,
     lng: o.headquarters.lng,
-    label: `${o.name} · Headquarters, ${o.headquarters.city} · ${o.adminSharePct}% admin share`,
+    label: `${o.name} · ${o.headquarters.basis?.kind === "distributed-office" ? "Global office (distributed headquarters)" : o.headquarters.basis?.kind === "mailing-address" ? "Mailing address (representative city)" : "Headquarters"}, ${o.headquarters.city} · ${o.adminSharePct}% admin share`,
   }));
 
   return { pins, headquarters };

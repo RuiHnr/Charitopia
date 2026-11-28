@@ -34,6 +34,11 @@
   --navy-900: #1E293B;
 
   --white: #FFFFFF;
+
+  /* Toy-globe colors for the utopia intro only (saturated, like a glossy model globe). */
+  --toy-ocean-400: #2FA8E0;
+  --toy-grass-400: #5CC94A;
+  --toy-grass-600: #3E9A36;
 }
 
 /* ===== Semantic tokens ===== */
@@ -90,6 +95,13 @@
   --globe-land:  var(--leaf-300);
   --globe-coast: var(--leaf-500);
   --globe-sand:  var(--sand-300);
+
+  /* The utopia intro's globe: more playful than the real one; the twist fades it to the values above. */
+  --globe-intro-ocean:  var(--toy-ocean-400);
+  --globe-intro-land:   var(--toy-grass-400);
+  --globe-intro-coast:  var(--toy-grass-600);
+  --globe-intro-cloud:  var(--white);
+  --globe-intro-shadow: var(--navy-900);
 
   /* Categories (one per utopia building). Clear hues, readable as icons on white
      and as white icons on the color. Always paired with an icon or label. */

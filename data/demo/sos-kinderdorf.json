@@ -34,6 +34,13 @@
     "annualReportUrl": {
       "value": "https://www.sos-kinderdorf.de/service/download/Zahlen%20und%20Fakten%20des%20SOS-Kinderdorf%20e.V.?id=223484",
       "source": "https://www.sos-kinderdorf.de/service/download/Zahlen%20und%20Fakten%20des%20SOS-Kinderdorf%20e.V.?id=223484"
+    },
+    "logo": {
+      "value": {
+        "url": "https://www.sos-kinderdorf.de/media/caas/v1/media/183066/data/23b5f29705774a9427063118c9616ab1",
+        "localPath": "/demo/logos/sos-kinderdorf.png"
+      },
+      "source": "https://www.sos-kinderdorf.de"
     }
   },
   "projects": [

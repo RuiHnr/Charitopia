@@ -8,7 +8,11 @@ export function organizationFromRow(r: OrganizationRow): Organization {
     id: r.id,
     name: r.name,
     websiteUrl: r.websiteUrl,
-    headquarters: { city: r.hqCity, country: r.hqCountry, lat: r.hqLat, lng: r.hqLng },
+    ...(r.logoPath && r.logoSource ? { logo: { src: r.logoPath, source: r.logoSource } } : {}),
+    headquarters: {
+      city: r.hqCity, country: r.hqCountry, lat: r.hqLat, lng: r.hqLng,
+      ...(r.hqBasis && r.hqBasisSource ? { basis: { kind: r.hqBasis, source: r.hqBasisSource } } : {}),
+    },
     adminSharePct: r.adminSharePct,
     adminShareSource: r.adminShareSource,
   };
@@ -19,10 +23,14 @@ export function organizationToRow(o: Organization): OrganizationRow {
     id: o.id,
     name: o.name,
     websiteUrl: o.websiteUrl,
+    logoPath: o.logo?.src ?? null,
+    logoSource: o.logo?.source ?? null,
     hqCity: o.headquarters.city,
     hqCountry: o.headquarters.country,
     hqLat: o.headquarters.lat,
     hqLng: o.headquarters.lng,
+    hqBasis: o.headquarters.basis?.kind ?? null,
+    hqBasisSource: o.headquarters.basis?.source ?? null,
     adminSharePct: o.adminSharePct,
     adminShareSource: o.adminShareSource,
   };

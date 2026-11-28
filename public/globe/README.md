@@ -6,5 +6,6 @@ Served locally so the globe works without a network.
   Tom Patterson) recolored by `pnpm globe:texture` (`scripts/recolor-globe-texture.ts`): tune the
   settings at the top of that script and rerun. If the file is missing, the globe falls back to a
   plain ocean sphere.
-- `countries.geojson`: Natural Earth 1:110m admin-0 country shapes (public domain), taken from the
-  react-globe.gl example datasets.
+- `countries.geojson`: country shapes for the utopia intro and the twist (the real globe uses the
+  texture). Natural Earth 1:110m admin-0 countries (public domain), taken from the react-globe.gl
+  example datasets.

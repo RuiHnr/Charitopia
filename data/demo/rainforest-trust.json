@@ -1,0 +1,108 @@
+{
+  "organization": {
+    "id": "rainforest-trust",
+    "name": {
+      "value": "Rainforest Trust",
+      "source": "https://www.rainforesttrust.org"
+    },
+    "websiteUrl": {
+      "value": "https://www.rainforesttrust.org",
+      "source": "https://www.rainforesttrust.org"
+    },
+    "headquarters": {
+      "value": {
+        "city": "Warrenton",
+        "country": "United States",
+        "lat": 38.71345,
+        "lng": -77.79527
+      },
+      "source": "https://sws.geonames.org/4792255/about.rdf"
+    },
+    "administrationPct": {
+      "value": 3.58,
+      "source": "https://www.rainforesttrust.org/app/uploads/2024/12/FY2024-Audit-Rainforest-Trusts-6.30.2024-Audited-Financial-Statements.pdf#page=6"
+    },
+    "fundraisingPct": {
+      "value": 5.26,
+      "source": "https://www.rainforesttrust.org/app/uploads/2024/12/FY2024-Audit-Rainforest-Trusts-6.30.2024-Audited-Financial-Statements.pdf#page=6"
+    },
+    "programPct": {
+      "value": 91.17,
+      "source": "https://www.rainforesttrust.org/app/uploads/2024/12/FY2024-Audit-Rainforest-Trusts-6.30.2024-Audited-Financial-Statements.pdf#page=6"
+    },
+    "seal": null,
+    "annualReportUrl": {
+      "value": "https://www.rainforesttrust.org/app/uploads/2024/12/FY2024-Audit-Rainforest-Trusts-6.30.2024-Audited-Financial-Statements.pdf#page=6",
+      "source": "https://www.rainforesttrust.org/app/uploads/2024/12/FY2024-Audit-Rainforest-Trusts-6.30.2024-Audited-Financial-Statements.pdf#page=6"
+    },
+    "logo": {
+      "value": {
+        "url": "https://www.rainforesttrust.org/app/themes/rainforest-trust/assets/images/rainforest-trust-logo.svg",
+        "localPath": "/demo/logos/rainforest-trust.png"
+      },
+      "source": "https://www.rainforesttrust.org"
+    }
+  },
+  "projects": [
+    {
+      "id": "rainforest-trust-peru-andes",
+      "title": {
+        "value": "Forest protection in the Peruvian Andes (country-level pin)",
+        "source": "https://www.rainforesttrust.org/urgent-projects/last-stand-against-deforestation-in-the-peruvian-andes/"
+      },
+      "location": {
+        "value": {
+          "country": "Peru",
+          "lat": -10.0,
+          "lng": -75.25
+        },
+        "source": "https://sws.geonames.org/3932488/about.rdf"
+      },
+      "category": {
+        "value": "environment",
+        "source": "https://www.rainforesttrust.org/urgent-projects/last-stand-against-deforestation-in-the-peruvian-andes/"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 3.14,
+          "label": "proposed acre protected (project-budget USD equivalent)"
+        },
+        "source": "https://www.rainforesttrust.org/urgent-projects/last-stand-against-deforestation-in-the-peruvian-andes/"
+      },
+      "photos": []
+    },
+    {
+      "id": "rainforest-trust-brazil-lago-capana",
+      "title": {
+        "value": "Lago Capana II Indigenous forest protection (country-level pin)",
+        "source": "https://www.rainforesttrust.org/urgent-projects/protect-a-critical-forest-from-a-mega-highway-in-brazil/"
+      },
+      "location": {
+        "value": {
+          "country": "Brazil",
+          "lat": -10.0,
+          "lng": -55.0
+        },
+        "source": "https://sws.geonames.org/3469034/about.rdf"
+      },
+      "category": {
+        "value": "environment",
+        "source": "https://www.rainforesttrust.org/urgent-projects/protect-a-critical-forest-from-a-mega-highway-in-brazil/"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 3.7,
+          "label": "proposed acre protected (published USD illustration)"
+        },
+        "source": "https://www.rainforesttrust.org/urgent-projects/protect-a-critical-forest-from-a-mega-highway-in-brazil/"
+      },
+      "photos": []
+    }
+  ]
+}

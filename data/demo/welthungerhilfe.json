@@ -34,6 +34,13 @@
     "annualReportUrl": {
       "value": "https://www.welthungerhilfe.de/fileadmin/pictures/publications/de/organization/welthungerhilfe-jahresbericht-2024.pdf#page=47",
       "source": "https://www.welthungerhilfe.de/fileadmin/pictures/publications/de/organization/welthungerhilfe-jahresbericht-2024.pdf#page=47"
+    },
+    "logo": {
+      "value": {
+        "url": "https://www.welthungerhilfe.de/_assets/ed2041af020e608b722ad1400d905e46/Icons/logo.svg?1795691457",
+        "localPath": "/demo/logos/welthungerhilfe.png"
+      },
+      "source": "https://www.welthungerhilfe.de"
     }
   },
   "projects": [
