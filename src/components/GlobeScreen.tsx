@@ -6,16 +6,30 @@ import { AnimatePresence, MotionConfig } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useDonor } from "@/hooks/useDonor";
 import { useGlobeData } from "@/hooks/useGlobeData";
-import { addCoin, allocationTotal, emptyAllocation, removeCoin, type CoinAmount } from "@/lib/allocation";
+import {
+  addCoin,
+  allocationTotal,
+  emptyAllocation,
+  removeCoin,
+  targetKey,
+  type CoinAmount,
+  type DonationTarget,
+} from "@/lib/allocation";
 import { TOP_UP_EUR } from "@/lib/donations";
 import { formatEur } from "@/lib/format";
 import { toGlobeLayers } from "@/lib/globe-layers";
-import { PIN_DROP_ATTRIBUTE } from "@/lib/pin-drop";
-import { buildReview } from "@/lib/review";
+import { PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
+import { toOrganizationTiles } from "@/lib/organization-row";
+import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
+import type { SearchResult } from "@/lib/search";
 import type { GlobeData, GlobeLayers } from "@/lib/types";
 import { CoinWallet } from "./CoinWallet";
+import type { GlobeFocus } from "./Globe";
+import { GlobeSearch } from "./GlobeSearch";
+import { OrganizationRow } from "./OrganizationRow";
 import { ProjectCard } from "./ProjectCard";
 import { ReviewDialog } from "./ReviewDialog";
+import { TopBar } from "./TopBar";
 
 // react-globe.gl touches `window` on import, so it only runs in the browser.
 const Globe = dynamic(() => import("./Globe").then((m) => m.Globe), {
@@ -48,7 +62,6 @@ function GlobeMessage({ text, tone, onRetry }: { text: string; tone: "danger" | 
 }
 
 const MESSAGE_MS = 4000;
-const TRIPLE_CLICK_MS = 800;
 
 type Message = { tone: "success" | "danger"; text: string };
 
@@ -82,6 +95,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
   const [message, setMessage] = useState<Message | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const bottomUiRef = useRef<HTMLDivElement>(null);
+  const [focus, setFocus] = useState<GlobeFocus | null>(null);
 
   useEffect(() => {
     if (!message) return;
@@ -92,22 +106,32 @@ function DonateLayer({ data }: { data: GlobeData }) {
   const walletEur = donor.status === "ready" ? donor.donor.walletEur : 0;
   const fundedIds = donor.status === "ready" ? donor.donor.fundedProjectIds : null;
   const layers = useMemo(() => toGlobeLayers(data, new Set(fundedIds)), [data, fundedIds]);
-  const allocatedIds = useMemo(() => new Set(allocation.coins.map((c) => c.projectId)), [allocation]);
+  const allocatedKeys = useMemo(() => new Set(allocation.coins.map((c) => targetKey(c.target))), [allocation]);
+  const tiles = useMemo(() => toOrganizationTiles(data), [data]);
   const review = useMemo(() => buildReview(allocation, data), [allocation, data]);
   const allocatedEur = allocationTotal(allocation);
 
-  const titles = useMemo(() => new Map(data.projects.map((p) => [p.id, p.title])), [data]);
+  const names = useMemo(
+    () =>
+      new Map([
+        ...data.projects.map((p) => [targetKey({ kind: "project", id: p.id }), p.title] as const),
+        ...data.organizations.map(
+          (o) => [targetKey({ kind: "organization", id: o.id }), `${o.name} (whole organization)`] as const,
+        ),
+      ]),
+    [data],
+  );
   const onDrop = useCallback(
-    (projectId: string, amountEur: CoinAmount) => {
-      const result = addCoin(allocation, projectId, amountEur, walletEur);
+    (target: DonationTarget, amountEur: CoinAmount) => {
+      const result = addCoin(allocation, target, amountEur, walletEur);
       setAllocation(result.allocation);
       setMessage(
         result.added
-          ? { tone: "success", text: `${formatEur(amountEur)} for ${titles.get(projectId) ?? "this project"}.` }
+          ? { tone: "success", text: `${formatEur(amountEur)} for ${names.get(targetKey(target)) ?? "this donation"}.` }
           : { tone: "danger", text: "Your wallet doesn't cover that coin." },
       );
     },
-    [allocation, walletEur, titles],
+    [allocation, walletEur, names],
   );
 
   const onRemoveCoin = (coinId: string) => {
@@ -119,9 +143,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
   const onSend = async () => {
     setSending(true);
     setSendError(null);
-    const result = await donor.send({
-      items: review.rows.map((r) => ({ projectId: r.projectId, amountEur: r.amountEur })),
-    });
+    const result = await donor.send({ items: toDonationItems(review) });
     setSending(false);
     if (!result.ok) return setSendError(result.message);
     setAllocation(emptyAllocation());
@@ -137,14 +159,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
   };
 
   // Hidden demo reset: a triple-click on the logo forgets this donor and starts over.
-  // TODO(hackathon): the logo lives here until the top bar (#10) exists; move it there.
-  // Clicks are counted by hand: `event.detail` doesn't count taps on many touch browsers.
-  const logoClicks = useRef<number[]>([]);
-  const onLogoClick = async () => {
-    const now = Date.now();
-    logoClicks.current = [...logoClicks.current.filter((t) => now - t < TRIPLE_CLICK_MS), now];
-    if (logoClicks.current.length < 3) return;
-    logoClicks.current = [];
+  const onReset = async () => {
     const result = await donor.reset();
     if (!result.ok) return setMessage({ tone: "danger", text: result.message });
     setAllocation(emptyAllocation());
@@ -154,7 +169,9 @@ function DonateLayer({ data }: { data: GlobeData }) {
 
   // Pins are plain DOM built by globe.gl, so their clicks and keys are caught here as they bubble up.
   const pinFromEvent = (target: EventTarget) =>
-    target instanceof Element ? target.closest(`[${PIN_DROP_ATTRIBUTE}]`)?.getAttribute(PIN_DROP_ATTRIBUTE) : null;
+    target instanceof Element
+      ? target.closest(`[${PROJECT_DROP_ATTRIBUTE}]`)?.getAttribute(PROJECT_DROP_ATTRIBUTE)
+      : null;
   const onPinClick = (e: MouseEvent) => {
     const projectId = pinFromEvent(e.target);
     if (projectId) setSelectedProjectId(projectId);
@@ -170,11 +187,18 @@ function DonateLayer({ data }: { data: GlobeData }) {
   const selectedProject = data.projects.find((p) => p.id === selectedProjectId);
   const selectedOrganization = data.organizations.find((o) => o.id === selectedProject?.organizationId);
 
+  const onPick = useCallback((result: SearchResult) => {
+    setFocus({ lat: result.lat, lng: result.lng, selected: { kind: result.kind, id: result.id } });
+    // A picked project also opens its card; an organization has no card, so any open one closes.
+    setSelectedProjectId(result.kind === "project" ? result.id : null);
+  }, []);
+
   return (
     <div className="relative size-full" onClick={onPinClick} onKeyDown={onPinKeyDown}>
+      <TopBar active="globe" onReset={onReset} search={<GlobeSearch data={data} onPick={onPick} />} />
       {/* isolate: globe.gl gives every pin its own z-index; contain them so the card stays on top. */}
       <div className="isolate size-full">
-        <Globe layers={layers} allocatedProjectIds={allocatedIds} />
+        <Globe layers={layers} allocatedKeys={allocatedKeys} focus={focus} />
       </div>
       <SrOnlyLists layers={layers} />
 
@@ -194,32 +218,36 @@ function DonateLayer({ data }: { data: GlobeData }) {
         </AnimatePresence>
       </MotionConfig>
 
-      <button
-        type="button"
-        onClick={onLogoClick}
-        className="absolute top-4 left-4 rounded-md px-2 font-display text-2xl font-bold text-fg transition-colors duration-200 ease-out select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+      {/* Wallet bottom left, organization row centered in the space beside it. Phone: stacked,
+          above the bottom tab bar. */}
+      <div
+        ref={bottomUiRef}
+        className="pointer-events-none absolute inset-x-4 bottom-20 flex flex-col gap-4 sm:bottom-4 sm:flex-row sm:items-end"
       >
-        Charitopia
-      </button>
-
-      <div ref={bottomUiRef} className="absolute bottom-4 left-4 right-4 sm:right-auto">
-        {donor.status === "loading" && <WalletSkeleton />}
-        {donor.status === "error" && <WalletError onRetry={donor.retry} />}
-        {donor.status === "ready" && (
-          <CoinWallet
-            availableEur={walletEur - allocatedEur}
-            allocatedEur={allocatedEur}
-            projectCount={review.rows.length}
-            message={message}
-            toppingUp={toppingUp}
-            onDrop={onDrop}
-            onTopUp={onTopUp}
-            onReview={() => {
-              setSendError(null);
-              setReviewOpen(true);
-            }}
-          />
-        )}
+        <div className="pointer-events-auto shrink-0">
+          {donor.status === "loading" && <WalletSkeleton />}
+          {donor.status === "error" && <WalletError onRetry={donor.retry} />}
+          {donor.status === "ready" && (
+            <CoinWallet
+              availableEur={walletEur - allocatedEur}
+              allocatedEur={allocatedEur}
+              targetSummary={describeTargets(review)}
+              message={message}
+              toppingUp={toppingUp}
+              onDrop={onDrop}
+              onTopUp={onTopUp}
+              onReview={() => {
+                setSendError(null);
+                setReviewOpen(true);
+              }}
+            />
+          )}
+        </div>
+        <div className="flex min-w-0 flex-1 justify-center">
+          <div className="pointer-events-auto min-w-0">
+            <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} />
+          </div>
+        </div>
       </div>
 
       <ReviewDialog
@@ -259,12 +287,16 @@ function SrOnlyLists({ layers }: { layers: GlobeLayers }) {
 export function GlobeScreen() {
   const state = useGlobeData();
 
-  if (state.status === "loading") return <GlobeSkeleton />;
-  if (state.status === "error") {
-    return <GlobeMessage tone="danger" text="We couldn't load the projects." onRetry={state.retry} />;
-  }
-  if (state.data.projects.length === 0) {
-    return <GlobeMessage tone="muted" text="No projects to show yet." onRetry={state.retry} />;
-  }
-  return <DonateLayer data={state.data} />;
+  if (state.status === "ready" && state.data.projects.length > 0) return <DonateLayer data={state.data} />;
+  // Without data there is nothing to search or reset, but the tabs still work.
+  return (
+    <div className="relative size-full">
+      <TopBar active="globe" />
+      {state.status === "loading" && <GlobeSkeleton />}
+      {state.status === "error" && (
+        <GlobeMessage tone="danger" text="We couldn't load the projects." onRetry={state.retry} />
+      )}
+      {state.status === "ready" && <GlobeMessage tone="muted" text="No projects to show yet." onRetry={state.retry} />}
+    </div>
+  );
 }

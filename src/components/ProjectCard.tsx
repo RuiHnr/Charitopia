@@ -19,7 +19,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import { useProjectDetails, type ProjectDetailsResult } from "@/hooks/useProjectDetails";
 import { placeCallout, type Placement } from "@/lib/callout";
 import { formatEur } from "@/lib/format";
-import { findPin } from "@/lib/pin-drop";
+import { findPin } from "@/lib/drop-target";
 import type { Category, Organization, Project, ProjectDetails } from "@/lib/types";
 
 // Full class names so Tailwind sees them in the source.

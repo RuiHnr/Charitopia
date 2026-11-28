@@ -1,10 +1,15 @@
-import type { AllocatedCoin, Allocation } from "./allocation.ts";
+import { targetKey, type AllocatedCoin, type Allocation, type DonationTarget } from "./allocation.ts";
+import { plural } from "./format.ts";
 import type { GlobeData } from "./types.ts";
 
 export type ReviewRow = {
-  projectId: string;
-  projectTitle: string;
+  key: string;
+  target: DonationTarget;
+  /** The project's title, or the organization's name for an organization donation. */
+  title: string;
   organizationName: string;
+  /** 1 for a project donation; for an organization donation, the projects it is spread across. */
+  projectCount: number;
   amountEur: number;
   adminSharePct: number;
   adminEur: number;
@@ -27,29 +32,34 @@ export function splitAdminShare(amountEur: number, adminSharePct: number) {
   return { adminEur: adminCents / 100, projectEur: (amountCents - adminCents) / 100 };
 }
 
-/** One row per project, in the order its first coin was dropped. */
+/** One row per target (project or whole organization), in the order its first coin was dropped. */
 export function buildReview(allocation: Allocation, data: GlobeData): Review {
   const projects = new Map(data.projects.map((p) => [p.id, p]));
   const organizations = new Map(data.organizations.map((o) => [o.id, o]));
-  const byProject = new Map<string, { amountEur: number; coins: AllocatedCoin[] }>();
+  const projectCounts = new Map<string, number>();
+  for (const p of data.projects) projectCounts.set(p.organizationId, (projectCounts.get(p.organizationId) ?? 0) + 1);
 
+  const byTarget = new Map<string, { target: DonationTarget; amountEur: number; coins: AllocatedCoin[] }>();
   for (const coin of allocation.coins) {
-    const entry = byProject.get(coin.projectId) ?? { amountEur: 0, coins: [] };
+    const key = targetKey(coin.target);
+    const entry = byTarget.get(key) ?? { target: coin.target, amountEur: 0, coins: [] };
     entry.amountEur += coin.amountEur;
     entry.coins.push(coin);
-    byProject.set(coin.projectId, entry);
+    byTarget.set(key, entry);
   }
 
   const rows: ReviewRow[] = [];
-  for (const [projectId, { amountEur, coins }] of byProject) {
-    const project = projects.get(projectId);
-    const organization = project && organizations.get(project.organizationId);
-    // A stale coin (data reloaded without that project) can't be sent, so it isn't shown.
-    if (!project || !organization) continue;
+  for (const [key, { target, amountEur, coins }] of byTarget) {
+    const project = target.kind === "project" ? projects.get(target.id) : undefined;
+    const organization = organizations.get(target.kind === "project" ? (project?.organizationId ?? "") : target.id);
+    // A stale coin (data reloaded without that target) can't be sent, so it isn't shown.
+    if (!organization || (target.kind === "project" && !project)) continue;
     rows.push({
-      projectId,
-      projectTitle: project.title,
+      key,
+      target,
+      title: project?.title ?? organization.name,
       organizationName: organization.name,
+      projectCount: project ? 1 : (projectCounts.get(organization.id) ?? 0),
       amountEur,
       adminSharePct: organization.adminSharePct,
       ...splitAdminShare(amountEur, organization.adminSharePct),
@@ -63,4 +73,22 @@ export function buildReview(allocation: Allocation, data: GlobeData): Review {
     rows,
     total: { amountEur: sum((r) => r.amountEur), adminEur: sum((r) => r.adminEur), projectEur: sum((r) => r.projectEur) },
   };
+}
+
+/** The review rows as the body of POST /api/donations. */
+export function toDonationItems(review: Review) {
+  return review.rows.map((r) =>
+    r.target.kind === "project"
+      ? { projectId: r.target.id, amountEur: r.amountEur }
+      : { organizationId: r.target.id, amountEur: r.amountEur },
+  );
+}
+
+/** "2 projects and 1 organization": what the review holds, for the review button. */
+export function describeTargets(review: Review): string {
+  const projects = review.rows.filter((r) => r.target.kind === "project").length;
+  const organizations = review.rows.length - projects;
+  return [projects && plural(projects, "project"), organizations && plural(organizations, "organization")]
+    .filter(Boolean)
+    .join(" and ");
 }

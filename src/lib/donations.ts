@@ -11,15 +11,24 @@ export function walletBalance({ topUpEur, donatedEur }: { topUpEur: number; dona
 // Amounts are sums of €5/€10/€20 coins, so any positive multiple of 5 is a valid item.
 const amountEur = z.number().int().positive().multipleOf(5);
 
-/** Body of POST /api/donations: one item per project in the review. */
+/** Body of POST /api/donations: one item per review row, each for a project or a whole organization. */
 export const donationRequestSchema = z.object({
-  items: z.array(z.object({ projectId: z.string().min(1), amountEur })).min(1).max(100),
+  items: z
+    .array(
+      z.union([
+        z.object({ projectId: z.string().min(1), amountEur }).strict(),
+        z.object({ organizationId: z.string().min(1), amountEur }).strict(),
+      ]),
+    )
+    .min(1)
+    .max(100),
 });
 
 export type DonationRequest = z.infer<typeof donationRequestSchema>;
 
 export type PlannedDonation = {
-  projectId: string;
+  /** Null for an organization donation: the organization decides which project gets it. */
+  projectId: string | null;
   organizationId: string;
   amountEur: number;
   /** Snapshotted, so My Impact stays right if the organization's figure is later updated. */
@@ -28,7 +37,7 @@ export type PlannedDonation = {
 
 export type PlanResult =
   | { ok: true; donations: PlannedDonation[] }
-  | { ok: false; code: "insufficient_balance" | "unknown_project" };
+  | { ok: false; code: "insufficient_balance" | "unknown_target" };
 
 /** Checks a request against the wallet and the DB's projects; `sendDonations` then inserts the result. */
 export function planDonations(
@@ -44,15 +53,11 @@ export function planDonations(
 
   const donations: PlannedDonation[] = [];
   for (const item of request.items) {
-    const project = projects.get(item.projectId);
-    const adminSharePct = project && adminShares.get(project.organizationId);
-    if (!project || adminSharePct === undefined) return { ok: false, code: "unknown_project" };
-    donations.push({
-      projectId: project.id,
-      organizationId: project.organizationId,
-      amountEur: item.amountEur,
-      adminSharePct,
-    });
+    const project = "projectId" in item ? projects.get(item.projectId) : undefined;
+    const organizationId = "projectId" in item ? project?.organizationId : item.organizationId;
+    const adminSharePct = organizationId === undefined ? undefined : adminShares.get(organizationId);
+    if (organizationId === undefined || adminSharePct === undefined) return { ok: false, code: "unknown_target" };
+    donations.push({ projectId: project?.id ?? null, organizationId, amountEur: item.amountEur, adminSharePct });
   }
 
   const total = donations.reduce((s, d) => s + d.amountEur, 0);

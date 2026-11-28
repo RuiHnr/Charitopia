@@ -66,5 +66,37 @@ test("a request for an unknown project is refused", () => {
     { balanceEur: 50, projects, organizations },
   );
 
-  assert.deepEqual(result, { ok: false, code: "unknown_project" });
+  assert.deepEqual(result, { ok: false, code: "unknown_target" });
+});
+
+test("the request body accepts organization donations, but not an item with both or neither target", () => {
+  const parse = (item: unknown) => donationRequestSchema.safeParse({ items: [item] }).success;
+
+  assert.equal(parse({ organizationId: "org-a", amountEur: 10 }), true);
+  assert.equal(parse({ projectId: "proj-a", organizationId: "org-a", amountEur: 10 }), false);
+  assert.equal(parse({ amountEur: 10 }), false);
+});
+
+test("an organization donation is stored without a project, with that organization's admin share", () => {
+  const result = planDonations(
+    { items: [{ organizationId: "org-b", amountEur: 20 }, { projectId: "proj-a", amountEur: 5 }] },
+    { balanceEur: 50, projects, organizations },
+  );
+
+  assert.deepEqual(result, {
+    ok: true,
+    donations: [
+      { projectId: null, organizationId: "org-b", amountEur: 20, adminSharePct: 12.5 },
+      { projectId: "proj-a", organizationId: "org-a", amountEur: 5, adminSharePct: 8 },
+    ],
+  });
+});
+
+test("a request for an unknown organization is refused", () => {
+  const result = planDonations(
+    { items: [{ organizationId: "org-x", amountEur: 5 }] },
+    { balanceEur: 50, projects, organizations },
+  );
+
+  assert.deepEqual(result, { ok: false, code: "unknown_target" });
 });

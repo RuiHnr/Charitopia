@@ -1,11 +1,12 @@
 "use client";
 
-import { memo, useCallback, useMemo } from "react";
-import GlobeGL from "react-globe.gl";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import { MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useLand } from "@/hooks/useLand";
-import { PIN_DROP_ATTRIBUTE } from "@/lib/pin-drop";
+import { targetKey } from "@/lib/allocation";
+import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
 
 /** WebGL can't read CSS variables, so token colors are resolved once at mount. */
@@ -23,14 +24,14 @@ const PIN_COLOR_CLASSES: Record<ProjectPin["colorToken"], { border: string; fill
   "--cat-emergency": { border: "border-cat-emergency", fill: "bg-cat-emergency" },
 };
 
-function pinElement(pin: ProjectPin, allocated: boolean): HTMLElement {
+function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean): HTMLElement {
   // HTML instead of WebGL points: hollow vs filled is plain CSS, and a coin drop can find the pin
   // with elementsFromPoint (globe.gl hides elements on the far side, so only visible pins match).
   // The transparent padding is a bigger drop area than the dot itself.
   const { border, fill } = PIN_COLOR_CLASSES[pin.colorToken];
   const wrapper = document.createElement("div");
   wrapper.className = "group pointer-events-auto cursor-pointer p-2 outline-none";
-  wrapper.setAttribute(PIN_DROP_ATTRIBUTE, pin.id);
+  wrapper.setAttribute(PROJECT_DROP_ATTRIBUTE, pin.id);
   wrapper.title = pin.label;
   // A real button for keyboards and screen readers; GlobeScreen opens the project card on activation.
   wrapper.tabIndex = 0;
@@ -41,26 +42,64 @@ function pinElement(pin: ProjectPin, allocated: boolean): HTMLElement {
     "size-4 rounded-full border-2 transition-transform duration-200 ease-out group-data-active:scale-150 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
     border,
     pin.funded ? fill : "bg-surface",
-    allocated ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : "",
+    // Selected (picked in search) wins over allocated: blue marks what the donor is looking at.
+    selected
+      ? "scale-150 ring-2 ring-primary ring-offset-1 ring-offset-surface"
+      : allocated
+        ? "ring-2 ring-accent ring-offset-1 ring-offset-surface"
+        : "",
   ].join(" ");
   wrapper.append(dot);
   return wrapper;
 }
 
-function headquartersElement(hq: HeadquartersMarker): HTMLElement {
-  // Squares, so headquarters read differently from round project pins. The HTML layer ignores the
-  // pointer by default; re-enable it so the hover title (with the admin share) shows.
-  const el = document.createElement("div");
-  el.className = "pointer-events-auto size-3 rounded-sm border-2 border-surface bg-fg";
-  el.title = hq.label;
-  return el;
+function headquartersElement(hq: HeadquartersMarker, allocated: boolean, selected: boolean): HTMLElement {
+  // Squares, so headquarters read differently from round project pins. A coin dropped here is an
+  // organization donation; like pins, the padded wrapper is the drop area. globe.gl positions the
+  // wrapper with `transform`, so the scale lives on the inner square: scaling the positioned
+  // element itself would scale its screen offset too.
+  const wrapper = document.createElement("div");
+  wrapper.className = "group pointer-events-auto p-2";
+  wrapper.setAttribute(ORGANIZATION_DROP_ATTRIBUTE, hq.id);
+  wrapper.title = hq.label;
+  const square = document.createElement("div");
+  square.className = [
+    "size-3 rounded-sm border-2 border-surface bg-fg transition-transform duration-200 ease-out group-data-active:scale-150",
+    // Selected (picked in search) wins over allocated, as on pins. Otherwise the gold ring while a
+    // coin hovers is the DESIGN.md drop-target cue: money goes here, it isn't a click.
+    selected
+      ? "scale-150 ring-2 ring-primary ring-offset-1 ring-offset-surface"
+      : allocated
+        ? "ring-2 ring-accent ring-offset-1 ring-offset-surface"
+        : "group-data-active:ring-2 group-data-active:ring-accent group-data-active:ring-offset-1 group-data-active:ring-offset-surface",
+  ].join(" ");
+  wrapper.append(square);
+  return wrapper;
 }
 
 type GlobeProps = {
   layers: GlobeLayers;
-  /** Projects with coins in the allocation; their pins get a gold ring until sent. */
-  allocatedProjectIds: ReadonlySet<string>;
+  /** `targetKey`s of projects and organizations with coins in the allocation; their pins and
+   * headquarters get a gold ring until sent. */
+  allocatedKeys: ReadonlySet<string>;
+  /** Where the camera should fly; a new object flies again, even to the same place. */
+  focus: GlobeFocus | null;
 };
+
+/** A camera target on the globe; `selected` marks that pin or headquarters marker in blue. */
+export type GlobeFocus = {
+  lat: number;
+  lng: number;
+  selected: { kind: "project" | "organization"; id: string };
+};
+
+/** Close enough to see the region around the target, far enough to keep the continent. */
+const FOCUS_ALTITUDE = 1.2;
+const FLY_MS = 1200;
+
+function isSelected(focus: GlobeFocus | null, kind: GlobeFocus["selected"]["kind"], id: string): boolean {
+  return focus?.selected.kind === kind && focus.selected.id === id;
+}
 
 type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: HeadquartersMarker };
 
@@ -74,9 +113,19 @@ const htmlLat = (d: object) => position(d).lat;
 const htmlLng = (d: object) => position(d).lng;
 
 // Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl redraw the land.
-export const Globe = memo(function Globe({ layers, allocatedProjectIds }: GlobeProps) {
+export const Globe = memo(function Globe({ layers, allocatedKeys, focus }: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const land = useLand();
+  const globeRef = useRef<GlobeMethods | undefined>(undefined);
+  // A pick made while the globe is still mounting would find no ref; `ready` replays it once it can fly.
+  const [ready, setReady] = useState(false);
+  const onGlobeReady = useCallback(() => setReady(true), []);
+
+  useEffect(() => {
+    if (!focus || !ready) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    globeRef.current?.pointOfView({ lat: focus.lat, lng: focus.lng, altitude: FOCUS_ALTITUDE }, reduceMotion ? 0 : FLY_MS);
+  }, [focus, ready]);
 
   const colors = useMemo(
     () => ({
@@ -106,15 +155,27 @@ export const Globe = memo(function Globe({ layers, allocatedProjectIds }: GlobeP
   const htmlElement = useCallback(
     (d: object) => {
       const i = item(d);
-      return i.kind === "pin" ? pinElement(i.pin, allocatedProjectIds.has(i.pin.id)) : headquartersElement(i.hq);
+      return i.kind === "pin"
+        ? pinElement(
+            i.pin,
+            allocatedKeys.has(targetKey({ kind: "project", id: i.pin.id })),
+            isSelected(focus, "project", i.pin.id),
+          )
+        : headquartersElement(
+            i.hq,
+            allocatedKeys.has(targetKey({ kind: "organization", id: i.hq.id })),
+            isSelected(focus, "organization", i.hq.id),
+          );
     },
-    [allocatedProjectIds],
+    [allocatedKeys, focus],
   );
 
   return (
     <div ref={containerRef} className="size-full">
       {width > 0 && (
         <GlobeGL
+          ref={globeRef}
+          onGlobeReady={onGlobeReady}
           width={width}
           height={height}
           backgroundColor={colors.sky}
