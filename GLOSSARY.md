@@ -69,8 +69,12 @@ The donor's demo balance, which starts at €50 and is never real money.
 _Avoid_: balance, account, credit
 
 **Coin**:
-A draggable amount from the wallet (€5, €10 or €20) that the donor drops onto a project or organization.
-_Avoid_: token, chip
+A draggable amount from the wallet (€5, €10, €20, €50 or €100) that the donor drops onto a project or organization. Every value is a coin, even the amounts that are banknotes in real euros.
+_Avoid_: token, chip, note, banknote
+
+**Coin stack**:
+The pile of one coin value in the wallet. The donor drags the top coin off it, and its height shows how many of that coin the wallet can still cover.
+_Avoid_: pile, tray, denomination
 
 **Allocation**:
 The set of coins the donor has dropped but not yet sent.

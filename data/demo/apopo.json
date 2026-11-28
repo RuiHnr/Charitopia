@@ -72,7 +72,16 @@
         },
         "source": "https://apopo.org/support-us/hero-gifts/"
       },
-      "photos": []
+      "photos": [
+        {
+          "value": {
+            "url": "https://apopo.org/wp-content/uploads/2021/08/02-HL_SGUILLEMIN_201595.jpg",
+            "localPath": "/demo/apopo-cambodia-mine-action.jpg",
+            "credit": "Illustrative: Published by APOPO; photographer not identified on the source page."
+          },
+          "source": "https://apopo.org/what-we-do/detecting-landmines/"
+        }
+      ]
     },
     {
       "id": "apopo-tanzania-tb",
@@ -102,7 +111,16 @@
         },
         "source": "https://apopo.org/support-us/hero-gifts/"
       },
-      "photos": []
+      "photos": [
+        {
+          "value": {
+            "url": "https://apopo.org/wp-content/uploads/2021/08/MACS_nose-poke-3788-1-1024x680.jpg",
+            "localPath": "/demo/apopo-tanzania-tb.jpg",
+            "credit": "Illustrative: Published by APOPO; photographer not identified on the source page."
+          },
+          "source": "https://apopo.org/what-we-do/detecting-tuberculosis/"
+        }
+      ]
     },
     {
       "id": "apopo-mozambique-tb",
@@ -132,7 +150,16 @@
         },
         "source": "https://apopo.org/support-us/hero-gifts/"
       },
-      "photos": []
+      "photos": [
+        {
+          "value": {
+            "url": "https://apopo.org/wp-content/uploads/2021/08/MACS_nose-poke-3788-1-1024x680.jpg",
+            "localPath": "/demo/apopo-mozambique-tb.jpg",
+            "credit": "Illustrative: Published by APOPO; photographer not identified on the source page."
+          },
+          "source": "https://apopo.org/what-we-do/detecting-tuberculosis/"
+        }
+      ]
     }
   ]
 }

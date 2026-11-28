@@ -82,7 +82,7 @@ As simple as possible: archetypes only, no axes or scores.
 
 ### Donating
 
-- **Wallet:** €50 demo credit, coins of €5 / €10 / €20, and a fake "Top up" button. The coins look clean and flat, not like game coins.
+- **Wallet:** €50 demo credit, coins of €5 / €10 / €20 / €50 / €100 in stacks, and a fake "Top up" button. The coins are polished gold with real depth, but stay calm: no spinning or sparkle, so they don't look like game coins (ADR 0003). €100 needs a top-up first.
 - **Drop targets:**
   - drop on a **project pin**: the money goes to that project
   - drop on an **organization tile** (bottom row) or a **headquarters marker**: the money goes to the whole organization
