@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { deriveArchetype, HANDS_PER_INTRO } from "@/lib/archetype";
 import { chatLine, CLOSING_LINE } from "@/lib/intro-chat";
@@ -52,6 +52,21 @@ export function UtopiaIntro({ buildings, twisting, onComplete, onSkip }: Props) 
   const allPlaced = freeHandIds.length === 0;
   const locked = showArchetype || twisting;
   const archetype = deriveArchetype(hands);
+
+  // A click (or tap) anywhere moves the walkthrough on: the globe box goes to the hands box, the
+  // hands box closes. Next frame, so the click that opened a box doesn't close it straight away.
+  useEffect(() => {
+    if (guide !== "globe" && guide !== "hands") return;
+    const advance = () => setGuide((step) => (step === "globe" ? "hands" : step === "hands" ? "done" : step));
+    let frame = requestAnimationFrame(() => {
+      window.addEventListener("pointerdown", advance, { once: true });
+      frame = 0;
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointerdown", advance);
+    };
+  }, [guide]);
 
   function startGame() {
     guidedThisLoad = true;
