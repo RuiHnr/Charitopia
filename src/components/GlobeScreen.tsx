@@ -25,14 +25,13 @@ import { toOrganizationTiles } from "@/lib/organization-row";
 import { recommend } from "@/lib/recommendation";
 import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
 import type { SearchResult } from "@/lib/search";
-import type { ArchetypeId, DonorProfile, GlobeData, GlobeLayers, PlacedHand } from "@/lib/types";
+import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, PlacedHand } from "@/lib/types";
 import { CoinWallet } from "./CoinWallet";
 import type { GlobeFocus, GlobeStage } from "./Globe";
 import { GlobeSearch } from "./GlobeSearch";
 import { OrganizationRow } from "./OrganizationRow";
 import { OrganizationCard } from "./OrganizationCard";
 import { ProjectCard } from "./ProjectCard";
-import { RecommendationToggle } from "./RecommendationToggle";
 import { ReviewDialog } from "./ReviewDialog";
 import { TopBar } from "./TopBar";
 import { Button } from "./ui/Button";
@@ -141,8 +140,11 @@ function DonateLayer({
   const [message, setMessage] = useState<Message | null>(null);
   const [selected, setSelected] = useState<DonationTarget | null>(null);
   const bottomUiRef = useRef<HTMLDivElement>(null);
+  const organizationRailRef = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<GlobeFocus | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [organizationTypes, setOrganizationTypes] = useState<Category[]>([]);
 
   useEffect(() => {
     if (!message) return;
@@ -161,8 +163,8 @@ function DonateLayer({
     const ordered = focus?.selected.kind === "organization"
       ? [...shown.organizations.filter((o) => o.id === focus.selected.id), ...shown.organizations.filter((o) => o.id !== focus.selected.id)]
       : shown.organizations;
-    return toOrganizationTiles({ ...shown, organizations: ordered });
-  }, [shown, focus]);
+    return toOrganizationTiles({ ...shown, organizations: ordered }, undefined, organizationTypes.length ? organizationTypes : null);
+  }, [shown, focus, organizationTypes]);
   const review = useMemo(() => buildReview(allocation, data), [allocation, data]);
   const allocatedEur = allocationTotal(allocation);
 
@@ -230,6 +232,7 @@ function DonateLayer({
     const target = { kind: result.kind, id: result.id };
     setFocus({ lat: result.lat, lng: result.lng, selected: target });
     setSelected(target);
+    if (window.matchMedia("(max-width: 639px)").matches) setSidebarOpen(false);
   }, [shown, onRecommendationChange]);
 
   // Globe markers and organization tiles share delegation; tiles retain their coin drop areas.
@@ -262,6 +265,11 @@ function DonateLayer({
       {real && (
         <TopBar
           active="globe"
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => {
+            if (!sidebarOpen && window.matchMedia("(max-width: 639px)").matches) setSelected(null);
+            setSidebarOpen((open) => !open);
+          }}
           onReset={onReset}
           search={<GlobeSearch data={data} onPick={onPick} open={searchOpen} onOpenChange={setSearchOpen} />}
           archetype={archetype}
@@ -284,6 +292,7 @@ function DonateLayer({
               organization={projectOrganization}
               funded={fundedIds?.includes(selectedProject.id) ?? false}
               avoidRef={bottomUiRef}
+              sideAvoidRef={organizationRailRef}
               onClose={closeCard}
             />
           )}
@@ -293,6 +302,7 @@ function DonateLayer({
               organization={selectedOrganization}
               projects={data.projects.filter((p) => p.organizationId === selectedOrganization.id)}
               avoidRef={bottomUiRef}
+              sideAvoidRef={organizationRailRef}
               onClose={closeCard}
               onProject={(project) => onPick({ kind: "project", id: project.id, lat: project.lat, lng: project.lng })}
             />
@@ -300,8 +310,7 @@ function DonateLayer({
         </AnimatePresence>
       </MotionConfig>
 
-      {/* Wallet bottom left, organization row centered in the space beside it. Phone: stacked,
-          above the bottom tab bar. */}
+      {/* The wallet stays below the globe; the organization rail has its own scroll area. */}
       <div
         ref={bottomUiRef}
         className={`pointer-events-none absolute inset-x-4 bottom-20 flex flex-col gap-4 sm:bottom-4 sm:flex-row sm:items-end ${real ? "" : "hidden"}`}
@@ -325,20 +334,22 @@ function DonateLayer({
             />
           )}
         </div>
-        {/* The toggle sits on the row it filters; inside bottomUiRef, so the project card avoids it too. */}
-        <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
-          <div className="pointer-events-auto">
-            <RecommendationToggle on={recommendationOn} onChange={onRecommendationChange} />
-          </div>
-          {/* Its own full-width row: centered in a column, the row would size to its content and push
-              the page wider than a phone instead of scrolling inside. */}
-          <div className="flex w-full min-w-0 justify-center">
-            <div className="pointer-events-auto min-w-0">
-              <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} onShowAll={() => setSearchOpen(true)} />
-            </div>
-          </div>
-        </div>
       </div>
+      {real && (
+        <div ref={organizationRailRef} className={`pointer-events-auto absolute right-4 top-24 bottom-1/2 max-w-full flex-col items-end sm:bottom-4 ${sidebarOpen ? "flex" : "hidden"}`}>
+          <OrganizationRow
+            selectedTypes={organizationTypes}
+            recommendationOn={recommendationOn}
+            onFilterChange={(mode, categories) => {
+              setOrganizationTypes(categories);
+              onRecommendationChange(mode === "recommended");
+            }}
+            tiles={tiles}
+            allocatedKeys={allocatedKeys}
+            onShowAll={() => setSearchOpen(true)}
+          />
+        </div>
+      )}
 
       <ReviewDialog
         open={reviewOpen}

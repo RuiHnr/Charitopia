@@ -154,16 +154,17 @@ type ProjectCardProps = {
   funded: boolean;
   /** The bottom UI (wallet, phone tabs); the card never covers it. */
   avoidRef: RefObject<HTMLElement | null>;
+  sideAvoidRef?: RefObject<HTMLElement | null>;
   onClose: () => void;
 };
 
 /** The Project card (GLOSSARY): a callout anchored to its pin on the globe. */
-export function ProjectCard({ project, organization, funded, avoidRef, onClose }: ProjectCardProps) {
+export function ProjectCard({ project, organization, funded, avoidRef, sideAvoidRef, onClose }: ProjectCardProps) {
   const positionerRef = useRef<HTMLDivElement>(null);
   const arrowRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const details = useProjectDetails(project.id);
-  usePinAnchor({ kind: "project", id: project.id }, positionerRef, arrowRef, avoidRef);
+  usePinAnchor({ kind: "project", id: project.id }, positionerRef, arrowRef, avoidRef, sideAvoidRef);
   useCardFocus({ kind: "project", id: project.id }, cardRef, onClose);
 
   const category = CATEGORY[project.category];
