@@ -15,7 +15,7 @@
 1. **Build your utopia (intro).** The globe is blurred and featureless. The user drops 5 helping hands onto 6 buildings. No coins and no money appear.
 2. **Archetype.** The user gets a charity archetype, e.g. "The Educator".
 3. **Twist.** "Your utopia actually exists." The blur clears, continents appear, and the buildings turn into the real projects that build exactly that. The recommendation filter is on.
-4. **Donate.** The user drags coins from a €50 demo wallet onto project pins or organization bubbles, checks the review summary and presses "Send".
+4. **Donate.** The user drags coins from a €50 demo wallet onto project pins or organization tiles, checks the review summary and presses "Send".
 5. **Money flight (wow moment).** All arcs fly at the same time: Munich → the organization's headquarters (where the admin share drops off) → the project. Pins light up, and a flow receipt shows the breakdown.
 6. **My Impact.** A separate tab shows a simple dashboard of everything given so far.
 
@@ -85,7 +85,7 @@ As simple as possible: archetypes only, no axes or scores.
 - **Wallet:** €50 demo credit, coins of €5 / €10 / €20, and a fake "Top up" button. The coins look clean and flat, not like game coins.
 - **Drop targets:**
   - drop on a **project pin**: the money goes to that project
-  - drop on an **organization bubble** (bottom row) or a **headquarters marker**: the money goes to the whole organization
+  - drop on an **organization tile** (bottom row) or a **headquarters marker**: the money goes to the whole organization
 - **Bottom row:** the top 6–8 recommended organizations (featured ones when the filter is off), followed by "All organizations", which opens search.
 - **Review step:** one row per target (a project or "whole organization"), the admin share, the total, then "Send".
 - **Flight:** all arcs fly at the same time.
@@ -131,19 +131,20 @@ Kept approachable for normal people:
 
 ### Visual style
 
-Clean and professional, built from these team colors:
+Airy, calm and professional: sky-to-white backgrounds, floating white panels with soft blue shadows, big rounded shapes and colored outline icons on white. Only the UI language of the reference design is used, not its mascots or illustrations.
 
 | Role | Value |
 |---|---|
-| Page / globe background (sky) | #DFF2FB |
+| Page background | gradient from sky #DFF2FB to near-white #F7FBFE |
 | Globe ocean | slightly deeper sky, about #BFE3F3 |
 | Land | #84C199, with sand #D2D0BA at the edges |
-| Primary (buttons, links) | darker green, about #3E7D57, because white on #84C199 is only about 2.3:1 |
-| Primary soft, hover fills | #84C199 |
-| Surfaces | off-white #FAFAF5 |
-| Borders, muted fills | from #D2D0BA |
-| Text | deep green-gray, about #1F2A24 |
-| Category colors | muted and earthy, not neon |
+| Primary (selected tab, links, primary buttons) | blue #2563B8 on a pale pill #E3EEFC; the lighter reference blue #4A8FE0 is only 2.8:1 on that pill |
+| Impact (progress, funded, positive numbers) | green #2E7D50, never on buttons |
+| Money (coins, flight, admin share) | gold #E9B949 |
+| Surfaces | white floating panels; glass only on the organization row |
+| Text | navy #1E293B |
+| Category colors | clear hues readable on white, always with an icon or label |
+| Mode | light only (docs/adr/0001-light-mode-only.md) |
 
 These values now live in `src/styles/tokens.css` (including `globe-*` and `cat-*` tokens). `DESIGN.md` explains how to use them.
 

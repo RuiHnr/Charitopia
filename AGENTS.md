@@ -18,7 +18,7 @@ Every task serves this flow. A task that doesn't improve it is out of scope.
 
 1. The user lands on a blurred, empty globe: "Build your utopia". They drop 5 helping hands onto 6 buildings (school, forest, animal shelter, hospital, community center, harbor). No money is involved yet.
 2. The app shows their charity archetype (e.g. "The Educator"). Twist: "Your utopia actually exists." The blur clears, continents appear, and the buildings turn into real project pins. The recommendation filter is on.
-3. The user drags coins from a €50 demo wallet onto project pins or organization bubbles, reviews the summary and presses "Send".
+3. The user drags coins from a €50 demo wallet onto project pins or organization tiles, reviews the summary and presses "Send".
 4. **Wow moment:** all arcs fly at the same time, from Munich via each charity's headquarters (where the admin share visibly drops off) to the projects, and the pins light up. A flow receipt shows exactly where every euro went.
 5. The user opens the **My Impact** tab and sees their donations by category, by organization, over time, and projects vs admin.
 
