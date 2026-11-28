@@ -1,0 +1,193 @@
+/* Design tokens: single source of truth for colors, radius, shadows, fonts, motion.
+   Import AFTER tailwindcss in src/app/globals.css:
+     @import "tailwindcss";
+     @import "../styles/tokens.css";
+   Change only with a team heads-up. Rebrand by editing primitives; semantic names stay.
+   Palette: sky, leaf and sand, taken from the globe (sky #DFF2FB, land #84C199, sand #D2D0BA).
+   Contrast checked: text >= 4.5:1, white icons on category colors >= 4.2:1. */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ===== Primitives (never referenced from components) ===== */
+:root {
+  --sky-50:  #F2FAFD;
+  --sky-100: #DFF2FB;
+  --sky-200: #BFE3F3;
+
+  --leaf-100: #DCEFE2;
+  --leaf-300: #84C199;
+  --leaf-400: #9DD0AE;
+  --leaf-500: #5E9E75;
+  --leaf-600: #3E7D57;
+  --leaf-700: #31654A;
+  --leaf-950: #1E3A2A;
+
+  --sand-50:  #FAFAF5;
+  --sand-100: #F1F0E8;
+  --sand-300: #D2D0BA;
+
+  --gold-400: #E9B949;
+
+  --ink-0:   #FFFFFF;
+  --ink-25:  #EEF3EF;
+  --ink-300: #A7B5AC;
+  --ink-400: #7C877F;
+  --ink-450: #71817A;
+  --ink-500: #4F5D55;
+  --ink-750: #2C3D34;
+  --ink-800: #1C2B24;
+  --ink-850: #16231D;
+  --ink-900: #1F2A24;
+  --ink-950: #0F1A16;
+}
+
+/* ===== Semantic tokens: light (default) ===== */
+:root {
+  color-scheme: light;
+
+  --bg:             var(--sky-100);
+  --surface:        var(--ink-0);
+  --surface-raised: var(--ink-0);
+  --muted:          var(--sand-100);
+  --border:         var(--sand-300);
+
+  --fg:        var(--ink-900);
+  --fg-muted:  var(--ink-500);
+  --fg-subtle: var(--ink-400);
+
+  --primary:       var(--leaf-600);
+  --primary-hover: var(--leaf-700);
+  --primary-fg:    var(--ink-0);
+  --primary-soft:  var(--leaf-100);
+
+  /* Warm gold: coins and the money flow (the wow moment). */
+  --accent:    var(--gold-400);
+  --accent-fg: var(--ink-900);
+
+  --success:   #2F7A4F;
+  --warning:   #9A6A12;
+  --danger:    #B83B32;
+  --danger-fg: var(--ink-0);
+  --info:      #2E6A9E;
+
+  --ring: var(--leaf-600);
+
+  /* Shadows tinted with deep green instead of black so floating layers stay soft on sky. */
+  --elevation-sm: 0 1px 2px rgb(30 58 42 / 0.06);
+  --elevation-md: 0 4px 14px rgb(30 58 42 / 0.10);
+  --elevation-lg: 0 14px 36px rgb(30 58 42 / 0.14);
+
+  /* Globe scene. The same in both modes: the globe is the product, not chrome. */
+  --globe-sky:   var(--sky-100);
+  --globe-ocean: var(--sky-200);
+  --globe-land:  var(--leaf-300);
+  --globe-coast: var(--leaf-500);
+  --globe-sand:  var(--sand-300);
+
+  /* Categories (one per utopia building). Muted, earthy; white icons pass 3:1 on each. */
+  --cat-education:   #3F72A8;
+  --cat-environment: #4F7F35;
+  --cat-animals:     #9A5E33;
+  --cat-health:      #B5483F;
+  --cat-community:   #A86F1E;
+  --cat-emergency:   #2F7C83;
+
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+}
+
+/* ===== Semantic tokens: dark (class on <html>) ===== */
+.dark {
+  color-scheme: dark;
+
+  --bg:             var(--ink-950);
+  --surface:        var(--ink-850);
+  --surface-raised: var(--ink-800);
+  --muted:          var(--ink-800);
+  --border:         var(--ink-750);
+
+  --fg:        var(--ink-25);
+  --fg-muted:  var(--ink-300);
+  --fg-subtle: var(--ink-450);
+
+  --primary:       var(--leaf-300);
+  --primary-hover: var(--leaf-400);
+  --primary-fg:    var(--ink-950);
+  --primary-soft:  var(--leaf-950);
+
+  --success:   #7CC79A;
+  --warning:   #E5B75A;
+  --danger:    #E88A80;
+  --danger-fg: var(--ink-950);
+  --info:      #7FB3DE;
+
+  --ring: var(--leaf-300);
+
+  --elevation-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --elevation-md: 0 4px 12px rgb(0 0 0 / 0.5);
+  --elevation-lg: 0 12px 32px rgb(0 0 0 / 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration-base: 0ms; --duration-slow: 0ms; }
+}
+
+/* ===== Tailwind v4 theme =====
+   `--color-*: initial` removes Tailwind's default palette (gray-*, blue-*, white, black …),
+   so only the token classes below exist: bg-surface, text-fg-muted, border-border … */
+@theme inline {
+  --color-*: initial;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
+  --color-info: var(--info);
+  --color-ring: var(--ring);
+
+  --color-globe-sky: var(--globe-sky);
+  --color-globe-ocean: var(--globe-ocean);
+  --color-globe-land: var(--globe-land);
+  --color-globe-coast: var(--globe-coast);
+  --color-globe-sand: var(--globe-sand);
+
+  --color-cat-education: var(--cat-education);
+  --color-cat-environment: var(--cat-environment);
+  --color-cat-animals: var(--cat-animals);
+  --color-cat-health: var(--cat-health);
+  --color-cat-community: var(--cat-community);
+  --color-cat-emergency: var(--cat-emergency);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  body { @apply bg-bg text-fg font-sans antialiased; }
+}

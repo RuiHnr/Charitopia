@@ -1,0 +1,185 @@
+# Charitopia – Concept (v2)
+
+> Status: agreed by the team on 2026-11-28 after two design grilling sessions. Replaces v1 (gamified collection). Nothing is built yet. `AGENTS.md` holds the short version (demo script, scope, stack, team).
+
+**Challenge:** hackaTUM 2026 – IMC: Positive Social Impact. "Build tech that helps charity do more good."
+
+**One-liner:** Charitopia helps everyday donors give with confidence. A 3D globe shows exactly where their money goes: from them, through the charity's headquarters (where the admin share is visible), to real projects.
+
+**Focus:** real impact, a transparent money flow, and the organizations themselves. The intro is the only game-like part. Everything after it is clean and professional.
+
+---
+
+## Demo flow
+
+1. **Build your utopia (intro).** The globe is blurred and featureless. The user drops 5 helping hands onto 6 buildings. No coins and no money appear.
+2. **Archetype.** The user gets a charity archetype, e.g. "The Educator".
+3. **Twist.** "Your utopia actually exists." The blur clears, continents appear, and the buildings turn into the real projects that build exactly that. The recommendation filter is on.
+4. **Donate.** The user drags coins from a €50 demo wallet onto project pins or organization bubbles, checks the review summary and presses "Send".
+5. **Money flight (wow moment).** All arcs fly at the same time: Munich → the organization's headquarters (where the admin share drops off) → the project. Pins light up, and a flow receipt shows the breakdown.
+6. **My Impact.** A separate tab shows a simple dashboard of everything given so far.
+
+---
+
+## Decisions
+
+### Categories = utopia buildings
+
+| Building | Category |
+|---|---|
+| School | Education |
+| Forest | Environment & Climate |
+| Animal shelter | Animals |
+| Hospital | Health (incl. clean water) |
+| Community center | Community & Hunger |
+| Harbor | Emergency aid |
+
+### Intro: "Build your utopia"
+
+- One globe throughout. During the intro it is blurred and has no geography.
+- The user drops **5 helping hands**. A building can get several hands.
+- There are no coins or money in the intro, so nobody wonders whether it's real money.
+- Twist: the blur clears, continents fade in, and each building flies to the real projects of its category, which become pins.
+- The exact look of the intro and the transition is not decided yet.
+
+### Archetype ("MBTI for charities")
+
+As simple as possible: archetypes only, no axes or scores.
+
+| Most hands on | Archetype |
+|---|---|
+| School | The Educator |
+| Forest | The Guardian |
+| Animal shelter | The Protector |
+| Hospital | The Healer |
+| Community center | The Neighbor |
+| Harbor | The First Responder |
+| no building with 2 or more hands | The All-Rounder |
+
+- If two buildings tie, the one that got its first hand earlier wins.
+- Each archetype has a name, a one-line description and an illustration.
+- The profile avatar (top right) shows the archetype. The user can retake the intro from there.
+
+### Recommendation filter
+
+- **On (default after the intro):** the globe shows only organizations and projects in the categories the user put hands on, ordered by hand count. The All-Rounder sees every category, ordered by a featured score.
+- **Off:** every organization and project in the DB is shown.
+- The toggle sits on the globe screen.
+
+### Globe
+
+- **Project pins** use their category color. They are hollow when the user hasn't funded them yet, and filled with a soft glow once the user has.
+- **Headquarters** have their own marker (square or logo).
+- Clicking a pin opens the **project card**, anchored to its pin on the globe like an in-game callout (see the spike). It shows:
+  - photos
+  - title, organization, country, category
+  - funding progress
+  - the user's contribution
+  - the admin share with its source
+  - a link to the real project page
+- **Search** (top right) finds organizations and projects. Picking a result flies the camera to it.
+- The arc start is fixed in Munich. The camera auto-fits to all destinations. With reduced motion, pins fade in and the globe doesn't auto-rotate.
+
+### Donating
+
+- **Wallet:** €50 demo credit, coins of €5 / €10 / €20, and a fake "Top up" button. The coins look clean and flat, not like game coins.
+- **Drop targets:**
+  - drop on a **project pin**: the money goes to that project
+  - drop on an **organization bubble** (bottom row) or a **headquarters marker**: the money goes to the whole organization
+- **Bottom row:** the top 6–8 recommended organizations (featured ones when the filter is off), followed by "All organizations", which opens search.
+- **Review step:** one row per target (a project or "whole organization"), the admin share, the total, then "Send".
+- **Flight:** all arcs fly at the same time.
+  - **Project donation:** you → headquarters (the admin share drops off, labelled with its real percentage) → project, whose pin lights up.
+  - **Whole-organization donation:** you → headquarters. A large aura wave then spreads from the headquarters across the globe, and each of the organization's project pins pulses as the wave passes it.
+- **Flow receipt:** after each donation, a short card breaks down that one transaction. Example: "€20 → Schools for Tomorrow: €1.60 admin (8%), €18.40 → Chikwawa classrooms ≈ 0.7 school desks." For a whole-organization donation it reads "distributed across N projects by the organization".
+
+### My Impact tab
+
+Kept approachable for normal people:
+
+- **KPI row:** total given, projects, organizations, countries
+- one sentence adding up impact units (e.g. "That's 4 school desks and 120 trees")
+- **4 charts** (Recharts):
+  1. by category (donut)
+  2. by organization (horizontal bar)
+  3. over time (line or area)
+  4. where your money went: projects vs admin (stacked bar)
+
+### Navigation
+
+- Left: logo. Triple-clicking it is the hidden demo reset.
+- Center: the tabs **Globe** and **My Impact**.
+- Right: search and the profile avatar.
+
+### Transparency data
+
+- **Organization:** admin / program / fundraising %, seal if any (e.g. DZI Spenden-Siegel), link to the latest annual report, headquarters coordinates, logo.
+- **Project:**
+  - funding goal and progress
+  - location
+  - status
+  - photos with credits
+  - impact unit (e.g. "€25 = 1 school desk"), taken from the organization's own figures
+- Every fact has a source URL.
+
+### Backend and data
+
+- Next.js route handlers, Drizzle ORM, SQLite via libSQL. The local DB file serves dev and the demo and works offline. Hosted, it runs on Turso on Vercel.
+- **User state:** the archetype, hand allocation and donations are stored in the DB under an anonymous cookie ID, with no login. The My Impact numbers are computed with SQL. The hidden reset deletes that ID's rows.
+- **AI ingestion:** an offline script (`scripts/ingest`). Input: an organization's URL or annual report. Claude (via `src/lib/ai.ts`) extracts the structured data, zod validates it, a human reviews the diff, and only then is it written to the DB. Nothing is live or scheduled, and there is no admin UI.
+- **Dataset:** start with **6–8 organizations and about 20 projects**, then expand.
+
+### Visual style
+
+Clean and professional, built from these team colors:
+
+| Role | Value |
+|---|---|
+| Page / globe background (sky) | #DFF2FB |
+| Globe ocean | slightly deeper sky, about #BFE3F3 |
+| Land | #84C199, with sand #D2D0BA at the edges |
+| Primary (buttons, links) | darker green, about #3E7D57, because white on #84C199 is only about 2.3:1 |
+| Primary soft, hover fills | #84C199 |
+| Surfaces | off-white #FAFAF5 |
+| Borders, muted fills | from #D2D0BA |
+| Text | deep green-gray, about #1F2A24 |
+| Category colors | muted and earthy, not neon |
+
+These values now live in `src/styles/tokens.css` (including `globe-*` and `cat-*` tokens). `DESIGN.md` explains how to use them.
+
+---
+
+## Scope
+
+**MVP**
+
+1. Utopia intro and the archetype result
+2. Globe with project and headquarters pins, the filter toggle and search
+3. Coin drag-and-drop onto projects and organizations
+4. Review step, then the batch money flight with the two-hop admin split
+5. Project card anchored to its pin, and the flow receipt
+6. My Impact tab: KPI row plus 4 charts
+7. DB seeded by the ingestion script with 6–8 organizations and about 20 projects
+
+**Nice to have**
+
+1. Aura animation for whole-organization donations
+2. "Travel there" 360° view (Photo Sphere Viewer, only for projects with a panorama)
+3. A personal LLM-written sentence on recommendations, with a fallback text
+4. A bigger dataset
+
+**Out of scope**
+
+- real payments and recurring donations
+- auth (an anonymous cookie ID only)
+- badges, levels and streaks
+- live or scheduled ingestion, and any admin UI
+- i18n and analytics
+
+---
+
+## Open points
+
+- The exact look of the utopia intro and the blur-to-globe transition.
+- Which 6–8 organizations and 20 projects to use (owner: James).
+- Fine-tune the category colors once they're seen on the real globe (owners: RuiHnr and Tiffany).
