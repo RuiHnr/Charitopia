@@ -1,0 +1,138 @@
+{
+  "organization": {
+    "id": "apopo",
+    "name": {
+      "value": "APOPO",
+      "source": "https://apopo.org"
+    },
+    "websiteUrl": {
+      "value": "https://apopo.org",
+      "source": "https://apopo.org"
+    },
+    "headquarters": {
+      "value": {
+        "city": "Morogoro",
+        "country": "Tanzania",
+        "lat": -6.82102,
+        "lng": 37.66122
+      },
+      "source": "https://sws.geonames.org/153220/about.rdf"
+    },
+    "administrationPct": {
+      "value": 5.66,
+      "source": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=99"
+    },
+    "fundraisingPct": {
+      "value": 7.3,
+      "source": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=99"
+    },
+    "programPct": {
+      "value": 87.04,
+      "source": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=99"
+    },
+    "seal": null,
+    "annualReportUrl": {
+      "value": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=99",
+      "source": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=99"
+    },
+    "logo": {
+      "value": {
+        "url": "https://apopo.org/wp-content/uploads/2025/09/apopo_g_logo.png",
+        "localPath": "/demo/logos/apopo.png"
+      },
+      "source": "https://apopo.org"
+    }
+  },
+  "projects": [
+    {
+      "id": "apopo-cambodia-mine-action",
+      "title": {
+        "value": "Landmine clearance in Cambodia",
+        "source": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=14"
+      },
+      "location": {
+        "value": {
+          "country": "Cambodia",
+          "lat": 13.0,
+          "lng": 105.0
+        },
+        "source": "https://sws.geonames.org/1831722/about.rdf"
+      },
+      "category": {
+        "value": "emergency",
+        "source": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=14"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 1,
+          "label": "square metre of minefield clearance (HeroGift illustration)"
+        },
+        "source": "https://apopo.org/support-us/hero-gifts/"
+      },
+      "photos": []
+    },
+    {
+      "id": "apopo-tanzania-tb",
+      "title": {
+        "value": "Tuberculosis detection in Tanzania",
+        "source": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=50"
+      },
+      "location": {
+        "value": {
+          "country": "Tanzania",
+          "lat": -6.0,
+          "lng": 35.0
+        },
+        "source": "https://sws.geonames.org/149590/about.rdf"
+      },
+      "category": {
+        "value": "health",
+        "source": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=50"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 0.25,
+          "label": "TB sample screened (HeroGift illustration)"
+        },
+        "source": "https://apopo.org/support-us/hero-gifts/"
+      },
+      "photos": []
+    },
+    {
+      "id": "apopo-mozambique-tb",
+      "title": {
+        "value": "Tuberculosis detection in Mozambique",
+        "source": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=99"
+      },
+      "location": {
+        "value": {
+          "country": "Mozambique",
+          "lat": -18.25,
+          "lng": 35.0
+        },
+        "source": "https://sws.geonames.org/1036973/about.rdf"
+      },
+      "category": {
+        "value": "health",
+        "source": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=99"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 0.25,
+          "label": "TB sample screened (HeroGift illustration)"
+        },
+        "source": "https://apopo.org/support-us/hero-gifts/"
+      },
+      "photos": []
+    }
+  ]
+}

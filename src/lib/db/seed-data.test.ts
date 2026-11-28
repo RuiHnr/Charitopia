@@ -5,27 +5,31 @@ import { demoCandidates, seedData } from "./seed-data.ts";
 import { CATEGORIES } from "../types.ts";
 import { readFileSync } from "node:fs";
 import evidence from "../../../data/demo/evidence.json" with { type: "json" };
+import expansion from "../../../data/demo/expansion-evidence.json" with { type: "json" };
+import logos from "../../../data/demo/logos.json" with { type: "json" };
+import { createHash } from "node:crypto";
 
-test("demo seed has 6–8 real organizations, 18 projects, and every category", () => {
+test("offline candidates supply 12 organizations, 30–40 projects, and every category", () => {
   const parsed = globeDataSchema.parse(seedData);
 
-  assert.ok(parsed.organizations.length >= 6 && parsed.organizations.length <= 8);
-  assert.equal(parsed.projects.length, 18);
+  assert.equal(parsed.organizations.length, 12);
+  assert.ok(parsed.projects.length >= 30 && parsed.projects.length <= 40);
   for (const category of CATEGORIES) {
     assert.ok(parsed.projects.filter((project) => project.category === category).length >= 2, category);
   }
-  assert.equal(new Set(parsed.projects.map((project) => project.id)).size, 18);
+  assert.equal(new Set(parsed.projects.map((project) => project.id)).size, parsed.projects.length);
+  assert.equal(new Set(parsed.organizations.map((organization) => organization.id)).size, 12);
   assert.ok(!JSON.stringify(parsed).includes("example.org"));
-  // Europe and Africa fit together in the demo's opening hemisphere.
-  assert.ok(parsed.projects.every((project) => project.lng >= -20 && project.lng <= 50 && project.lat >= -35 && project.lat <= 60));
+  const hqCountries = new Set(parsed.organizations.map((o) => o.headquarters.country));
+  for (const country of ["Germany", "Tanzania", "Hong Kong", "United States", "South Africa"]) assert.ok(hqCountries.has(country));
 });
 
-test("every demo project has published funding totals, an impact source, and an offline photo", () => {
+test("the original 18 project IDs retain their published snapshots and offline photos", () => {
   const projects = demoCandidates.flatMap((candidate) => candidate.projects);
-  assert.equal(evidence.projects.length, projects.length);
-  for (const project of projects) {
-    const snapshot = evidence.projects.find((row) => row.projectId === project.id);
-    assert.ok(snapshot, project.id);
+  assert.equal(evidence.projects.length, 18);
+  for (const snapshot of evidence.projects) {
+    const project = projects.find((p) => p.id === snapshot.projectId);
+    assert.ok(project, snapshot.projectId);
     assert.equal(snapshot.closedAt, null, project.id);
     assert.equal(snapshot.donationsProhibited, false, project.id);
     assert.ok(snapshot.goalCents > 0 && snapshot.raisedCents >= 0);
@@ -47,12 +51,38 @@ test("every demo project has published funding totals, an impact source, and an 
 
 test("education pins show the funded work in Kirundo and Gera rather than headquarters", () => {
   const education = seedData.projects.filter((project) => project.category === "education");
-  assert.deepEqual(education.map((project) => project.id).sort(), [
-    "sos-kinderdorf-141768", "welthungerhilfe-148716",
-  ]);
   const gera = education.find((project) => project.id === "sos-kinderdorf-141768");
   // GeoNames 2921232; the source's Munich headquarters geotag is not the project location.
   assert.equal(gera?.lat, 50.88029);
   assert.equal(gera?.lng, 12.08187);
   assert.equal(education.find((project) => project.id === "welthungerhilfe-148716")?.country, "Burundi");
+});
+
+test("new offline candidates retain qualified impact evidence without invented funding progress", () => {
+  const projects = demoCandidates.flatMap((candidate) => candidate.projects);
+  assert.equal(expansion.projects.length + evidence.projects.length, projects.length);
+  for (const snapshot of expansion.projects) {
+    const project = projects.find((p) => p.id === snapshot.projectId);
+    assert.ok(project, snapshot.projectId);
+    assert.equal(project.impactUnit.value.amountEur, snapshot.amountEur);
+    assert.equal(project.impactUnit.source, snapshot.unitSource);
+    assert.equal(project.progressPct, null);
+    assert.equal(project.status, null);
+    assert.ok(snapshot.note.length > 0);
+  }
+});
+
+test("all organizations ship their sourced logo bytes with the offline candidate", () => {
+  assert.equal(logos.logos.length, 12);
+  for (const candidate of demoCandidates) {
+    const logo = candidate.organization.logo;
+    const asset = logos.logos.find((row) => row.organizationId === candidate.organization.id);
+    assert.ok(logo && asset, candidate.organization.id);
+    assert.equal(logo.value.localPath, asset.localPath);
+    assert.equal(logo.value.url, asset.originalAsset);
+    const bytes = readFileSync(new URL(`../../../public${asset.localPath}`, import.meta.url));
+    assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), asset.sha256);
+    assert.deepEqual(seedData.organizations.find((o) => o.id === candidate.organization.id)?.logo, { src: asset.localPath, source: asset.sourcePage });
+  }
 });

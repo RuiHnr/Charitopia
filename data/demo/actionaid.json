@@ -1,0 +1,108 @@
+{
+  "organization": {
+    "id": "actionaid",
+    "name": {
+      "value": "ActionAid International",
+      "source": "https://actionaid.org"
+    },
+    "websiteUrl": {
+      "value": "https://actionaid.org",
+      "source": "https://actionaid.org"
+    },
+    "headquarters": {
+      "value": {
+        "city": "Johannesburg",
+        "country": "South Africa",
+        "lat": -26.20227,
+        "lng": 28.04363
+      },
+      "source": "https://sws.geonames.org/993800/about.rdf"
+    },
+    "administrationPct": {
+      "value": 22,
+      "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=2"
+    },
+    "fundraisingPct": {
+      "value": 15,
+      "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=2"
+    },
+    "programPct": {
+      "value": 63,
+      "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=2"
+    },
+    "seal": null,
+    "annualReportUrl": {
+      "value": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=2",
+      "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=2"
+    },
+    "logo": {
+      "value": {
+        "url": "https://actionaid.org/themes/custom/site_theme/images/svgs/aa-logo-red.svg",
+        "localPath": "/demo/logos/actionaid.png"
+      },
+      "source": "https://actionaid.org"
+    }
+  },
+  "projects": [
+    {
+      "id": "actionaid-bangladesh-programme",
+      "title": {
+        "value": "Community development in Bangladesh (2024 programme)",
+        "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19"
+      },
+      "location": {
+        "value": {
+          "country": "Bangladesh",
+          "lat": 24.0,
+          "lng": 90.0
+        },
+        "source": "https://sws.geonames.org/1210997/about.rdf"
+      },
+      "category": {
+        "value": "community",
+        "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 8343000,
+          "label": "2024 Bangladesh country-programme expense budget"
+        },
+        "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19"
+      },
+      "photos": []
+    },
+    {
+      "id": "actionaid-brazil-programme",
+      "title": {
+        "value": "Community development in Brazil (2024 programme)",
+        "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19"
+      },
+      "location": {
+        "value": {
+          "country": "Brazil",
+          "lat": -10.0,
+          "lng": -55.0
+        },
+        "source": "https://sws.geonames.org/3469034/about.rdf"
+      },
+      "category": {
+        "value": "community",
+        "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 2668000,
+          "label": "2024 Brazil country-programme expense budget"
+        },
+        "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19"
+      },
+      "photos": []
+    }
+  ]
+}

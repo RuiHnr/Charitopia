@@ -9,6 +9,7 @@ function rows(candidate: Candidate) {
   return {
     organization: {
       id: o.id, name: o.name.value, websiteUrl: o.websiteUrl.value,
+      ...(o.logo ? { logoPath: o.logo.value.localPath, logoSource: o.logo.source } : {}),
       hqCity: o.headquarters.value.city, hqCountry: o.headquarters.value.country,
       hqLat: o.headquarters.value.lat, hqLng: o.headquarters.value.lng,
       adminSharePct: o.administrationPct.value + o.fundraisingPct.value,

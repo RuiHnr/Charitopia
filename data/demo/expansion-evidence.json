@@ -1,0 +1,409 @@
+{
+  "issue": 29,
+  "capturedOn": "2026-11-28",
+  "reviewStatus": "pending human review; no production database writes authorized by this snapshot",
+  "usdPerEur": 1.0824,
+  "exchangeRateBasis": "2024 annual average; fixed historical demo conversion, not a current exchange rate",
+  "exchangeRateSource": "https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf",
+  "coordinatesAttribution": "GeoNames, CC BY 4.0, https://www.geonames.org/about.html",
+  "coordinates": [
+    {
+      "name": "morogoro",
+      "value": {
+        "country": "morogoro",
+        "lat": -6.82102,
+        "lng": 37.66122
+      },
+      "source": "https://sws.geonames.org/153220/about.rdf",
+      "rawSha256": "a775fa3a989285f7bb0a2c41611cd9f72874b5ae19cb967d66f3262cb23abaa9"
+    },
+    {
+      "name": "hong-kong",
+      "value": {
+        "country": "hong-kong",
+        "lat": 22.27832,
+        "lng": 114.17469
+      },
+      "source": "https://sws.geonames.org/1819729/about.rdf",
+      "rawSha256": "350717badce4eef6a50b3b76531bb60b414ac85fc77a8aad457ef17c0659f7cf"
+    },
+    {
+      "name": "san-francisco",
+      "value": {
+        "country": "san-francisco",
+        "lat": 37.77493,
+        "lng": -122.41942
+      },
+      "source": "https://sws.geonames.org/5391959/about.rdf",
+      "rawSha256": "f6ceb17d5171b43a1a84bddf79d9375498f8ee6ed9bda124d3ced29ada9fec48"
+    },
+    {
+      "name": "new-york",
+      "value": {
+        "country": "new-york",
+        "lat": 40.71427,
+        "lng": -74.00597
+      },
+      "source": "https://sws.geonames.org/5128581/about.rdf",
+      "rawSha256": "5db13fb73473b360412430410ddd1437a5a16d8be14e0dab92fac285e58728fa"
+    },
+    {
+      "name": "johannesburg",
+      "value": {
+        "country": "johannesburg",
+        "lat": -26.20227,
+        "lng": 28.04363
+      },
+      "source": "https://sws.geonames.org/993800/about.rdf",
+      "rawSha256": "834f77aead6d96d1c9d85583a0eb327931829d6e77f2a7665d870b5689413865"
+    },
+    {
+      "name": "warrenton",
+      "value": {
+        "country": "warrenton",
+        "lat": 38.71345,
+        "lng": -77.79527
+      },
+      "source": "https://sws.geonames.org/4792255/about.rdf",
+      "rawSha256": "931ce186898320087aa8905c891378b4e42c4bc4a2358c56e9efe4820f4a7a39"
+    },
+    {
+      "name": "cambodia",
+      "value": {
+        "country": "cambodia",
+        "lat": 13.0,
+        "lng": 105.0
+      },
+      "source": "https://sws.geonames.org/1831722/about.rdf",
+      "rawSha256": "24d7ebdaaa6a32be4f874927160dfe0092af4b39520bf4d983fc8acb10922a6b"
+    },
+    {
+      "name": "tanzania",
+      "value": {
+        "country": "tanzania",
+        "lat": -6.0,
+        "lng": 35.0
+      },
+      "source": "https://sws.geonames.org/149590/about.rdf",
+      "rawSha256": "947ca1f879e0ec1d03a24977709dbc8f69ae45652299de7e199d336663c14d15"
+    },
+    {
+      "name": "mozambique",
+      "value": {
+        "country": "mozambique",
+        "lat": -18.25,
+        "lng": 35.0
+      },
+      "source": "https://sws.geonames.org/1036973/about.rdf",
+      "rawSha256": "9553a3c33fbdde026240ebd0d59db531f43839ae6c651fb7b795c626dd38530c"
+    },
+    {
+      "name": "china",
+      "value": {
+        "country": "china",
+        "lat": 35.0,
+        "lng": 105.0
+      },
+      "source": "https://sws.geonames.org/1814991/about.rdf",
+      "rawSha256": "3f4755ebc03bf01424b934b86ccd8d55eacc6132ad2a299b025d3e035a71c69a"
+    },
+    {
+      "name": "vietnam",
+      "value": {
+        "country": "vietnam",
+        "lat": 16.16667,
+        "lng": 107.83333
+      },
+      "source": "https://sws.geonames.org/1562822/about.rdf",
+      "rawSha256": "8b3c760aa00827e4f72d20d38d8902913e7712130685b3f6fed27f7822700242"
+    },
+    {
+      "name": "nepal",
+      "value": {
+        "country": "nepal",
+        "lat": 28.0,
+        "lng": 84.0
+      },
+      "source": "https://sws.geonames.org/1282988/about.rdf",
+      "rawSha256": "658e732db8efedaf1e1f794f66ac2efa87f106369f4d534d507c95dacb1f5d3e"
+    },
+    {
+      "name": "kenya",
+      "value": {
+        "country": "kenya",
+        "lat": 1.0,
+        "lng": 38.0
+      },
+      "source": "https://sws.geonames.org/192950/about.rdf",
+      "rawSha256": "423a2105f1ca74457ced6fc7c318b0b6e5e19b98c09a088baf39e0b730e695b8"
+    },
+    {
+      "name": "malawi",
+      "value": {
+        "country": "malawi",
+        "lat": -13.5,
+        "lng": 34.0
+      },
+      "source": "https://sws.geonames.org/927384/about.rdf",
+      "rawSha256": "6a970b06d7a650e818d4bf9dc30cacbdc3e11050d15ee52f372466fa7359de87"
+    },
+    {
+      "name": "bangladesh",
+      "value": {
+        "country": "bangladesh",
+        "lat": 24.0,
+        "lng": 90.0
+      },
+      "source": "https://sws.geonames.org/1210997/about.rdf",
+      "rawSha256": "93c259c679a109075ed9df0c0e6f82c4c597246e400cb5fada0b843d217c0e07"
+    },
+    {
+      "name": "brazil",
+      "value": {
+        "country": "brazil",
+        "lat": -10.0,
+        "lng": -55.0
+      },
+      "source": "https://sws.geonames.org/3469034/about.rdf",
+      "rawSha256": "a1f800a0cedbb16fc29a0314e0c1355eef78e236a4b1fb76bc9d083c5f1bc3a3"
+    },
+    {
+      "name": "peru",
+      "value": {
+        "country": "peru",
+        "lat": -10.0,
+        "lng": -75.25
+      },
+      "source": "https://sws.geonames.org/3932488/about.rdf",
+      "rawSha256": "221bea1b7cff27da33c4113cdc4ecd88190ec928431a93b0c0e417335c4fb055"
+    }
+  ],
+  "organizations": [
+    {
+      "organizationId": "apopo",
+      "headquartersBasis": "https://apopo.org/apopo-staff-promotions-training-research/",
+      "headquartersScope": "Operational headquarters in Morogoro; Belgian registration is distinct. Central Services mapped to administration and Marketing and Communications to fundraising; remaining activity expenses/investments to programs. Cash activity basis, not an audited functional-expense split; human reviewer must approve this mapping.",
+      "financeSource": "https://apopo.org/wp-content/uploads/2025/05/APOPO-Annual-Report-2024.pdf#page=99",
+      "reportedExpenses": {
+        "administration": 685903,
+        "fundraising": 885543,
+        "program": 10551378
+      },
+      "administrationPct": 5.66,
+      "fundraisingPct": 7.3,
+      "programPct": 87.04
+    },
+    {
+      "organizationId": "animals-asia",
+      "headquartersBasis": "https://www.animalsasia.org/about-us/",
+      "headquartersScope": "Global foundation based in Hong Kong, not the German fundraising affiliate. 2024 running-cost shares exclude separately disclosed capital spending. Sources read via browser because direct download returns 403.",
+      "financeSource": "https://www.animalsasia.org/wp-content/uploads/2026/01/Animals-Asia-Annual-Review-2024-International.pdf#page=21",
+      "reportedExpenses": [
+        9,
+        25,
+        66
+      ],
+      "administrationPct": 9,
+      "fundraisingPct": 25,
+      "programPct": 66
+    },
+    {
+      "organizationId": "room-to-read",
+      "headquartersBasis": "https://www.roomtoread.org/contact-us/",
+      "headquartersScope": "Globally distributed headquarters. San Francisco is the published US global office chosen as a single routing anchor; not a claim that all headquarters functions are there.",
+      "financeSource": "https://www.roomtoread.org/media/kfjkwd12/room_to_read_2024_annual_report_web.pdf#page=21",
+      "reportedExpenses": {
+        "administration": 2690836,
+        "fundraising": 6116394,
+        "program": 54061174
+      },
+      "administrationPct": 4.28,
+      "fundraisingPct": 9.73,
+      "programPct": 85.99
+    },
+    {
+      "organizationId": "givedirectly",
+      "headquartersBasis": "https://www.givedirectly.org/contact/",
+      "headquartersScope": "New York is the published US contact/mailing city, used as representative HQ anchor for the remote organization. The PO box is not a claimed street location. 2024 audited global expenses; program spending includes delivery costs, not only transfers.",
+      "financeSource": "https://donate.givedirectly.org/uploads/pages/imported/2025/12/FY2024-GiveDirectly-Audit-Final-FS-Public-Disclosure.pdf#page=6",
+      "reportedExpenses": {
+        "administration": 9287743,
+        "fundraising": 7380643,
+        "program": 113567081
+      },
+      "administrationPct": 7.13,
+      "fundraisingPct": 5.67,
+      "programPct": 87.2
+    },
+    {
+      "organizationId": "rainforest-trust",
+      "headquartersBasis": "https://www.rainforesttrust.org/about-us/contact-us/",
+      "headquartersScope": "Warrenton global office, city-level routing pin. Audit covers only January–June 2024 after fiscal year-end change; denominator is audited expenses, not the Form 990 total or claim of 100% donations to projects.",
+      "financeSource": "https://www.rainforesttrust.org/app/uploads/2024/12/FY2024-Audit-Rainforest-Trusts-6.30.2024-Audited-Financial-Statements.pdf#page=6",
+      "reportedExpenses": {
+        "administration": 628224,
+        "fundraising": 923628,
+        "program": 16014414
+      },
+      "administrationPct": 3.58,
+      "fundraisingPct": 5.26,
+      "programPct": 91.17
+    },
+    {
+      "organizationId": "actionaid",
+      "headquartersBasis": "https://www.actionaid.org.uk/about-us/where-we-work/south-africa",
+      "headquartersScope": "International headquarters in Johannesburg. Federation aggregation is explicitly UNAUDITED. Rounded 2024 chart: program 63%, fundraising 15%, governance 1%, support 21%; administration combines support and governance. Country budgets are historical equivalents, not per-person prices.",
+      "financeSource": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=2",
+      "reportedExpenses": [
+        22,
+        15,
+        63
+      ],
+      "administrationPct": 22,
+      "fundraisingPct": 15,
+      "programPct": 63
+    }
+  ],
+  "projects": [
+    {
+      "projectId": "apopo-cambodia-mine-action",
+      "originalAmount": 1,
+      "currency": "EUR",
+      "amountEur": 1,
+      "unitSource": "https://apopo.org/support-us/hero-gifts/",
+      "conversionSource": null,
+      "locationScope": "country-level representative pin",
+      "note": "EUR 30 / 30 square metres; indicative gift cost across operations, not a Cambodian site quote."
+    },
+    {
+      "projectId": "apopo-tanzania-tb",
+      "originalAmount": 0.25,
+      "currency": "EUR",
+      "amountEur": 0.25,
+      "unitSource": "https://apopo.org/support-us/hero-gifts/",
+      "conversionSource": null,
+      "locationScope": "country-level representative pin",
+      "note": "EUR 50 / 200 samples; indicative across operations, not a site-specific contract."
+    },
+    {
+      "projectId": "apopo-mozambique-tb",
+      "originalAmount": 0.25,
+      "currency": "EUR",
+      "amountEur": 0.25,
+      "unitSource": "https://apopo.org/support-us/hero-gifts/",
+      "conversionSource": null,
+      "locationScope": "country-level representative pin",
+      "note": "Same published global illustration as Tanzania; not a second independent price observation."
+    },
+    {
+      "projectId": "animals-asia-china-bears",
+      "originalAmount": 1700,
+      "currency": "USD",
+      "amountEur": 1570.58,
+      "unitSource": "https://www.animalsasia.org/support-us/leave-a-gift-in-your-will/",
+      "conversionSource": "https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf",
+      "locationScope": "country-level representative pin",
+      "note": "Global illustration; China country pin represents the Chengdu sanctuary, not its exact address."
+    },
+    {
+      "projectId": "animals-asia-vietnam-bears",
+      "originalAmount": 325,
+      "currency": "USD",
+      "amountEur": 300.26,
+      "unitSource": "https://www.animalsasia.org/support-us/leave-a-gift-in-your-will/",
+      "conversionSource": "https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf",
+      "locationScope": "country-level representative pin",
+      "note": "USD 32,500 / 100 checks. Country pin represents the Tam Dao sanctuary; exact sanctuary coordinates are not claimed."
+    },
+    {
+      "projectId": "room-to-read-nepal-literacy",
+      "originalAmount": 50,
+      "currency": "USD",
+      "amountEur": 46.19,
+      "unitSource": "https://www.roomtoread.org/take-action/community-resource-hub/fundraising-donations/",
+      "conversionSource": "https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf",
+      "locationScope": "country-level representative pin",
+      "note": "Global fundraising illustration; national program, not a particular school."
+    },
+    {
+      "projectId": "room-to-read-cambodia-girls",
+      "originalAmount": 250,
+      "currency": "USD",
+      "amountEur": 230.97,
+      "unitSource": "https://www.roomtoread.org/take-action/community-resource-hub/fundraising-donations/",
+      "conversionSource": "https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf",
+      "locationScope": "country-level representative pin",
+      "note": "National program. Global illustrative price includes mentoring and life skills; not a guaranteed local delivery price."
+    },
+    {
+      "projectId": "room-to-read-vietnam-literacy",
+      "originalAmount": 50,
+      "currency": "USD",
+      "amountEur": 46.19,
+      "unitSource": "https://www.roomtoread.org/take-action/community-resource-hub/fundraising-donations/",
+      "conversionSource": "https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf",
+      "locationScope": "country-level representative pin",
+      "note": "National program; same global illustration as Nepal."
+    },
+    {
+      "projectId": "givedirectly-kenya-cash",
+      "originalAmount": 1000,
+      "currency": "USD",
+      "amountEur": 923.87,
+      "unitSource": "https://www.givedirectly.org/programs/",
+      "conversionSource": "https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf",
+      "locationScope": "country-level representative pin",
+      "note": "USD 1,000 refers to cash received; program share also pays delivery costs, so this is a cash-value equivalent, not a household count delivered."
+    },
+    {
+      "projectId": "givedirectly-malawi-cash",
+      "originalAmount": 1000,
+      "currency": "USD",
+      "amountEur": 923.87,
+      "unitSource": "https://www.givedirectly.org/programs/",
+      "conversionSource": "https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf",
+      "locationScope": "country-level representative pin",
+      "note": "National program; same typical transfer amount and qualifications as Kenya."
+    },
+    {
+      "projectId": "rainforest-trust-peru-andes",
+      "originalAmount": 3.399003,
+      "currency": "USD",
+      "amountEur": 3.14,
+      "unitSource": "https://www.rainforesttrust.org/urgent-projects/last-stand-against-deforestation-in-the-peruvian-andes/",
+      "conversionSource": "https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf",
+      "locationScope": "country-level representative pin",
+      "note": "USD 2,124,397 / 625,006 proposed acres. Proposed protection, not completed acreage or land bought by the donor. Country-level pin."
+    },
+    {
+      "projectId": "rainforest-trust-brazil-lago-capana",
+      "originalAmount": 4,
+      "currency": "USD",
+      "amountEur": 3.7,
+      "unitSource": "https://www.rainforesttrust.org/urgent-projects/protect-a-critical-forest-from-a-mega-highway-in-brazil/",
+      "conversionSource": "https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf",
+      "locationScope": "country-level representative pin",
+      "note": "Published rounded USD 4 per acre. Page invites support for more work like this; current project status is unverified, so status stays null."
+    },
+    {
+      "projectId": "actionaid-bangladesh-programme",
+      "originalAmount": 8343000,
+      "currency": "EUR",
+      "amountEur": 8343000,
+      "unitSource": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19",
+      "conversionSource": null,
+      "locationScope": "country-level representative pin",
+      "note": "Historical country-programme total EUR 8,343 thousand, not a per-person impact cost or current fundraising target."
+    },
+    {
+      "projectId": "actionaid-brazil-programme",
+      "originalAmount": 2668000,
+      "currency": "EUR",
+      "amountEur": 2668000,
+      "unitSource": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=19",
+      "conversionSource": null,
+      "locationScope": "country-level representative pin",
+      "note": "Historical country-programme total EUR 2,668 thousand, not a per-person impact cost or current fundraising target."
+    }
+  ]
+}

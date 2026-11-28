@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CATEGORIES, type GlobeData } from "./types.ts";
+import { logoPath, sourceUrl } from "./ingestion.ts";
 
 const url = z.string().url();
 const source = url;
@@ -10,6 +11,7 @@ const organizationSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   websiteUrl: url,
+  logo: z.object({ src: logoPath, source: sourceUrl }).optional(),
   headquarters: z.object({ city: z.string().min(1), country: z.string().min(1), lat, lng }),
   adminSharePct: z.number().min(0).max(100),
   adminShareSource: source,

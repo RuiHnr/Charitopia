@@ -96,6 +96,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const bottomUiRef = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<GlobeFocus | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
     if (!message) return;
@@ -107,7 +108,12 @@ function DonateLayer({ data }: { data: GlobeData }) {
   const fundedIds = donor.status === "ready" ? donor.donor.fundedProjectIds : null;
   const layers = useMemo(() => toGlobeLayers(data, new Set(fundedIds)), [data, fundedIds]);
   const allocatedKeys = useMemo(() => new Set(allocation.coins.map((c) => targetKey(c.target))), [allocation]);
-  const tiles = useMemo(() => toOrganizationTiles(data), [data]);
+  const tiles = useMemo(() => {
+    const ordered = focus?.selected.kind === "organization"
+      ? [...data.organizations.filter((o) => o.id === focus.selected.id), ...data.organizations.filter((o) => o.id !== focus.selected.id)]
+      : data.organizations;
+    return toOrganizationTiles({ ...data, organizations: ordered });
+  }, [data, focus]);
   const review = useMemo(() => buildReview(allocation, data), [allocation, data]);
   const allocatedEur = allocationTotal(allocation);
 
@@ -195,7 +201,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
 
   return (
     <div className="relative size-full" onClick={onPinClick} onKeyDown={onPinKeyDown}>
-      <TopBar active="globe" onReset={onReset} search={<GlobeSearch data={data} onPick={onPick} />} />
+      <TopBar active="globe" onReset={onReset} search={<GlobeSearch data={data} onPick={onPick} open={searchOpen} onOpenChange={setSearchOpen} />} />
       {/* isolate: globe.gl gives every pin its own z-index; contain them so the card stays on top. */}
       <div className="isolate size-full">
         <Globe layers={layers} allocatedKeys={allocatedKeys} focus={focus} />
@@ -245,7 +251,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
         </div>
         <div className="flex min-w-0 flex-1 justify-center">
           <div className="pointer-events-auto min-w-0">
-            <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} />
+            <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} onShowAll={() => setSearchOpen(true)} />
           </div>
         </div>
       </div>

@@ -7,6 +7,8 @@ export const organizations = sqliteTable("organizations", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   websiteUrl: text("website_url").notNull(),
+  logoPath: text("logo_path"),
+  logoSource: text("logo_source"),
   hqCity: text("hq_city").notNull(),
   hqCountry: text("hq_country").notNull(),
   hqLat: real("hq_lat").notNull(),

@@ -61,7 +61,7 @@ test("approved import persists sourced evidence atomically and protects other or
   const client = createClient({ url: `file:${join(directory, "test.db")}` });
   try {
     await client.executeMultiple(`
-      CREATE TABLE organizations (id TEXT PRIMARY KEY, name TEXT NOT NULL, website_url TEXT NOT NULL, hq_city TEXT NOT NULL, hq_country TEXT NOT NULL, hq_lat REAL NOT NULL, hq_lng REAL NOT NULL, admin_share_pct REAL NOT NULL, admin_share_source TEXT NOT NULL);
+      CREATE TABLE organizations (id TEXT PRIMARY KEY, name TEXT NOT NULL, website_url TEXT NOT NULL, hq_city TEXT NOT NULL, hq_country TEXT NOT NULL, hq_lat REAL NOT NULL, hq_lng REAL NOT NULL, admin_share_pct REAL NOT NULL, admin_share_source TEXT NOT NULL, logo_path TEXT, logo_source TEXT);
       CREATE TABLE projects (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL REFERENCES organizations(id), title TEXT NOT NULL, country TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, category TEXT NOT NULL, impact_amount_eur REAL NOT NULL, impact_label TEXT NOT NULL, impact_source TEXT NOT NULL, source TEXT NOT NULL);
       CREATE TABLE ingestion_records (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL REFERENCES organizations(id), candidate_json TEXT NOT NULL);
     `);
@@ -75,6 +75,21 @@ test("approved import persists sourced evidence atomically and protects other or
     assert.equal(organization?.adminSharePct, 10);
     assert.equal((await database.select().from(schema.projects))[0]?.impactLabel, "desk");
     assert.equal(JSON.parse((await database.select().from(schema.ingestionRecords))[0]!.candidateJson).organization.name.source, "https://example.org/report");
+    const withLogo = { ...candidate, organization: { ...candidate.organization, logo: {
+      value: { url: "https://example.org/logo.png", localPath: "/demo/logos/example.png" },
+      source: "https://example.org/media",
+    } } };
+    await store.preview(withLogo);
+    await store.write(withLogo);
+    const { organizationFromRow } = await import("./db/rows.ts");
+    const { globeDataSchema } = await import("./globe-data.ts");
+    const updated = (await database.select().from(schema.organizations))[0]!;
+    const payload = globeDataSchema.parse({ organizations: [organizationFromRow(updated)], projects: [] });
+    assert.deepEqual(payload.organizations[0]?.logo, { src: "/demo/logos/example.png", source: "https://example.org/media" });
+    // Legacy imports update their fields without removing an already reviewed logo.
+    await store.preview(candidate);
+    await store.write(candidate);
+    assert.equal((await database.select().from(schema.organizations))[0]?.logoPath, "/demo/logos/example.png");
     const collision = structuredClone(candidate);
     collision.organization.id = "another";
     await store.preview(collision);
@@ -116,4 +131,18 @@ test("cached photos retain their bundled demo asset without accepting arbitrary 
   assert.equal(parseCandidate(JSON.stringify(cached)).projects[0]?.photos[0]?.value.localPath, "/demo/42.jpg");
   photo.value.localPath = "/../../.env.local";
   assert.throws(() => parseCandidate(JSON.stringify(cached)), /localPath/);
+});
+
+test("offline import retains sourced local logos and still accepts legacy candidates", () => {
+  const legacy = validCandidate();
+  assert.equal(parseCandidate(JSON.stringify(legacy)).organization.logo, undefined);
+  const candidate = { ...legacy, organization: { ...legacy.organization, logo: {
+    value: { url: "https://example.org/logo.png", localPath: "/demo/logos/example.png" },
+    source: "https://example.org/media",
+  } } };
+  assert.equal(parseCandidate(JSON.stringify(candidate)).organization.logo?.value.localPath, "/demo/logos/example.png");
+  for (const path of ["https://example.org/logo.png", "/../../.env.local", "/demo/logos/example.html", "/demo/logos/example.png?remote=1"]) {
+    candidate.organization.logo.value.localPath = path;
+    assert.throws(() => parseCandidate(JSON.stringify(candidate)), /logo/);
+  }
 });

@@ -1,4 +1,43 @@
-# Demo dataset review — issue #3
+# Demo dataset review
+
+## Expansion — issue #29
+
+**Pending human review: 12 organizations, 32 projects.** The original six organizations and 18 project IDs below are preserved. The six additions are manually prepared cached candidates, using published primary evidence and the existing strict ingestion schema. No Claude key, live ingestion or network request is required to replay them. No human approval is claimed and no application database was seeded by this change.
+
+| Addition | Routing city / country | Continent | Projects | Selection rationale |
+| --- | --- | --- | ---: | --- |
+| APOPO | Morogoro, Tanzania | Africa | 3 | Operational headquarters, mine clearance and TB detection; euro-denominated illustrative costs |
+| Animals Asia | Hong Kong | Asia | 2 | Global foundation, bear care in China and Vietnam; distinct from the German fundraising affiliate |
+| Room to Read | San Francisco, United States | North America | 3 | Literacy and girls' education across Nepal, Cambodia and Vietnam |
+| GiveDirectly | New York, United States | North America | 2 | National cash-transfer programmes in Kenya and Malawi |
+| Rainforest Trust | Warrenton, United States | North America | 2 | Forest protection in Peru and Brazil; published project costs and acreage |
+| ActionAid International | Johannesburg, South Africa | Africa | 2 | International federation headquarters; country programmes in Bangladesh and Brazil |
+
+The original six headquarters remain in Germany (Europe). There are now five headquarters countries/territories across four continents. Room to Read explicitly has a **distributed headquarters**: San Francisco is its published US global office, chosen as one routing anchor. GiveDirectly's New York pin uses its published US contact/mailing city, not a claimed physical headquarters address. APOPO is Belgian-registered with its operational headquarters in Tanzania. These qualifications matter when judging geographic coverage.
+
+Coverage: education **5**, environment **4**, animals **5**, health **4**, community **6**, emergency **8**. The additions broaden the existing Europe/Africa dataset into Asia and the Americas; this intentionally supersedes issue #3's opening-hemisphere restriction.
+
+### Evidence and limits to review
+
+[`expansion-evidence.json`](expansion-evidence.json) records source URLs, original expense amounts, percentage derivations, coordinate snapshots and impact-cost qualifications. Each candidate carries its fact sources. [`logos.json`](logos.json) records every original asset, official identifying page, bundled file and SHA-256. Original evidence in `evidence.json` remains unchanged.
+
+- **Coordinates are representative country pins for the 14 added programmes**, with explicitly sourced GeoNames coordinates (CC BY 4.0), not school, clinic, sanctuary or protected-area boundaries. Headquarters use city-level coordinates. The country and programme are established by the official programme/report URL; GeoNames establishes only the representative coordinate. Refine these before making any claim of precise project locations.
+- **Financial periods and definitions differ.** Room to Read and GiveDirectly use 2024 audited functional-expense totals. Rainforest Trust uses the six-month audit ending June 2024, not its tax-return denominator. Animals Asia uses the 2024 global *running-cost* split, excluding separately disclosed capital expenditure. ActionAid's federation aggregation is explicitly **unaudited**: the rounded chart is 63% programme, 15% fundraising, 21% support and 1% governance; support plus governance maps to administration (22%).
+- **APOPO needs particular review:** the 2024 activity expenses/investments table (page 99) reports €685,903 Central Services and €885,543 Marketing and Communications out of €12,122,824. The candidate maps these to administration and fundraising, with the remaining activities as programme spending. This is an editorial activity-cost mapping, **not** an audited functional-expense ratio or the report's different “92 cents on the ground” donation claim. Confirm that mapping before approval.
+- **Impact costs are qualified equivalents.** APOPO's €30/30 m² and €50/200 samples are global HeroGift illustrations. Room to Read and Animals Asia publish global fundraising illustrations, not country-specific delivery contracts. GiveDirectly's approximately US$1,000 is the value of a typical cash transfer; programme expenditure also pays delivery costs, so the displayed equivalent is not a count of households actually reached. Rainforest Trust uses proposed acreage costs, not completed protection or donor-owned land. ActionAid uses **whole historical country-programme expense budgets**, not per-person prices or current funding targets.
+- USD illustrations are divided by **1.0824 USD/EUR**, the [Bundesbank's 2024 annual average of ECB reference rates](https://www.bundesbank.de/resource/blob/810480/4938285c66a198eb988bb51594d34fdd/472B63F073F071307366337C94F8C870/0-wechselkursstatistik-data.pdf), then rounded to cents. This fixed historical demo conversion is not a current exchange-rate quote. Original amounts and the conversion are retained for review.
+- Funding goal, progress and operational status remain **null** where unverified. New projects have no photos because credited, permitted copies were not established. The card's existing empty states handle this. These are real programmes, including broad national programmes; they are not claims that the organizations accept real earmarked payments through Charitopia.
+- **Logos:** all 12 are full-color official marks, rasterized/resized without changing colors or aspect ratios and bundled as PNG. Animals Asia's comes from its official giving portal; GiveDirectly publishes its wordmark inline in its header. Original files are identified in `logos.json`. Use is solely to identify organizations; **no endorsement or open redistribution license is claimed**. A human must check brand/trademark permissions for the intended demo use. No externally hosted image is required at runtime. Missing/failed assets show initials.
+
+### Upgrade and reproduce
+
+Run `pnpm db:push` to add nullable logo columns to your existing database, then `pnpm db:seed` in an interactive terminal. Read each preview and type `approve` only for candidates you have reviewed. Do not recreate or drop an existing database. The upsert preserves IDs, donations, projects absent from a candidate and unrelated records. Legacy candidates without a logo preserve any existing reviewed logo.
+
+After approval, `pnpm dev` serves all data and logos locally. The row shows eight organizations; **All organizations** opens the existing search with all twelve listed. Selecting one flies the camera to its representative headquarters and brings its donation tile to the front. Keyboard arrows and Enter select results; Escape closes search. No new donation API is introduced.
+
+The application currently implements camera flights to search results; it does **not yet implement the batch money-flight animation**. Distant-headquarters search flights and donation allocation can be checked here, but two-hop animated money flights belong to the separate flight work.
+
+## Original dataset — issue #3
 
 **Pending human review.** These six cached candidates contain 18 real fundraising projects, captured on 2026-11-28. No human approval is claimed. Source pages and the selected published needs are linked below. Funding totals are historical snapshots, not live counters.
 

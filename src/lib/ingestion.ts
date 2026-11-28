@@ -7,11 +7,13 @@ const id = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const pct = z.number().min(0).max(100);
 const fact = <T extends z.ZodTypeAny>(value: T) => z.object({ value, source: sourceUrl }).strict();
 const location = z.object({ city: label, country: label, lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).strict();
+export const logoPath = z.string().regex(/^\/demo\/logos\/[a-z0-9-]+\.(?:png|jpe?g|webp)$/);
 export const candidateSchema = z.object({
   organization: z.object({
     id,
     name: fact(label),
     websiteUrl: fact(sourceUrl),
+    logo: fact(z.object({ url: sourceUrl, localPath: logoPath }).strict()).optional(),
     headquarters: fact(location),
     administrationPct: fact(pct),
     fundraisingPct: fact(pct),
