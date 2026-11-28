@@ -3,11 +3,12 @@
 import { useReducedMotion } from "motion/react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
-import { MeshPhongMaterial } from "three";
+import { MeshLambertMaterial, MeshPhongMaterial } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useLand } from "@/hooks/useLand";
 import { PIN_DROP_ATTRIBUTE } from "@/lib/pin-drop";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
+import { createIntroLook, type IntroLook } from "./globe-intro-look";
 import { GLIDE_MS, INTRO_CENTER, introAltitude, OVERVIEW, type IntroBuilding } from "./utopia-content";
 
 /** WebGL can't read CSS variables, so token colors are resolved once at mount. */
@@ -87,6 +88,11 @@ const NO_BUILDINGS: readonly IntroBuilding[] = [];
 // Given a modifier, globe.gl stops hiding markers itself. The intro buildings all stand on the side
 // facing the camera, so they skip the "behind the globe" check, which can lag after a camera jump.
 const keepVisible = () => {};
+// The intro raises the land like a model globe; the twist lowers it back to the real globe's height.
+const INTRO_LAND_ALTITUDE = 0.012;
+const LAND_ALTITUDE = 0.005;
+// Country borders would break the toy look; the real globe draws them again after the twist.
+const noStroke = () => null;
 
 // Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl redraw the land.
 export const Globe = memo(function Globe({
@@ -111,11 +117,31 @@ export const Globe = memo(function Globe({
     }),
     [],
   );
+  const introPalette = useMemo(
+    () => ({
+      intro: {
+        ocean: readToken("--globe-intro-ocean"),
+        land: readToken("--globe-intro-land"),
+        coast: readToken("--globe-intro-coast"),
+        cloud: readToken("--globe-intro-cloud"),
+        shadow: readToken("--globe-intro-shadow"),
+      },
+      real: colors,
+    }),
+    [colors],
+  );
 
   const globeMaterial = useMemo(
     () => new MeshPhongMaterial({ color: colors.ocean, shininess: 0 }),
     [colors.ocean],
   );
+  // Shared, lit land materials for the intro: the twist fades their colors without re-processing
+  // every country. Afterwards globe.gl's own flat materials take over again, exactly as before.
+  const introCap = useMemo(() => new MeshLambertMaterial(), []);
+  const introSide = useMemo(() => new MeshLambertMaterial(), []);
+  const introLook = useRef<IntroLook | null>(null);
+  const toy = stage !== "real";
+  const capStroke = useCallback(() => colors.coast, [colors.coast]);
 
   // globe.gl has one HTML layer, so pins and headquarters share it (and the buildings, in the intro).
   const htmlItems = useMemo<HtmlItem[]>(
@@ -148,9 +174,59 @@ export const Globe = memo(function Globe({
     const controls = globe.controls();
     controls.enableRotate = stage === "real";
     controls.enableZoom = stage === "real";
-    if (stage === "intro") globe.pointOfView({ ...INTRO_CENTER, altitude: introAltitude(width, height) }, 0);
+    if (stage === "intro") {
+      globe.pointOfView({ ...INTRO_CENTER, altitude: introAltitude(width, height) }, 0);
+      introLook.current?.aim(globe.camera().position);
+    }
     if (stage === "twist") globe.pointOfView(OVERVIEW, reduceMotion ? 0 : GLIDE_MS);
+    // After the twist's camera tween the check can lag too; re-run it so edge pins show.
+    if (stage === "real") refreshVisibility(globe);
   }, [ready, stage, reduceMotion, width, height]);
+
+  // The toy look: created when the intro starts, faded out during the twist, removed on the real globe.
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!ready || !globe) return;
+    if (stage === "real") {
+      introLook.current?.dispose();
+      introLook.current = null;
+      return;
+    }
+    if (!introLook.current) {
+      introLook.current = createIntroLook({
+        scene: globe.scene(),
+        radius: globe.getGlobeRadius(),
+        lights: globe.lights(),
+        ocean: globeMaterial,
+        cap: introCap,
+        side: introSide,
+        palette: introPalette,
+      });
+      introLook.current.aim(globe.camera().position);
+    }
+    const look = introLook.current;
+    if (stage === "intro") look.mix(0);
+
+    let frame = 0;
+    const start = performance.now();
+    let last = start;
+    const tick = (now: number) => {
+      if (!reduceMotion) look.drift(now - last);
+      last = now;
+      if (stage === "twist") look.mix(reduceMotion ? 1 : (now - start) / GLIDE_MS);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [ready, stage, reduceMotion, globeMaterial, introCap, introSide, introPalette]);
+
+  useEffect(
+    () => () => {
+      introLook.current?.dispose();
+      introLook.current = null;
+    },
+    [],
+  );
 
   // Stable, so globe.gl only rebuilds the elements when the pins or the allocation change.
   const htmlElement = useCallback(
@@ -187,8 +263,11 @@ export const Globe = memo(function Globe({
           polygonsData={land}
           polygonCapColor={() => colors.land}
           polygonSideColor={() => colors.coast}
-          polygonStrokeColor={() => colors.coast}
-          polygonAltitude={0.005}
+          polygonStrokeColor={toy ? noStroke : capStroke}
+          polygonCapMaterial={toy ? introCap : undefined}
+          polygonSideMaterial={toy ? introSide : undefined}
+          polygonAltitude={stage === "intro" ? INTRO_LAND_ALTITUDE : LAND_ALTITUDE}
+          polygonsTransitionDuration={twisting && !reduceMotion ? GLIDE_MS : 0}
           htmlElementsData={htmlItems}
           htmlLat={htmlLat}
           htmlLng={htmlLng}
