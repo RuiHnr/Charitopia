@@ -31,6 +31,7 @@ import { OrganizationRow } from "./OrganizationRow";
 import { ProjectCard } from "./ProjectCard";
 import { ReviewDialog } from "./ReviewDialog";
 import { TopBar } from "./TopBar";
+import { Button } from "./ui/Button";
 import { UtopiaIntro } from "./UtopiaIntro";
 import { BUILDINGS, GLIDE_MS, type IntroBuilding } from "./utopia-content";
 
@@ -39,9 +40,6 @@ const Globe = dynamic(() => import("./Globe").then((m) => m.Globe), {
   ssr: false,
   loading: () => <GlobeSkeleton />,
 });
-
-const buttonClass =
-  "h-10 rounded-md bg-primary px-4 font-medium text-primary-fg transition-colors duration-200 ease-out hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 
 function GlobeSkeleton() {
   return (
@@ -72,9 +70,9 @@ function GlobeMessage({ text, tone, onRetry }: { text: string; tone: "danger" | 
     <div className="flex size-full flex-col items-center justify-center gap-4 p-6 text-center">
       {tone === "muted" && <MapPinOff className="size-6 text-fg-muted" aria-hidden />}
       <p className={tone === "danger" ? "text-lg text-danger" : "text-lg text-fg-muted"}>{text}</p>
-      <button type="button" onClick={onRetry} className={buttonClass}>
+      <Button variant="solid" onClick={onRetry}>
         Try again
-      </button>
+      </Button>
     </div>
   );
 }
@@ -95,9 +93,9 @@ function WalletError({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="flex w-80 max-w-full flex-col gap-4 rounded-lg border border-border bg-surface p-6 shadow-md">
       <p className="text-danger">We couldn&apos;t load your wallet.</p>
-      <button type="button" onClick={onRetry} className={buttonClass}>
+      <Button variant="solid" ringOffset="surface" onClick={onRetry}>
         Try again
-      </button>
+      </Button>
     </div>
   );
 }

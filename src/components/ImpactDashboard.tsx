@@ -6,8 +6,8 @@ import { useImpact } from "@/hooks/useImpact";
 import { formatEur } from "@/lib/format";
 import { impactSentence } from "@/lib/impact";
 import { ImpactCharts } from "./ImpactCharts";
-
-const actionClass = "inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary-soft px-4 font-medium text-primary transition-colors hover:bg-primary hover:text-primary-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
+import { Button } from "./ui/Button";
+import { buttonClasses } from "./ui/button-classes";
 
 export function ImpactDashboard() {
   const state = useImpact();
@@ -21,7 +21,7 @@ export function ImpactDashboard() {
   if (state.status === "error") return (
     <section role="alert" className="flex flex-col items-center gap-4 rounded-xl bg-surface p-6 text-center shadow-md">
       <p className="text-danger">We couldn’t load your impact. Please try again.</p>
-      <button type="button" onClick={state.retry} className={actionClass}>Try again</button>
+      <Button variant="solid" ringOffset="surface" onClick={state.retry}>Try again</Button>
     </section>
   );
   const { data } = state;
@@ -29,7 +29,7 @@ export function ImpactDashboard() {
     <section className="flex flex-col items-center gap-4 rounded-xl bg-surface p-6 text-center shadow-md">
       <span className="flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary"><ChartPie className="size-6" aria-hidden /></span>
       <p className="text-lg text-fg-muted">Your donations will show up here once you send some.</p>
-      <Link href="/" className={actionClass}><Globe className="size-5" aria-hidden />Go to the globe</Link>
+      <Link href="/" className={buttonClasses("solid", "md", "surface")}><Globe className="size-5" aria-hidden />Go to the globe</Link>
     </section>
   );
   const metrics = [

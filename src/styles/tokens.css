@@ -14,7 +14,11 @@
   --sky-200: #BFE3F3;
 
   /* The image's tab blue (#4A8FE0) is only 2.8:1 on its pale pill, so text uses blue-600. */
+  --blue-50:  #F2F7FE;
   --blue-100: #E3EEFC;
+  /* Light corner of the solid button gradient, the reference's sky blue. Only 2.5:1 with white,
+     so the gradient reaches primary by its middle, where the label sits. */
+  --blue-400: #62A9F0;
   --blue-600: #2563B8;
   --blue-700: #1F5AAE;
 
@@ -69,6 +73,10 @@
   --primary-hover: var(--blue-700);
   --primary-fg:    var(--white);
   --primary-soft:  var(--blue-100);
+  /* Gradient starts for the depth buttons (docs/adr/0002-soft-depth-on-interactive-elements.md):
+     solid runs primary-start → primary → primary-hover diagonally, soft runs primary-soft-start → primary-soft. */
+  --primary-start:      var(--blue-400);
+  --primary-soft-start: var(--blue-50);
 
   /* Warm gold: money only (coins, flight arcs, admin-share chip, drop-target ring, wow moment). */
   --accent:      var(--gold-400);
@@ -89,6 +97,20 @@
   --elevation-sm: 0 1px 3px rgb(37 99 184 / 0.08);
   --elevation-md: 0 8px 24px rgb(37 99 184 / 0.12);
   --elevation-lg: 0 20px 48px rgb(37 99 184 / 0.16);
+
+  /* Depth on pressable things only: a white inner highlight on top, a darker inner edge at the bottom
+     and a blue-tinted glow. Hover grows the glow; pressed flips to an inset shadow so it reads pushed in. */
+  --depth-solid:         inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 4px rgb(31 90 174 / 0.5), 0 4px 12px -2px rgb(37 99 184 / 0.45);
+  --depth-solid-hover:   inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 4px rgb(31 90 174 / 0.5), 0 8px 20px -4px rgb(37 99 184 / 0.55);
+  --depth-solid-pressed: inset 0 2px 6px rgb(31 90 174 / 0.7), 0 1px 3px rgb(37 99 184 / 0.30);
+  --depth-soft:          inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -2px 4px rgb(37 99 184 / 0.10), 0 2px 8px -2px rgb(37 99 184 / 0.25);
+  --depth-soft-hover:    inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -2px 4px rgb(37 99 184 / 0.10), 0 6px 14px -4px rgb(37 99 184 / 0.35);
+  --depth-soft-pressed:  inset 0 2px 4px rgb(37 99 184 / 0.18);
+  --depth-raised:         inset 0 1px 0 rgb(255 255 255 / 1), inset 0 -2px 3px rgb(37 99 184 / 0.06), 0 2px 6px rgb(37 99 184 / 0.14);
+  --depth-raised-hover:   inset 0 1px 0 rgb(255 255 255 / 1), inset 0 -2px 3px rgb(37 99 184 / 0.06), 0 6px 16px rgb(37 99 184 / 0.20);
+  --depth-raised-pressed: inset 0 2px 4px rgb(37 99 184 / 0.14);
+  /* Lifts an outline icon off a soft pill (the selected tab). */
+  --depth-icon: 0 1px 2px rgb(37 99 184 / 0.35);
 
   /* Globe scene. */
   --globe-ocean: var(--sky-200);
@@ -142,6 +164,8 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-fg: var(--primary-fg);
   --color-primary-soft: var(--primary-soft);
+  --color-primary-start: var(--primary-start);
+  --color-primary-soft-start: var(--primary-soft-start);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
@@ -174,8 +198,20 @@
   --shadow-sm: var(--elevation-sm);
   --shadow-md: var(--elevation-md);
   --shadow-lg: var(--elevation-lg);
+  --shadow-depth-solid: var(--depth-solid);
+  --shadow-depth-solid-hover: var(--depth-solid-hover);
+  --shadow-depth-solid-pressed: var(--depth-solid-pressed);
+  --shadow-depth-soft: var(--depth-soft);
+  --shadow-depth-soft-hover: var(--depth-soft-hover);
+  --shadow-depth-soft-pressed: var(--depth-soft-pressed);
+  --shadow-depth-raised: var(--depth-raised);
+  --shadow-depth-raised-hover: var(--depth-raised-hover);
+  --shadow-depth-raised-pressed: var(--depth-raised-pressed);
+  --drop-shadow-depth-icon: var(--depth-icon);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* `transition` without a duration class uses the motion token, so reduced motion zeroes it. */
+  --default-transition-duration: var(--duration-base);
 
   /* Families come from next/font in src/app/layout.tsx (self-hosted at build time). */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;

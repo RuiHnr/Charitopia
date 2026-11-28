@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import type { ArchetypeId } from "@/lib/types";
 import { ArchetypeFrame } from "./ArchetypeFrame";
+import { Button } from "./ui/Button";
 import { ARCHETYPE_COPY } from "./utopia-content";
 
 export function ArchetypeCard({ archetype, onContinue }: { archetype: ArchetypeId; onContinue: () => void }) {
@@ -27,14 +28,9 @@ export function ArchetypeCard({ archetype, onContinue }: { archetype: ArchetypeI
         {copy.name}
       </h2>
       <p className="max-w-prose text-lg text-fg-muted">{copy.description}</p>
-      <button
-        type="button"
-        onClick={onContinue}
-        autoFocus
-        className="mt-2 h-12 rounded-full bg-primary-soft text-primary hover:bg-primary hover:text-primary-fg px-6 font-medium transition-colors duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-raised focus-visible:outline-none"
-      >
+      <Button variant="solid" size="lg" ringOffset="surface" onClick={onContinue} autoFocus className="mt-2">
         See your utopia
-      </button>
+      </Button>
     </motion.section>
   );
 }

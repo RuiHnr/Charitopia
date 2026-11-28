@@ -4,6 +4,7 @@ import { LoaderCircle, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { formatEur, formatEurCents, formatPct, plural } from "@/lib/format";
 import type { Review } from "@/lib/review";
+import { Button } from "./ui/Button";
 
 type ReviewDialogProps = {
   open: boolean;
@@ -68,17 +69,19 @@ export function ReviewDialog({ open, review, sending, error, onRemoveCoin, onSen
               </p>
               <div className="flex flex-wrap gap-2">
                 {row.coins.map((coin) => (
-                  <button
+                  <Button
                     key={coin.id}
-                    type="button"
+                    variant="raised"
+                    size="sm"
+                    ringOffset="surface"
                     onClick={() => onRemoveCoin(coin.id)}
                     disabled={sending}
                     aria-label={`Remove a ${formatEur(coin.amountEur)} coin from ${row.title}`}
-                    className="flex h-8 items-center gap-1 rounded-full border border-border bg-surface px-3 text-sm font-medium tabular-nums text-fg transition-colors duration-200 ease-out hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-50"
+                    className="tabular-nums"
                   >
                     {formatEur(coin.amountEur)}
                     <X className="size-4" aria-hidden />
-                  </button>
+                  </Button>
                 ))}
               </div>
             </li>
@@ -101,22 +104,19 @@ export function ReviewDialog({ open, review, sending, error, onRemoveCoin, onSen
         )}
 
         <div className="flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={sending}
-            className="h-12 rounded-md px-6 font-medium text-fg-muted transition-colors duration-200 ease-out hover:bg-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-50"
-          >
+          <Button variant="soft" size="lg" ringOffset="surface" onClick={onClose} disabled={sending}>
             Keep editing
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="solid"
+            size="lg"
+            ringOffset="surface"
             onClick={onSend}
             disabled={sending || review.rows.length === 0}
-            className="flex h-12 min-w-32 items-center justify-center gap-2 rounded-md bg-primary px-6 font-medium text-primary-fg transition-colors duration-200 ease-out hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-w-32"
           >
             {sending ? <LoaderCircle className="size-5 animate-spin" aria-label="Sending" /> : error ? "Try again" : "Send"}
-          </button>
+          </Button>
         </div>
       </div>
     </dialog>
