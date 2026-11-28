@@ -46,8 +46,6 @@ const fragmentShader = /* glsl */ `
     energy *= mix(1.0, 0.45, smoothstep(0.16, 0.3, d)) * (1.0 - smoothstep(0.5, 1.0, d));
     // Shimmer: a slow light drifting downstream (frozen once the river has landed).
     energy *= 0.92 + 0.08 * sin(vU * 24.0 - uTime * 0.9) * sin(vU * 7.0 - uTime * 0.5 + 1.3);
-    // Softly running out towards the end, like the thread's faded tips.
-    energy *= mix(1.0, 0.7, smoothstep(0.85, 1.0, vU));
 
     // White-hot where the energy is high, as Web Threads blends in its core color.
     vec3 color = mix(uColor, uCore, smoothstep(0.5, 2.2, energy) * 0.65);
