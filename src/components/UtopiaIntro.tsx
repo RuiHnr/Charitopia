@@ -8,6 +8,7 @@ import type { Category, DonorProfile } from "@/lib/types";
 import { ArchetypeCard } from "./ArchetypeCard";
 import { BuildingMarker } from "./BuildingMarker";
 import { HandTray } from "./HandTray";
+import { ProjectDisc } from "./ProjectDisc";
 import { BUILDINGS, type IntroBuilding } from "./utopia-content";
 
 type Hand = { id: number; category: Category; placedAt: number };
@@ -16,14 +17,16 @@ const HAND_IDS = Array.from({ length: HANDS_PER_INTRO }, (_, i) => i);
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 type Props = {
-  /** The globe's building elements; the markers render into them. */
+  /** The globe's intro elements (buildings and their project discs); React renders into them. */
   buildings: readonly IntroBuilding[];
-  /** The twist is running: the buildings glide to their real projects. */
+  /** The twist is running: the project discs glide to their real projects. */
   twisting: boolean;
   onComplete: (profile: DonorProfile) => void;
+  /** Only for donors who already have an archetype: straight to the globe, no twist. */
+  onSkip?: () => void;
 };
 
-export function UtopiaIntro({ buildings, twisting, onComplete }: Props) {
+export function UtopiaIntro({ buildings, twisting, onComplete, onSkip }: Props) {
   const [hands, setHands] = useState<Hand[]>([]);
   const [showArchetype, setShowArchetype] = useState(false);
   const [hovered, setHovered] = useState<Category | null>(null);
@@ -46,9 +49,10 @@ export function UtopiaIntro({ buildings, twisting, onComplete }: Props) {
   return (
     // reducedMotion="user": with the OS setting on, Motion keeps the fades and drops the movement.
     <MotionConfig reducedMotion="user">
-      {buildings.map(({ category, element }) => {
+      {buildings.map(({ role, category, element }, i) => {
         const building = BUILDINGS.find((b) => b.category === category);
         if (!building) return null;
+        if (role === "project") return createPortal(<ProjectDisc building={building} twisting={twisting} />, element, `${category}-${i}`);
         return createPortal(
           <BuildingMarker
             building={building}
@@ -113,6 +117,16 @@ export function UtopiaIntro({ buildings, twisting, onComplete }: Props) {
           </AnimatePresence>
         </div>
       </div>
+
+      {onSkip && !locked && (
+        <button
+          type="button"
+          onClick={onSkip}
+          className="pointer-events-auto absolute top-4 right-4 h-10 rounded-full px-4 text-sm font-medium text-fg-muted transition-colors duration-200 ease-out hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none sm:right-6"
+        >
+          Skip
+        </button>
+      )}
 
       <AnimatePresence>
         {showArchetype && !twisting && (

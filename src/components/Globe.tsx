@@ -152,6 +152,7 @@ export const Globe = memo(function Globe({
   const [ready, setReady] = useState(false);
   const reduceMotion = useReducedMotion();
   const twisting = stage === "twist";
+  const lastStage = useRef(stage);
 
   useEffect(() => {
     if (!focus || !ready) return;
@@ -229,8 +230,11 @@ export const Globe = memo(function Globe({
       introLook.current?.aim(globe.camera().position);
     }
     if (stage === "twist") globe.pointOfView(OVERVIEW, reduceMotion ? 0 : GLIDE_MS);
+    // "Skip" goes from the intro straight to the real globe: pull back to the overview it would have reached.
+    if (stage === "real" && lastStage.current === "intro") globe.pointOfView(OVERVIEW, reduceMotion ? 0 : FLY_MS);
     // After the twist's camera tween the check can lag too; re-run it so edge pins show.
     if (stage === "real") refreshVisibility(globe);
+    lastStage.current = stage;
   }, [ready, stage, reduceMotion, width, height]);
 
   // The toy look: created when the intro starts, faded out during the twist, removed on the real globe.

@@ -46,28 +46,34 @@ export type Building = {
   icon: LucideIcon;
   /** Category color for the outline icon (DESIGN.md: colored outline icons on white). */
   iconClass: string;
+  /** The category ring a project disc lands as (same look as the project's pin). */
+  borderClass: string;
   /** Where the building stands in the utopia, spread around Munich (see references_pics/Intro_MockUp.png). */
   home: LatLng;
 };
 
 export const BUILDINGS: Building[] = [
-  { category: "education", label: "School", icon: School, iconClass: "text-cat-education", home: { lat: 14, lng: 15 } },
-  { category: "environment", label: "Forest", icon: Trees, iconClass: "text-cat-environment", home: { lat: 61, lng: -40 } },
-  { category: "animals", label: "Animal shelter", icon: PawPrint, iconClass: "text-cat-animals", home: { lat: 18, lng: 47 } },
-  { category: "health", label: "Hospital", icon: Hospital, iconClass: "text-cat-health", home: { lat: 57, lng: 42 } },
-  { category: "community", label: "Community center", icon: Users, iconClass: "text-cat-community", home: { lat: 53, lng: 10 } },
-  { category: "emergency", label: "Harbor", icon: Anchor, iconClass: "text-cat-emergency", home: { lat: 36.5, lng: -11 } },
+  { category: "education", label: "School", icon: School, iconClass: "text-cat-education", borderClass: "border-cat-education", home: { lat: 14, lng: 15 } },
+  { category: "environment", label: "Forest", icon: Trees, iconClass: "text-cat-environment", borderClass: "border-cat-environment", home: { lat: 61, lng: -40 } },
+  { category: "animals", label: "Animal shelter", icon: PawPrint, iconClass: "text-cat-animals", borderClass: "border-cat-animals", home: { lat: 18, lng: 47 } },
+  { category: "health", label: "Hospital", icon: Hospital, iconClass: "text-cat-health", borderClass: "border-cat-health", home: { lat: 57, lng: 42 } },
+  { category: "community", label: "Community center", icon: Users, iconClass: "text-cat-community", borderClass: "border-cat-community", home: { lat: 53, lng: 10 } },
+  { category: "emergency", label: "Harbor", icon: Anchor, iconClass: "text-cat-emergency", borderClass: "border-cat-emergency", home: { lat: 36.5, lng: -11 } },
 ];
 
 /**
- * A building on the globe's HTML layer. `element` is created once and React renders into it through a
- * portal, so globe.gl keeps one DOM node per building and can tween it from `home` to `target`.
+ * An intro item on the globe's HTML layer: a building, or one of its project discs. `element` is
+ * created once and React renders into it through a portal, so globe.gl keeps one DOM node per item
+ * and can tween it from `home` to `target` in the twist.
  */
 export type IntroBuilding = {
   kind: "building";
+  /** `building`: the drop target, stays at home. `project`: a disc that waits invisibly on its
+   * building, then glides to its project in the twist and becomes that project's pin. */
+  role: "building" | "project";
   category: Category;
   home: LatLng;
-  /** The middle of the category's real projects; null (no projects) means it stays and fades. */
+  /** Where the twist takes it; null stays at home. */
   target: LatLng | null;
   element: HTMLElement;
 };

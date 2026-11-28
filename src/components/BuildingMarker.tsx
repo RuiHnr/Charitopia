@@ -2,7 +2,7 @@
 
 import { HandHeart } from "lucide-react";
 import { motion } from "motion/react";
-import { GLIDE_MS, type Building } from "./utopia-content";
+import type { Building } from "./utopia-content";
 
 type Props = {
   building: Building;
@@ -19,7 +19,6 @@ type Props = {
   onRemove: (handId: number) => void;
 };
 
-const GLIDE_S = GLIDE_MS / 1000;
 
 /**
  * One utopia building, standing on the globe (rendered into its globe.gl element through a portal).
@@ -30,15 +29,11 @@ export function BuildingMarker({ building, handIds, highlighted, canPlace, locke
   const label = building.label.toLowerCase();
 
   return (
-    // Shrinks while it glides, then fades as it lands: it becomes its category's real pins.
+    // In the twist the building stays and fades; its project discs (ProjectDisc) carry on to the pins.
     <motion.div
       className="flex flex-col items-center gap-1"
-      animate={twisting ? { scale: 0.35, opacity: 0 } : { scale: 1, opacity: 1 }}
-      transition={
-        twisting
-          ? { scale: { duration: GLIDE_S, ease: [0.65, 0, 0.35, 1] }, opacity: { duration: 0.4, delay: GLIDE_S - 0.3 } }
-          : { duration: 0.32 }
-      }
+      animate={twisting ? { scale: 0.9, opacity: 0 } : { scale: 1, opacity: 1 }}
+      transition={{ duration: twisting ? 0.4 : 0.32 }}
     >
       <button
         type="button"
