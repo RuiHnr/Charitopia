@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
-// Country shapes, bundled so the globe works offline. Optional until the file is committed.
+// Country shapes, bundled so the globe works offline.
 const LAND_GEOJSON_URL = "/globe/countries.geojson";
 const TIMEOUT_MS = 8000;
 
@@ -26,7 +26,7 @@ export function useLand(): LandFeature[] {
 
     fetch(LAND_GEOJSON_URL, { signal: controller.signal })
       .then(async (res) => {
-        if (res.status === 404) return; // not committed yet: plain ocean is the fallback
+        if (res.status === 404) return; // file missing: plain ocean is the fallback
         if (!res.ok) throw new Error(`GET ${LAND_GEOJSON_URL} returned ${res.status}`);
         const { features } = landSchema.parse(await res.json());
         if (!cancelled) setLand(features);

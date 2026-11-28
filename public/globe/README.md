@@ -2,6 +2,6 @@
 
 Served locally so the globe works without a network.
 
-- `countries.geojson`: country shapes drawn as land. **Not committed yet** (TODO(hackathon)): add a
-  110m Natural Earth countries file, e.g. `ne_110m_admin_0_countries.geojson`, renamed. Until then the
-  globe renders as a plain ocean sphere with pins and headquarters markers.
+- `countries.geojson`: country shapes drawn as land. Natural Earth 1:110m admin-0 countries (public
+  domain), taken from the react-globe.gl example datasets. If it is missing, the globe falls back to a
+  plain ocean sphere.
