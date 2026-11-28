@@ -3,7 +3,13 @@
 export const COIN_AMOUNTS = [5, 10, 20] as const;
 export type CoinAmount = (typeof COIN_AMOUNTS)[number];
 
-export type AllocatedCoin = { id: string; projectId: string; amountEur: CoinAmount };
+/** Where a coin goes: one project (project donation) or a whole organization (organization donation). */
+export type DonationTarget = { kind: "project" | "organization"; id: string };
+
+/** One string per target, for Map keys and React keys. */
+export const targetKey = (t: DonationTarget) => `${t.kind}:${t.id}`;
+
+export type AllocatedCoin = { id: string; target: DonationTarget; amountEur: CoinAmount };
 
 // `nextId` lives in the value, not a module counter, so ids stay stable across React re-renders.
 export type Allocation = { coins: AllocatedCoin[]; nextId: number };
@@ -19,12 +25,12 @@ export function allocationTotal(a: Allocation): number {
 /** Adds a coin unless the wallet can't cover it; then the same allocation comes back. */
 export function addCoin(
   a: Allocation,
-  projectId: string,
+  target: DonationTarget,
   amountEur: CoinAmount,
   walletEur: number,
 ): { allocation: Allocation; added: boolean } {
   if (allocationTotal(a) + amountEur > walletEur) return { allocation: a, added: false };
-  const coin = { id: `coin-${a.nextId}`, projectId, amountEur };
+  const coin = { id: `coin-${a.nextId}`, target, amountEur };
   return { allocation: { coins: [...a.coins, coin], nextId: a.nextId + 1 }, added: true };
 }
 

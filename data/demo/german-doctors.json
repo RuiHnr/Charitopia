@@ -2,7 +2,7 @@
   "organization": {
     "id": "german-doctors",
     "name": {
-      "value": "German Doctors e.V.",
+      "value": "German Doctors",
       "source": "https://api.betterplace.org/de/api_v4/organisations/2968.json"
     },
     "websiteUrl": {
@@ -12,7 +12,7 @@
     "headquarters": {
       "value": {
         "city": "Bonn",
-        "country": "Deutschland",
+        "country": "Germany",
         "lat": 50.68375,
         "lng": 7.15718
       },
@@ -44,7 +44,7 @@
     {
       "id": "german-doctors-181822",
       "title": {
-        "value": "Kampf gegen Ebola: Helfen Sie den Menschen in Uganda",
+        "value": "Fighting Ebola: help people in Uganda",
         "source": "https://www.betterplace.org/de/projects/181822-kampf-gegen-ebola-helfen-sie-den-menschen-in-uganda"
       },
       "location": {
@@ -89,7 +89,7 @@
     {
       "id": "german-doctors-107080",
       "title": {
-        "value": "Ukraine-Nothilfe: Medizinische Hilfe im Krisengebiet",
+        "value": "Ukraine emergency aid: medical care in the crisis zone",
         "source": "https://www.betterplace.org/de/projects/107080-ukraine-nothilfe-medizinische-hilfe-im-krisengebiet"
       },
       "location": {

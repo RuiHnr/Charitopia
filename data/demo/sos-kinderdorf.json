@@ -2,7 +2,7 @@
   "organization": {
     "id": "sos-kinderdorf",
     "name": {
-      "value": "SOS-Kinderdorf e.V.",
+      "value": "SOS Children's Villages Germany",
       "source": "https://api.betterplace.org/de/api_v4/organisations/6697.json"
     },
     "websiteUrl": {
@@ -11,8 +11,8 @@
     },
     "headquarters": {
       "value": {
-        "city": "München",
-        "country": "Deutschland",
+        "city": "Munich",
+        "country": "Germany",
         "lat": 48.15859985351562,
         "lng": 11.52579975128174
       },
@@ -40,12 +40,12 @@
     {
       "id": "sos-kinderdorf-141768",
       "title": {
-        "value": "Wir stärken Demokratie",
+        "value": "Strengthening democracy",
         "source": "https://www.betterplace.org/de/projects/141768-wir-staerken-demokratie"
       },
       "location": {
         "value": {
-          "country": "Deutschland",
+          "country": "Germany",
           "lat": 50.88029,
           "lng": 12.08187
         },
@@ -85,12 +85,12 @@
     {
       "id": "sos-kinderdorf-159829",
       "title": {
-        "value": "Hoffnung für Kinder in Gaza",
+        "value": "Hope for children in Gaza",
         "source": "https://www.betterplace.org/de/projects/159829-hoffnung-fuer-kinder-in-gaza"
       },
       "location": {
         "value": {
-          "country": "Palästina",
+          "country": "Palestine",
           "lat": 31.5016951,
           "lng": 34.4668445
         },
