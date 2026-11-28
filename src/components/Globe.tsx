@@ -28,7 +28,17 @@ function headquartersElement(hq: HeadquartersMarker): HTMLElement {
   return el;
 }
 
-export function Globe({ layers }: { layers: GlobeLayers }) {
+const EMPTY: never[] = [];
+// Land is built while still blurred but drawn invisible, so the twist only recolors it instead of
+// building every country mesh at once (which stalls the main thread right when the twist plays).
+const INVISIBLE = "rgba(0, 0, 0, 0)";
+
+/**
+ * `utopia` is the intro: the same globe, blurred, with no geography or pins. Switching to `real`
+ * is the twist: the blur clears while land and pins appear.
+ */
+export function Globe({ layers, mode = "real" }: { layers: GlobeLayers; mode?: "utopia" | "real" }) {
+  const real = mode === "real";
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const land = useLand();
 
@@ -53,7 +63,10 @@ export function Globe({ layers }: { layers: GlobeLayers }) {
   const hq = (d: object) => d as HeadquartersMarker;
 
   return (
-    <div ref={containerRef} className="size-full">
+    <div
+      ref={containerRef}
+      className={`size-full transition duration-1000 ease-out motion-reduce:transition-none ${real ? "" : "scale-90 opacity-80 blur-md"}`}
+    >
       {width > 0 && (
         <GlobeGL
           width={width}
@@ -63,18 +76,18 @@ export function Globe({ layers }: { layers: GlobeLayers }) {
           showAtmosphere
           atmosphereColor={colors.ocean}
           polygonsData={land}
-          polygonCapColor={() => colors.land}
-          polygonSideColor={() => colors.coast}
-          polygonStrokeColor={() => colors.coast}
+          polygonCapColor={() => (real ? colors.land : INVISIBLE)}
+          polygonSideColor={() => (real ? colors.coast : INVISIBLE)}
+          polygonStrokeColor={() => (real ? colors.coast : INVISIBLE)}
           polygonAltitude={0.005}
-          pointsData={layers.pins}
+          pointsData={real ? layers.pins : EMPTY}
           pointLat={(d) => pin(d).lat}
           pointLng={(d) => pin(d).lng}
           pointColor={(d) => colors.pins.get(pin(d).colorToken) ?? colors.coast}
           pointLabel={(d) => escapeHtml(pin(d).label)}
           pointAltitude={0.02}
           pointRadius={0.6}
-          htmlElementsData={layers.headquarters}
+          htmlElementsData={real ? layers.headquarters : EMPTY}
           htmlLat={(d) => hq(d).lat}
           htmlLng={(d) => hq(d).lng}
           htmlElement={(d) => headquartersElement(hq(d))}

@@ -1,5 +1,5 @@
-import { real, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { CATEGORIES } from "../types.ts";
+import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { ARCHETYPES, CATEGORIES } from "../types.ts";
 
 // Every fact carries its Source URL in a `*_source` column next to it (GLOSSARY: Source).
 
@@ -40,3 +40,15 @@ export const ingestionRecords = sqliteTable("ingestion_records", {
   organizationId: text("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
   candidateJson: text("candidate_json").notNull(),
 });
+
+// The anonymous donor behind the cookie ID (no auth). Hands are stored as JSON so the recommendation
+// filter can order categories by hand count. TODO(hackathon): no route reads or writes this yet;
+// the intro uses the localStorage DonorStore mock until /api/donor exists.
+export const donors = sqliteTable("donors", {
+  id: text("id").primaryKey(),
+  archetype: text("archetype", { enum: ARCHETYPES }).notNull(),
+  handsJson: text("hands_json").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+export type DonorRow = typeof donors.$inferSelect;

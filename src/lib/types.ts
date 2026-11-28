@@ -64,3 +64,34 @@ export type GlobeData = {
   organizations: Organization[];
   projects: Project[];
 };
+
+/** The donor profile derived in the utopia intro (GLOSSARY: Archetype). */
+export const ARCHETYPES = [
+  "educator",
+  "guardian",
+  "protector",
+  "healer",
+  "neighbor",
+  "first-responder",
+  "all-rounder",
+] as const;
+
+export type ArchetypeId = (typeof ARCHETYPES)[number];
+
+/** One helping hand on a building. Buildings map 1:1 to categories. */
+export type PlacedHand = { category: Category; placedAt: number };
+
+export type DonorProfile = {
+  archetype: ArchetypeId;
+  hands: PlacedHand[];
+};
+
+/**
+ * Where the donor profile lives. The intro only talks to this interface, so the localStorage mock
+ * can be swapped for the cookie-backed API store without touching the UI.
+ */
+export interface DonorStore {
+  load(): Promise<DonorProfile | null>;
+  save(profile: DonorProfile): Promise<void>;
+  clear(): Promise<void>;
+}
