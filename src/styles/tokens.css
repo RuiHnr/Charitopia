@@ -40,7 +40,8 @@
 :root {
   color-scheme: light;
 
-  /* Page background is a vertical gradient: bg-linear-to-b from-bg to-bg-end. */
+  /* Page background is a vertical gradient (bg-linear-to-b from-bg to-bg-end);
+     the globe screen uses the same pair as a radial halo (bg-radial from-bg to-bg-end). */
   --bg:             var(--sky-100);
   --bg-end:         var(--sky-25);
   --surface:        var(--white);
@@ -85,7 +86,6 @@
   --elevation-lg: 0 20px 48px rgb(37 99 184 / 0.16);
 
   /* Globe scene. */
-  --globe-sky:   var(--sky-100);
   --globe-ocean: var(--sky-200);
   --globe-land:  var(--leaf-300);
   --globe-coast: var(--leaf-500);
@@ -141,7 +141,6 @@
   --color-info: var(--info);
   --color-ring: var(--ring);
 
-  --color-globe-sky: var(--globe-sky);
   --color-globe-ocean: var(--globe-ocean);
   --color-globe-land: var(--globe-land);
   --color-globe-coast: var(--globe-coast);

@@ -93,6 +93,10 @@ export type GlobeFocus = {
   selected: { kind: "project" | "organization"; id: string };
 };
 
+// A clear canvas, not a color: the page's radial halo shows through behind the globe.
+// globe.gl parses this with polished, which doesn't know the `transparent` keyword.
+const TRANSPARENT = "rgba(0, 0, 0, 0)";
+
 /** Close enough to see the region around the target, far enough to keep the continent. */
 const FOCUS_ALTITUDE = 1.2;
 const FLY_MS = 1200;
@@ -129,7 +133,6 @@ export const Globe = memo(function Globe({ layers, allocatedKeys, focus }: Globe
 
   const colors = useMemo(
     () => ({
-      sky: readToken("--globe-sky"),
       ocean: readToken("--globe-ocean"),
       land: readToken("--globe-land"),
       coast: readToken("--globe-coast"),
@@ -178,7 +181,7 @@ export const Globe = memo(function Globe({ layers, allocatedKeys, focus }: Globe
           onGlobeReady={onGlobeReady}
           width={width}
           height={height}
-          backgroundColor={colors.sky}
+          backgroundColor={TRANSPARENT}
           globeMaterial={globeMaterial}
           showAtmosphere
           atmosphereColor={colors.ocean}

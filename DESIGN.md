@@ -26,7 +26,7 @@ Personality: airy, calm and trustworthy. Sky-to-white backgrounds, floating whit
 
 | Token class | Use |
 |---|---|
-| `bg` → `bg-end` | Page background, always as `bg-linear-to-b from-bg to-bg-end` (sky to near-white). Set on `body` already |
+| `bg` → `bg-end` | Page background, always as `bg-linear-to-b from-bg to-bg-end` (sky to near-white). Set on `body` already. One exception: the globe screen uses a static, centered halo `bg-radial from-bg to-bg-end`, and the globe canvas is transparent so it shows through |
 | `surface` / `surface-raised` | Floating panels and cards / popovers, modals. Both white |
 | `muted` | Subtle fills, hover on white, stripes |
 | `border` | Hairline, only where white sits on white (table rows, dividers inside a card) |
@@ -37,7 +37,7 @@ Personality: airy, calm and trustworthy. Sky-to-white backgrounds, floating whit
 | `success` (+ `-soft`) | Green, impact: progress bars, funded states, positive numbers. Never a button color |
 | `warning` `danger` (+ `danger-fg`) `info` | Status, always paired with icon or text |
 | `ring` | Focus ring |
-| `globe-sky` / `globe-ocean` / `globe-land` / `globe-coast` / `globe-sand` | The globe scene only |
+| `globe-ocean` / `globe-land` / `globe-coast` / `globe-sand` | The globe scene only |
 | `cat-education` `cat-environment` `cat-animals` `cat-health` `cat-community` `cat-emergency` | Category color: pins, chips, chart series, icons. Always paired with an icon or label, never the only signal |
 
 Key values: text navy `#1E293B` (from the reference's notification icon), primary blue `#2563B8` on pale `#E3EEFC` (5.0:1; the reference's lighter `#4A8FE0` is only 2.8:1), green `#2E7D50`, gold `#E9B949`, background sky `#DFF2FB` → `#F7FBFE`.
