@@ -136,8 +136,7 @@ Airy, calm and professional: sky-to-white backgrounds, floating white panels wit
 | Role | Value |
 |---|---|
 | Page background | radial halo on every page: sky #A8E1FC across most of the screen, near-white #F7FBFE only at the edges |
-| Globe ocean | pale sky, about #BFE3F3 (lighter than the page sky), slightly deeper #AED8ED in open sea and lighter along coasts |
-| Land | a painted, semi-realistic texture: green #84C199 with soft variation, sandy deserts #E0D2A6, white ice #F5F9FB; no clouds, no borders |
+| Globe | a semi-realistic texture: Natural Earth II recolored (`scripts/recolor-globe-texture.ts`). Sky-blue ocean from about #82BCDB in deep sea to #BFE3F1 along coasts; land keeps NE2's greens, sandy deserts and white ice, slightly darker and with tamed highlights; no clouds, no borders |
 | Primary (selected tab, links, primary buttons) | blue #2563B8 on a pale pill #E3EEFC; the lighter reference blue #4A8FE0 is only 2.8:1 on that pill |
 | Impact (progress, funded, positive numbers) | green #2E7D50, never on buttons |
 | Money (coins, flight, admin share) | gold #E9B949 |

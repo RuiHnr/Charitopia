@@ -12,11 +12,11 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
+    "test": "node --test \"src/**/*.test.ts\"",
     "db:push": "drizzle-kit push",
     "db:seed": "node --env-file-if-exists=.env.local scripts/seed.ts",
     "db:setup": "pnpm db:push && pnpm db:seed",
-    "globe:texture": "node scripts/generate-globe-texture.ts"
+    "globe:texture": "node scripts/recolor-globe-texture.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.15.0",
@@ -35,12 +35,10 @@
     "@eslint/eslintrc": "^3.3.0",
     "@napi-rs/canvas": "^1.2.1",
     "@tailwindcss/postcss": "^4.1.0",
-    "@types/d3-geo": "^3.1.1",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@types/three": "^0.178.0",
-    "d3-geo": "^3.1.2",
     "drizzle-kit": "^0.31.0",
     "eslint": "^9.30.0",
     "eslint-config-next": "^15.5.0",

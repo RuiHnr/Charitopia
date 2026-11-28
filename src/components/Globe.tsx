@@ -96,7 +96,7 @@ export type GlobeFocus = {
 // globe.gl parses this with polished, which doesn't know the `transparent` keyword.
 const CLEAR_CANVAS = "rgba(0, 0, 0, 0)";
 
-// Painted by scripts/generate-globe-texture.ts from the globe tokens; bundled so it works offline.
+// Recolored from Natural Earth II by scripts/recolor-globe-texture.ts; bundled so it works offline.
 const GLOBE_TEXTURE_URL = "/globe/earth.jpg";
 /** How much the texture lights itself (0 = scene lights only); see the effect in Globe. */
 const TEXTURE_SELF_LIGHT = 0.5;

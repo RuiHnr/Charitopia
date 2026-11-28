@@ -37,7 +37,7 @@ Personality: airy, calm and trustworthy. Sky-to-white backgrounds, floating whit
 | `success` (+ `-soft`) | Green, impact: progress bars, funded states, positive numbers. Never a button color |
 | `warning` `danger` (+ `danger-fg`) `info` | Status, always paired with icon or text |
 | `ring` | Focus ring |
-| `globe-ocean` / `globe-ocean-deep` / `globe-land` / `globe-coast` / `globe-sand` / `globe-ice` | The globe scene only. Baked into `public/globe/earth.jpg` by `pnpm globe:texture`: rerun it after changing one |
+| `globe-ocean` / `globe-land` / `globe-coast` / `globe-sand` | The globe scene only |
 | `cat-education` `cat-environment` `cat-animals` `cat-health` `cat-community` `cat-emergency` | Category color: pins, chips, chart series, icons. Always paired with an icon or label, never the only signal |
 
 Key values: text navy `#1E293B` (from the reference's notification icon), primary blue `#2563B8` on pale `#E3EEFC` (5.0:1; the reference's lighter `#4A8FE0` is only 2.8:1), green `#2E7D50`, gold `#E9B949`, background sky `#A8E1FC` → `#F7FBFE`.
