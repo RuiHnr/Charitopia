@@ -9,7 +9,8 @@ const TIMEOUT_MS = 8000;
 
 const donorStateSchema: z.ZodType<DonorState> = z.object({
   walletEur: z.number(),
-  fundedProjectIds: z.array(z.string()),
+  givenByProjectEur: z.record(z.string(), z.number()),
+  givenByOrganizationEur: z.record(z.string(), z.number()),
 });
 const okSchema = z.object({ data: donorStateSchema });
 const errorSchema = z.object({ error: z.object({ code: z.string(), message: z.string() }) });

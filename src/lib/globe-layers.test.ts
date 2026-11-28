@@ -40,14 +40,30 @@ test("each project becomes a pin in its category's color", () => {
       label: "Chikwawa classrooms · Schools for Tomorrow",
       colorToken: "--cat-education",
       funded: false,
+      givenEur: 0,
     },
   ]);
 });
 
-test("a pin is filled once the donor has funded its project", () => {
-  const { pins } = toGlobeLayers(data, new Set(["proj-chikwawa"]));
+test("a pin is funded and carries the euros once the donor has earmarked money for its project", () => {
+  const { pins } = toGlobeLayers(data, {
+    givenByProjectEur: { "proj-chikwawa": 15 },
+    givenByOrganizationEur: { "schools-for-tomorrow": 15 },
+  });
 
   assert.equal(pins[0]!.funded, true);
+  assert.equal(pins[0]!.givenEur, 15);
+});
+
+test("an organization donation reaches the headquarters marker but leaves its project pins unfunded", () => {
+  const { pins, headquarters } = toGlobeLayers(data, {
+    givenByProjectEur: {},
+    givenByOrganizationEur: { "schools-for-tomorrow": 20 },
+  });
+
+  assert.equal(pins[0]!.funded, false);
+  assert.equal(pins[0]!.givenEur, 0);
+  assert.equal(headquarters[0]!.givenEur, 20);
 });
 
 test("each organization's headquarters becomes a marker showing its admin share", () => {
@@ -59,6 +75,7 @@ test("each organization's headquarters becomes a marker showing its admin share"
       lat: 52.52,
       lng: 13.405,
       label: "Schools for Tomorrow · Headquarters, Berlin · 8% admin share",
+      givenEur: 0,
     },
   ]);
 });

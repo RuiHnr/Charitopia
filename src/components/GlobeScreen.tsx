@@ -150,11 +150,11 @@ function DonateLayer({
   }, [message]);
 
   const walletEur = donor.status === "ready" ? donor.donor.walletEur : 0;
-  const fundedIds = donor.status === "ready" ? donor.donor.fundedProjectIds : null;
+  const given = donor.status === "ready" ? donor.donor : undefined;
   // What the globe and the organization row show. Review, names and search keep the full `data`, so
   // coins on a target the filter hides still count and search still finds everything.
   const shown = useMemo(() => recommend(data, hands, recommendationOn), [data, hands, recommendationOn]);
-  const layers = useMemo(() => toGlobeLayers(shown, new Set(fundedIds)), [shown, fundedIds]);
+  const layers = useMemo(() => toGlobeLayers(shown, given), [shown, given]);
   const allocatedKeys = useMemo(() => new Set(allocation.coins.map((c) => targetKey(c.target))), [allocation]);
   const tiles = useMemo(() => {
     const ordered = focus?.selected.kind === "organization"
@@ -277,7 +277,7 @@ function DonateLayer({
               key={selectedProject.id}
               project={selectedProject}
               organization={selectedOrganization}
-              funded={fundedIds?.includes(selectedProject.id) ?? false}
+              funded={(given?.givenByProjectEur[selectedProject.id] ?? 0) > 0}
               avoidRef={bottomUiRef}
               onClose={closeCard}
             />

@@ -53,6 +53,8 @@ export type ProjectPin = {
   colorToken: `--cat-${Category}`;
   /** The donor has made a project donation to it, so its pin is bigger and in full colour (GLOSSARY: Pin). */
   funded: boolean;
+  /** Euros the donor earmarked for this project; the pin grows with it (logarithmically). */
+  givenEur: number;
 };
 
 export type HeadquartersMarker = {
@@ -60,6 +62,8 @@ export type HeadquartersMarker = {
   lat: number;
   lng: number;
   label: string;
+  /** Euros the donor sent through this organization; the marker grows with it (logarithmically). */
+  givenEur: number;
 };
 
 export type GlobeLayers = {
@@ -76,7 +80,10 @@ export type GlobeData = {
 /** The donor's wallet and what they have funded so far. Payload of GET /api/donor. */
 export type DonorState = {
   walletEur: number;
-  fundedProjectIds: string[];
+  /** Euros the donor earmarked per project id; a project with an entry is funded. */
+  givenByProjectEur: Record<string, number>;
+  /** Euros the donor sent through each organization id: its project donations plus organization donations. */
+  givenByOrganizationEur: Record<string, number>;
 };
 
 /** The donor profile derived in the utopia intro (GLOSSARY: Archetype). */

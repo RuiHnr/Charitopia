@@ -107,7 +107,7 @@ _Avoid_: receipt, confirmation, summary card
 ## Globe
 
 **Pin**:
-A project's marker on the globe: a ring in the category colour holding the category's icon. Once the donor has made a project donation to it, the pin is bigger and more colourful. That marks "I gave here", not "this project is done". An organization donation doesn't change any pin.
+A project's marker on the globe: a white disc with a ring and the category's icon, all grey. Once the donor has made a project donation to it, its ring and icon take the category colour and it grows with the euros given, slower and slower, up to a cap. That marks "I gave here", not "this project is done". An organization donation doesn't change any pin.
 _Avoid_: marker, dot, point (for projects); landmark, built (a funded project isn't finished)
 
 **Recommendation filter**:
