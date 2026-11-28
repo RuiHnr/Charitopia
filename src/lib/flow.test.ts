@@ -158,3 +158,18 @@ test("planned river legs follow meandering courses", () => {
     assert.deepEqual(leg.points.at(-1), leg.to);
   }
 });
+
+test("a river course is irregular like nature, not one even wave", () => {
+  for (const seed of ["leg-a", "leg-b", "leg-c", "leg-d"]) {
+    const off = riverCourse({ lat: 0, lng: 0 }, { lat: 0, lng: 60 }, seed).map((p) => p.lat);
+    // Bends = local extrema of the sideways offset; a single wave has 3 to 5 of them.
+    const bends: number[] = [];
+    for (let i = 1; i < off.length - 1; i++) {
+      const [a, b, c] = [off[i - 1] ?? 0, off[i] ?? 0, off[i + 1] ?? 0];
+      if ((b > a && b > c) || (b < a && b < c)) bends.push(Math.abs(b));
+    }
+    assert.ok(bends.length >= 6, `${seed}: should have many bends, got ${bends.length}`);
+    // And they differ in size: big sweeps with small wiggles in between.
+    assert.ok(Math.max(...bends) > 3 * Math.min(...bends), `${seed}: bends should vary in size`);
+  }
+});

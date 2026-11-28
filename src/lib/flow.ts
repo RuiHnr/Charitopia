@@ -97,44 +97,76 @@ export function greatCircle(from: LatLng, to: LatLng, minSteps = 8): LatLng[] {
   return points;
 }
 
-/** Small seeded hash, so a river's wiggle is the same every time it is drawn. */
-function seedOf(text: string): number {
+/** Small seeded PRNG (mulberry32) from a text seed, so a river is drawn the same way every time. */
+function randomFrom(text: string): () => number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return (h >>> 0) / 4294967296;
+  let a = h >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-/** At most this share of a river's length sideways: a gentle meander, never a squiggle. */
+/** At most this share of a river's length sideways: a natural meander, never a squiggle. */
 const MEANDER_SHARE = 0.08;
 const MEANDER_MAX_DEG = 5;
 
 /**
- * The shortest path, bent into a calm meander like a natural river: a sine wave across the path,
- * fading to zero at both ends so the river still starts and ends exactly at its places. `seed` (the
- * leg id) gives each river its own number of bends and phase.
+ * Layers of waves, big and slow ones carrying most of the swing and smaller, quicker ones adding
+ * wiggles, each with its own random frequency and phase (a simple fractal noise). Nature isn't one
+ * even wave. Short rivers keep only the big layers.
+ */
+const OCTAVES = [
+  { minWaves: 0.6, maxWaves: 1.4, weight: 1 },
+  { minWaves: 1.6, maxWaves: 2.8, weight: 0.55 },
+  { minWaves: 3.4, maxWaves: 5.2, weight: 0.3 },
+  { minWaves: 6, maxWaves: 8.5, weight: 0.1 },
+] as const;
+
+/**
+ * The shortest path, bent into an irregular meander like a natural river. The sideways offset is
+ * fractal noise whose strength also drifts along the river, faded to zero at both ends so the river
+ * still starts and ends exactly at its places. `seed` (the leg id) makes every river its own.
  */
 export function riverCourse(from: LatLng, to: LatLng, seed: string): LatLng[] {
-  // Dense enough that even a short river draws its bends as a smooth curve.
-  const base = greatCircle(from, to, 48);
   const a = toVec(from);
   const b = toVec(to);
   const lengthDeg = Math.acos(Math.min(1, Math.max(-1, dot(a, b)))) / RAD;
+  // Dense enough that the small wiggles still draw as smooth curves.
+  const base = greatCircle(from, to, Math.max(64, Math.ceil(lengthDeg * 2.5)));
   const normalRaw: Vec = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const normalLength = Math.hypot(...normalRaw);
   if (lengthDeg < 1 || normalLength < 1e-9) return base;
   const n: Vec = [normalRaw[0] / normalLength, normalRaw[1] / normalLength, normalRaw[2] / normalLength];
 
-  const r = seedOf(seed);
-  // 1.5 to 2.5 waves along a long river; a short one (Munich to Bonn) gets one gentle bend, not a squiggle.
-  const bends = lengthDeg < 15 ? 0.5 : 1.5 + Math.floor(r * 3) * 0.5;
-  const phase = r * Math.PI * 2;
+  const random = randomFrom(seed);
+  // A river of 5° (Munich to Bonn) only gets the broad sweep; long ones get every layer of wiggles.
+  const layers = OCTAVES.slice(0, lengthDeg < 10 ? 1 : lengthDeg < 25 ? 2 : OCTAVES.length);
+  const waves = layers.map((o) => ({
+    waves: o.minWaves + random() * (o.maxWaves - o.minWaves),
+    phase: random() * Math.PI * 2,
+    weight: o.weight * (0.6 + random() * 0.8),
+  }));
+  // The strength itself drifts along the river: some stretches run straighter, others swing wide.
+  const drift = { waves: 0.5 + random(), phase: random() * Math.PI * 2 };
+  const noise = (t: number) =>
+    waves.reduce((sum, w) => sum + w.weight * Math.sin(w.waves * Math.PI * 2 * t + w.phase), 0) *
+    (0.65 + 0.35 * Math.sin(drift.waves * Math.PI * 2 * t + drift.phase));
+
+  // Fade to zero at both ends, then scale so the widest swing is exactly the allowed amplitude.
+  const raw = base.map((_, i) => {
+    const t = i / (base.length - 1);
+    return Math.sin(Math.PI * t) ** 0.8 * noise(t);
+  });
+  const peak = Math.max(...raw.map(Math.abs));
   const amplitude = Math.min(MEANDER_MAX_DEG, lengthDeg * MEANDER_SHARE) * RAD;
 
   return base.map((p, i) => {
-    if (i === 0 || i === base.length - 1) return p;
-    const t = i / (base.length - 1);
-    // sin(πt) holds the ends in place; the inner sine is the meander itself.
-    const offset = amplitude * Math.sin(Math.PI * t) * Math.sin(bends * Math.PI * 2 * t + phase);
+    if (i === 0 || i === base.length - 1 || peak < 1e-9) return p;
+    const offset = ((raw[i] ?? 0) / peak) * amplitude;
     const v = toVec(p);
     return toLatLng([
       v[0] * Math.cos(offset) + n[0] * Math.sin(offset),
