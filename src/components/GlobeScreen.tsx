@@ -25,7 +25,7 @@ import { toOrganizationTiles } from "@/lib/organization-row";
 import { recommend } from "@/lib/recommendation";
 import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
 import type { SearchResult } from "@/lib/search";
-import type { ArchetypeId, DonorProfile, GlobeData, GlobeLayers, PlacedHand } from "@/lib/types";
+import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, PlacedHand } from "@/lib/types";
 import { CoinWallet } from "./CoinWallet";
 import type { GlobeFocus, GlobeStage } from "./Globe";
 import { GlobeSearch } from "./GlobeSearch";
@@ -143,6 +143,7 @@ function DonateLayer({
   const bottomUiRef = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<GlobeFocus | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [organizationType, setOrganizationType] = useState<Category | null>(null);
 
   useEffect(() => {
     if (!message) return;
@@ -161,8 +162,8 @@ function DonateLayer({
     const ordered = focus?.selected.kind === "organization"
       ? [...shown.organizations.filter((o) => o.id === focus.selected.id), ...shown.organizations.filter((o) => o.id !== focus.selected.id)]
       : shown.organizations;
-    return toOrganizationTiles({ ...shown, organizations: ordered });
-  }, [shown, focus]);
+    return toOrganizationTiles({ ...shown, organizations: ordered }, undefined, organizationType);
+  }, [shown, focus, organizationType]);
   const review = useMemo(() => buildReview(allocation, data), [allocation, data]);
   const allocatedEur = allocationTotal(allocation);
 
@@ -334,7 +335,7 @@ function DonateLayer({
               the page wider than a phone instead of scrolling inside. */}
           <div className="flex w-full min-w-0 justify-center">
             <div className="pointer-events-auto min-w-0">
-              <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} onShowAll={() => setSearchOpen(true)} />
+              <OrganizationRow selectedType={organizationType} onTypeChange={setOrganizationType} tiles={tiles} allocatedKeys={allocatedKeys} onShowAll={() => setSearchOpen(true)} />
             </div>
           </div>
         </div>

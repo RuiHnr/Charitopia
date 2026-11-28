@@ -5,7 +5,7 @@ import { formatPct } from "@/lib/format";
 import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { OrganizationTile } from "@/lib/organization-row";
-import type { Category } from "@/lib/types";
+import { CATEGORIES, type Category } from "@/lib/types";
 import { OrganizationLogo } from "./OrganizationLogo";
 
 // Full class names (not built from the category) so Tailwind sees them in the source.
@@ -69,6 +69,8 @@ function Tile({ tile, allocated }: { tile: OrganizationTile; allocated: boolean 
 
 type OrganizationRowProps = {
   tiles: OrganizationTile[];
+  selectedType: Category | null;
+  onTypeChange: (category: Category | null) => void;
   /** `targetKey`s with coins in the allocation; those organizations' tiles keep the gold ring until sent. */
   allocatedKeys: ReadonlySet<string>;
   /** Opens organization search. */
@@ -76,12 +78,28 @@ type OrganizationRowProps = {
 };
 
 /** The Organization row (GLOSSARY): drop a coin on a tile to give to the whole organization. */
-export function OrganizationRow({ tiles, allocatedKeys, onShowAll }: OrganizationRowProps) {
+export function OrganizationRow({ tiles, selectedType, onTypeChange, allocatedKeys, onShowAll }: OrganizationRowProps) {
   return (
     <section
       aria-label="Organizations"
       className="max-w-full overflow-x-auto rounded-xl border border-glass-border bg-glass p-2 shadow-md backdrop-blur-xl"
     >
+      <label className="mb-2 flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
+        Charity type
+        <select
+          value={selectedType ?? ""}
+          onChange={(event) => onTypeChange(CATEGORIES.find((category) => category === event.target.value) ?? null)}
+          className="h-11 rounded-md bg-surface px-4 text-fg shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="">All types</option>
+          {CATEGORIES.map((category) => (
+            <option key={category} value={category}>{CATEGORY_LABEL[category]}</option>
+          ))}
+        </select>
+      </label>
+      {tiles.length === 0 && (
+        <p role="status" className="p-3 text-sm text-fg-muted">No organizations match these filters. Try All types or turn off recommendations.</p>
+      )}
       {/* Phone: a horizontal scroll strip that snaps tile by tile. */}
       <ul className="flex snap-x snap-mandatory gap-2">
         {tiles.map((tile) => (
