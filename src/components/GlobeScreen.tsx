@@ -126,6 +126,7 @@ function DonateLayer({ data, stage, buildings, archetype, onReset: onDonorReset,
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const bottomUiRef = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<GlobeFocus | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
     if (!message) return;
@@ -137,7 +138,12 @@ function DonateLayer({ data, stage, buildings, archetype, onReset: onDonorReset,
   const fundedIds = donor.status === "ready" ? donor.donor.fundedProjectIds : null;
   const layers = useMemo(() => toGlobeLayers(data, new Set(fundedIds)), [data, fundedIds]);
   const allocatedKeys = useMemo(() => new Set(allocation.coins.map((c) => targetKey(c.target))), [allocation]);
-  const tiles = useMemo(() => toOrganizationTiles(data), [data]);
+  const tiles = useMemo(() => {
+    const ordered = focus?.selected.kind === "organization"
+      ? [...data.organizations.filter((o) => o.id === focus.selected.id), ...data.organizations.filter((o) => o.id !== focus.selected.id)]
+      : data.organizations;
+    return toOrganizationTiles({ ...data, organizations: ordered });
+  }, [data, focus]);
   const review = useMemo(() => buildReview(allocation, data), [allocation, data]);
   const allocatedEur = allocationTotal(allocation);
 
@@ -230,7 +236,7 @@ function DonateLayer({ data, stage, buildings, archetype, onReset: onDonorReset,
         <TopBar
           active="globe"
           onReset={onReset}
-          search={<GlobeSearch data={data} onPick={onPick} />}
+          search={<GlobeSearch data={data} onPick={onPick} open={searchOpen} onOpenChange={setSearchOpen} />}
           archetype={archetype}
           onRetake={onRetake}
         />
@@ -284,7 +290,7 @@ function DonateLayer({ data, stage, buildings, archetype, onReset: onDonorReset,
         </div>
         <div className="flex min-w-0 flex-1 justify-center">
           <div className="pointer-events-auto min-w-0">
-            <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} />
+            <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} onShowAll={() => setSearchOpen(true)} />
           </div>
         </div>
       </div>
@@ -314,7 +320,7 @@ function SrOnlyLists({ layers }: { layers: GlobeLayers }) {
           </li>
         ))}
       </ul>
-      <ul className="sr-only" aria-label="Headquarters on the globe">
+      <ul className="sr-only" aria-label="Organization locations on the globe">
         {layers.headquarters.map((h) => (
           <li key={h.id}>{h.label}</li>
         ))}

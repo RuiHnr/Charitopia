@@ -1,0 +1,108 @@
+{
+  "organization": {
+    "id": "actionaid",
+    "name": {
+      "value": "ActionAid International",
+      "source": "https://actionaid.org"
+    },
+    "websiteUrl": {
+      "value": "https://actionaid.org",
+      "source": "https://actionaid.org"
+    },
+    "headquarters": {
+      "value": {
+        "city": "Johannesburg",
+        "country": "South Africa",
+        "lat": -26.20227,
+        "lng": 28.04363
+      },
+      "source": "https://sws.geonames.org/993800/about.rdf"
+    },
+    "administrationPct": {
+      "value": 22,
+      "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=2"
+    },
+    "fundraisingPct": {
+      "value": 15,
+      "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=2"
+    },
+    "programPct": {
+      "value": 63,
+      "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=2"
+    },
+    "seal": null,
+    "annualReportUrl": {
+      "value": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=2",
+      "source": "https://actionaid.org/sites/default/files/publications/2024%20Aggregated%20Federation%20Financial%20Statements.pdf#page=2"
+    },
+    "logo": {
+      "value": {
+        "url": "https://actionaid.org/themes/custom/site_theme/images/svgs/aa-logo-red.svg",
+        "localPath": "/demo/logos/actionaid.png"
+      },
+      "source": "https://actionaid.org"
+    }
+  },
+  "projects": [
+    {
+      "id": "actionaid-noakhali-flood-recovery",
+      "title": {
+        "value": "Flood recovery in Noakhali (district-level pin)",
+        "source": "https://www.actionaid.org.uk/our-work/emergencies-disasters-humanitarian-response/bangladesh-floods"
+      },
+      "location": {
+        "value": {
+          "country": "Bangladesh",
+          "lat": 22.75,
+          "lng": 91.16667
+        },
+        "source": "https://sws.geonames.org/1337196/about.rdf"
+      },
+      "category": {
+        "value": "emergency",
+        "source": "https://www.actionaid.org.uk/our-work/emergencies-disasters-humanitarian-response/bangladesh-floods"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 94.49,
+          "label": "emergency essentials kit (global GBP gift illustration)"
+        },
+        "source": "https://www.actionaid.org.uk/charity-gifts/essentials-kit"
+      },
+      "photos": []
+    },
+    {
+      "id": "actionaid-narayanganj-period-health",
+      "title": {
+        "value": "Period health in Narayanganj (city-level pin)",
+        "source": "https://www.actionaid.org.uk/our-work/womens-rights/period-poverty"
+      },
+      "location": {
+        "value": {
+          "country": "Bangladesh",
+          "lat": 23.61352,
+          "lng": 90.50298
+        },
+        "source": "https://sws.geonames.org/1185155/about.rdf"
+      },
+      "category": {
+        "value": "health",
+        "source": "https://www.actionaid.org.uk/our-work/womens-rights/period-poverty"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 3.54,
+          "label": "period hygiene kit (global GBP cost illustration)"
+        },
+        "source": "https://www.actionaid.org.uk/sites/default/files/AAUK%20explains%20period%20poverty.pdf"
+      },
+      "photos": []
+    }
+  ]
+}

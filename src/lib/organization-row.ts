@@ -1,4 +1,4 @@
-import { CATEGORIES, type Category, type GlobeData } from "./types.ts";
+import { CATEGORIES, type Category, type GlobeData, type Organization } from "./types.ts";
 
 /** How many organization tiles the row shows before "All organizations". */
 export const ORGANIZATION_ROW_LIMIT = 8;
@@ -6,7 +6,8 @@ export const ORGANIZATION_ROW_LIMIT = 8;
 export type OrganizationTile = {
   id: string;
   name: string;
-  /** Shown in place of a logo; the dataset has no logos yet. */
+  logo?: Organization["logo"];
+  /** Used when a logo is missing or fails to load. */
   initials: string;
   adminSharePct: number;
   /** The category most of its projects belong to, for the tile's ring. Null without projects. */
@@ -32,6 +33,7 @@ export function toOrganizationTiles(data: GlobeData, limit = ORGANIZATION_ROW_LI
     return {
       id: o.id,
       name: o.name,
+      ...(o.logo ? { logo: o.logo } : {}),
       initials: organizationInitials(o.name),
       adminSharePct: o.adminSharePct,
       // indexOf picks the first category on a tie, so the ring is stable across loads.

@@ -38,6 +38,13 @@
     "otherPct": {
       "value": 0.41,
       "source": "https://www.german-doctors.de/files/german-doctors/ueber-uns/service/transparenz/taetigkeitsberichte/Jahresbericht-2024.pdf#page=63"
+    },
+    "logo": {
+      "value": {
+        "url": "https://www.german-doctors.de/assets/images/9/german-doctors-logo-awm0abngp1ngvgb.png",
+        "localPath": "/demo/logos/german-doctors.png"
+      },
+      "source": "https://www.german-doctors.de"
     }
   },
   "projects": [

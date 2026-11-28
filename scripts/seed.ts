@@ -26,7 +26,8 @@ async function main() {
         return;
       }
     }
-    console.info("Saved the reviewed demo dataset: 6 organizations, 18 projects. Existing unrelated records were retained.");
+    const projectCount = demoCandidates.reduce((total, candidate) => total + candidate.projects.length, 0);
+    console.info(`Saved the reviewed demo dataset: ${demoCandidates.length} organizations, ${projectCount} projects. Existing unrelated records were retained.`);
   } finally {
     terminal.close();
   }

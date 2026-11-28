@@ -18,7 +18,13 @@ export type Organization = {
   id: string;
   name: string;
   websiteUrl: string;
-  headquarters: { city: string; country: string; lat: number; lng: number };
+  /** Bundled official asset; omitted when unavailable. */
+  logo?: { src: string; source: Source };
+  headquarters: {
+    city: string; country: string; lat: number; lng: number;
+    /** Qualifies a representative routing office rather than claiming a single physical headquarters. */
+    basis?: { kind: "distributed-office" | "mailing-address"; source: Source };
+  };
   /** Percentage (0–100) kept for administration and fundraising. */
   adminSharePct: number;
   adminShareSource: Source;

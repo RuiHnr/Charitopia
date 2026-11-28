@@ -34,6 +34,13 @@
     "annualReportUrl": {
       "value": "https://www.primaklima.org/ueber-uns/transparenz",
       "source": "https://www.primaklima.org/ueber-uns/transparenz"
+    },
+    "logo": {
+      "value": {
+        "url": "https://www.primaklima.org/media/_processed_/e/7/csm_micrologo_6849532c7c.png",
+        "localPath": "/demo/logos/primaklima.png"
+      },
+      "source": "https://www.primaklima.org"
     }
   },
   "projects": [

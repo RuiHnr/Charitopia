@@ -1,0 +1,108 @@
+{
+  "organization": {
+    "id": "animals-asia",
+    "name": {
+      "value": "Animals Asia",
+      "source": "https://www.animalsasia.org"
+    },
+    "websiteUrl": {
+      "value": "https://www.animalsasia.org",
+      "source": "https://www.animalsasia.org"
+    },
+    "headquarters": {
+      "value": {
+        "city": "Hong Kong",
+        "country": "Hong Kong",
+        "lat": 22.27832,
+        "lng": 114.17469
+      },
+      "source": "https://sws.geonames.org/1819729/about.rdf"
+    },
+    "administrationPct": {
+      "value": 9,
+      "source": "https://www.animalsasia.org/wp-content/uploads/2026/01/Animals-Asia-Annual-Review-2024-International.pdf#page=21"
+    },
+    "fundraisingPct": {
+      "value": 25,
+      "source": "https://www.animalsasia.org/wp-content/uploads/2026/01/Animals-Asia-Annual-Review-2024-International.pdf#page=21"
+    },
+    "programPct": {
+      "value": 66,
+      "source": "https://www.animalsasia.org/wp-content/uploads/2026/01/Animals-Asia-Annual-Review-2024-International.pdf#page=21"
+    },
+    "seal": null,
+    "annualReportUrl": {
+      "value": "https://www.animalsasia.org/wp-content/uploads/2026/01/Animals-Asia-Annual-Review-2024-International.pdf#page=21",
+      "source": "https://www.animalsasia.org/wp-content/uploads/2026/01/Animals-Asia-Annual-Review-2024-International.pdf#page=21"
+    },
+    "logo": {
+      "value": {
+        "url": "https://ucarecdn.com/96388ac7-2970-4605-b657-b0fd9b95f23f/",
+        "localPath": "/demo/logos/animals-asia.png"
+      },
+      "source": "https://giving.animalsasia.org/"
+    }
+  },
+  "projects": [
+    {
+      "id": "animals-asia-china-bears",
+      "title": {
+        "value": "Chengdu rescued-bear care (city-level pin)",
+        "source": "https://www.animalsasia.org/our-work/bear-sanctuaries/chengdu-bear-sanctuary-china/"
+      },
+      "location": {
+        "value": {
+          "country": "China",
+          "lat": 30.66667,
+          "lng": 104.06667
+        },
+        "source": "https://sws.geonames.org/1815286/about.rdf"
+      },
+      "category": {
+        "value": "animals",
+        "source": "https://www.animalsasia.org/our-work/bear-sanctuaries/chengdu-bear-sanctuary-china/"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 1570.58,
+          "label": "year of rescued-bear food (global USD cost illustration)"
+        },
+        "source": "https://www.animalsasia.org/support-us/leave-a-gift-in-your-will/"
+      },
+      "photos": []
+    },
+    {
+      "id": "animals-asia-vietnam-bears",
+      "title": {
+        "value": "Tam Dao rescued-bear care (district-level pin)",
+        "source": "https://www.animalsasia.org/our-work/bear-sanctuaries/tam-dao-bear-sanctuary/"
+      },
+      "location": {
+        "value": {
+          "country": "Vietnam",
+          "lat": 21.4569,
+          "lng": 105.5946
+        },
+        "source": "https://sws.geonames.org/1905572/about.rdf"
+      },
+      "category": {
+        "value": "animals",
+        "source": "https://www.animalsasia.org/our-work/bear-sanctuaries/tam-dao-bear-sanctuary/"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 300.26,
+          "label": "rescued-bear health check (global USD cost illustration)"
+        },
+        "source": "https://www.animalsasia.org/support-us/leave-a-gift-in-your-will/"
+      },
+      "photos": []
+    }
+  ]
+}
