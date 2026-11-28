@@ -38,6 +38,13 @@
     "otherPct": {
       "value": 13.5,
       "source": "https://www.lobbyregister.bundestag.de/media/24/52/871467/Tierschutzbund_Jahresbericht.pdf#page=63"
+    },
+    "logo": {
+      "value": {
+        "url": "https://www.tierschutzbund.de/_assets/505ad408561f15a7955ea676b8e69d75/Frontend/Images/logo.svg",
+        "localPath": "/demo/logos/deutscher-tierschutzbund.png"
+      },
+      "source": "https://www.tierschutzbund.de"
     }
   },
   "projects": [

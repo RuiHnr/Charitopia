@@ -3,7 +3,10 @@
 import { ChartPie, Globe as GlobeIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRef, type ReactNode } from "react";
+import { useDonorProfile } from "@/hooks/useDonorProfile";
+import type { ArchetypeId } from "@/lib/types";
 import { ArchetypeAvatar } from "./ArchetypeAvatar";
+import { ARCHETYPE_COPY } from "./utopia-content";
 import { depthLook } from "./ui/button-classes";
 
 const TRIPLE_CLICK_MS = 800;
@@ -54,10 +57,17 @@ type TopBarProps = {
   onReset?: () => void;
   /** The search control; only the globe screen has something to fly to. */
   search?: ReactNode;
+  /** The globe screen passes its live archetype (it changes in the intro); other pages load it here. */
+  archetype?: ArchetypeId | null;
+  /** Retaking the intro needs the globe, so only the globe screen passes this. */
+  onRetake?: () => void;
 };
 
 /** Logo, Globe | My Impact tabs, search and the archetype avatar, floating over the page. */
-export function TopBar({ active, onReset, search }: TopBarProps) {
+export function TopBar({ active, onReset, search, archetype, onRetake }: TopBarProps) {
+  const profile = useDonorProfile();
+  const archetypeId = archetype !== undefined ? archetype : profile.status === "ready" ? (profile.profile?.archetype ?? null) : null;
+  const copy = archetypeId ? ARCHETYPE_COPY[archetypeId] : null;
   return (
     <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-4 p-4 sm:px-6">
       <div className="pointer-events-auto flex-1">
@@ -96,7 +106,10 @@ export function TopBar({ active, onReset, search }: TopBarProps) {
 
       <div className="pointer-events-auto flex flex-1 items-center justify-end gap-3">
         {search}
-        <ArchetypeAvatar archetype={null} />
+        <ArchetypeAvatar
+          archetype={copy ? { name: copy.name, initial: copy.name.replace(/^The /, "").charAt(0) } : null}
+          onRetake={onRetake}
+        />
       </div>
     </header>
   );

@@ -2,9 +2,10 @@
 
 import { MapPinOff } from "lucide-react";
 import dynamic from "next/dynamic";
-import { AnimatePresence, MotionConfig } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useDonor } from "@/hooks/useDonor";
+import { useDonorProfile } from "@/hooks/useDonorProfile";
 import { useGlobeData } from "@/hooks/useGlobeData";
 import {
   addCoin,
@@ -22,15 +23,17 @@ import { PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import { toOrganizationTiles } from "@/lib/organization-row";
 import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
 import type { SearchResult } from "@/lib/search";
-import type { GlobeData, GlobeLayers } from "@/lib/types";
+import type { ArchetypeId, DonorProfile, GlobeData, GlobeLayers } from "@/lib/types";
 import { CoinWallet } from "./CoinWallet";
-import type { GlobeFocus } from "./Globe";
+import type { GlobeFocus, GlobeStage } from "./Globe";
 import { GlobeSearch } from "./GlobeSearch";
 import { OrganizationRow } from "./OrganizationRow";
 import { ProjectCard } from "./ProjectCard";
 import { ReviewDialog } from "./ReviewDialog";
 import { TopBar } from "./TopBar";
 import { Button } from "./ui/Button";
+import { UtopiaIntro } from "./UtopiaIntro";
+import { BUILDINGS, GLIDE_MS, type IntroBuilding } from "./utopia-content";
 
 // react-globe.gl touches `window` on import, so it only runs in the browser.
 const Globe = dynamic(() => import("./Globe").then((m) => m.Globe), {
@@ -43,6 +46,21 @@ function GlobeSkeleton() {
     <div className="flex size-full items-center justify-center" aria-busy="true">
       <div className="aspect-square w-96 max-w-full animate-pulse rounded-full bg-muted" />
       <span className="sr-only">Loading the globe…</span>
+    </div>
+  );
+}
+
+/** First paint: the intro's frame, not the real globe's chrome, so opening the app starts in the game. */
+function IntroLoading() {
+  return (
+    <div className="flex size-full flex-col items-center p-4 sm:p-6 lg:p-8" aria-busy="true">
+      <div className="rounded-xl bg-surface px-6 py-3 text-center shadow-md">
+        <p className="font-display text-2xl font-bold text-fg">Build your utopia</p>
+        <p className="text-sm text-fg-muted sm:text-base">Getting the world ready…</p>
+      </div>
+      <div className="flex flex-1 items-center justify-center">
+        <div className="aspect-square w-96 max-w-full animate-pulse rounded-full bg-muted" />
+      </div>
     </div>
   );
 }
@@ -82,8 +100,20 @@ function WalletError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+type DonateLayerProps = {
+  data: GlobeData;
+  /** Anything but `real` is the utopia intro: the top bar, wallet and cards wait for the twist to end. */
+  stage: GlobeStage;
+  buildings: readonly IntroBuilding[];
+  archetype: ArchetypeId | null;
+  /** The hidden demo reset also forgets the archetype, so the intro starts over. */
+  onReset: () => void;
+  onRetake: () => void;
+};
+
 /** Wallet, coins, review and send: everything between "I have €50" and "the pins are filled". */
-function DonateLayer({ data }: { data: GlobeData }) {
+function DonateLayer({ data, stage, buildings, archetype, onReset: onDonorReset, onRetake }: DonateLayerProps) {
+  const real = stage === "real";
   const donor = useDonor();
   const [allocation, setAllocation] = useState(emptyAllocation);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -94,6 +124,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const bottomUiRef = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<GlobeFocus | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
     if (!message) return;
@@ -105,7 +136,12 @@ function DonateLayer({ data }: { data: GlobeData }) {
   const fundedIds = donor.status === "ready" ? donor.donor.fundedProjectIds : null;
   const layers = useMemo(() => toGlobeLayers(data, new Set(fundedIds)), [data, fundedIds]);
   const allocatedKeys = useMemo(() => new Set(allocation.coins.map((c) => targetKey(c.target))), [allocation]);
-  const tiles = useMemo(() => toOrganizationTiles(data), [data]);
+  const tiles = useMemo(() => {
+    const ordered = focus?.selected.kind === "organization"
+      ? [...data.organizations.filter((o) => o.id === focus.selected.id), ...data.organizations.filter((o) => o.id !== focus.selected.id)]
+      : data.organizations;
+    return toOrganizationTiles({ ...data, organizations: ordered });
+  }, [data, focus]);
   const review = useMemo(() => buildReview(allocation, data), [allocation, data]);
   const allocatedEur = allocationTotal(allocation);
 
@@ -163,6 +199,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
     setAllocation(emptyAllocation());
     setReviewOpen(false);
     setMessage({ tone: "success", text: "Demo reset." });
+    onDonorReset();
   };
 
   // Pins are plain DOM built by globe.gl, so their clicks and keys are caught here as they bubble up.
@@ -193,17 +230,25 @@ function DonateLayer({ data }: { data: GlobeData }) {
 
   return (
     <div className="relative size-full" onClick={onPinClick} onKeyDown={onPinKeyDown}>
-      <TopBar active="globe" onReset={onReset} search={<GlobeSearch data={data} onPick={onPick} />} />
+      {real && (
+        <TopBar
+          active="globe"
+          onReset={onReset}
+          search={<GlobeSearch data={data} onPick={onPick} open={searchOpen} onOpenChange={setSearchOpen} />}
+          archetype={archetype}
+          onRetake={onRetake}
+        />
+      )}
       {/* isolate: globe.gl gives every pin its own z-index; contain them so the card stays on top. */}
       <div className="isolate size-full">
-        <Globe layers={layers} allocatedKeys={allocatedKeys} focus={focus} />
+        <Globe layers={layers} allocatedKeys={allocatedKeys} focus={focus} stage={stage} buildings={buildings} />
       </div>
-      <SrOnlyLists layers={layers} />
+      {real && <SrOnlyLists layers={layers} />}
 
       {/* reducedMotion="user": with the OS setting on, the card fades without sliding. */}
       <MotionConfig reducedMotion="user">
         <AnimatePresence>
-          {selectedProject && selectedOrganization && (
+          {real && selectedProject && selectedOrganization && (
             <ProjectCard
               key={selectedProject.id}
               project={selectedProject}
@@ -220,7 +265,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
           above the bottom tab bar. */}
       <div
         ref={bottomUiRef}
-        className="pointer-events-none absolute inset-x-4 bottom-20 flex flex-col gap-4 sm:bottom-4 sm:flex-row sm:items-end"
+        className={`pointer-events-none absolute inset-x-4 bottom-20 flex flex-col gap-4 sm:bottom-4 sm:flex-row sm:items-end ${real ? "" : "hidden"}`}
       >
         <div className="pointer-events-auto shrink-0">
           {donor.status === "loading" && <WalletSkeleton />}
@@ -243,7 +288,7 @@ function DonateLayer({ data }: { data: GlobeData }) {
         </div>
         <div className="flex min-w-0 flex-1 justify-center">
           <div className="pointer-events-auto min-w-0">
-            <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} />
+            <OrganizationRow tiles={tiles} allocatedKeys={allocatedKeys} onShowAll={() => setSearchOpen(true)} />
           </div>
         </div>
       </div>
@@ -273,7 +318,7 @@ function SrOnlyLists({ layers }: { layers: GlobeLayers }) {
           </li>
         ))}
       </ul>
-      <ul className="sr-only" aria-label="Headquarters on the globe">
+      <ul className="sr-only" aria-label="Organization locations on the globe">
         {layers.headquarters.map((h) => (
           <li key={h.id}>{h.label}</li>
         ))}
@@ -285,16 +330,134 @@ function SrOnlyLists({ layers }: { layers: GlobeLayers }) {
 export function GlobeScreen() {
   const state = useGlobeData();
 
-  if (state.status === "ready" && state.data.projects.length > 0) return <DonateLayer data={state.data} />;
+  if (state.status === "ready" && state.data.projects.length > 0) return <IntroAndGlobe data={state.data} />;
   // Without data there is nothing to search or reset, but the tabs still work.
   return (
     <div className="relative size-full">
-      <TopBar active="globe" />
-      {state.status === "loading" && <GlobeSkeleton />}
+      {state.status !== "loading" && <TopBar active="globe" />}
+      {state.status === "loading" && <IntroLoading />}
       {state.status === "error" && (
         <GlobeMessage tone="danger" text="We couldn't load the projects." onRetry={state.retry} />
       )}
       {state.status === "ready" && <GlobeMessage tone="muted" text="No projects to show yet." onRetry={state.retry} />}
+    </div>
+  );
+}
+
+/** `intro` → `twist` → `globe`. Until the donor acts, the phase follows the stored profile. */
+type Phase = "intro" | "twist" | "globe";
+
+/** The twist line stays up a moment after the buildings land, then the intro fades away. */
+const TWIST_MS = GLIDE_MS + 600;
+
+function buildingElement(category: string): HTMLElement {
+  // globe.gl's HTML layer ignores the pointer by default; the buildings are drop targets, so re-enable it.
+  // `data-building` is what a dragged hand looks for under the pointer (HandTray).
+  const el = document.createElement("div");
+  el.className = "pointer-events-auto";
+  el.dataset.building = category;
+  return el;
+}
+
+/** A project disc's element: not a drop target, so the pointer passes through to the building below. */
+function projectDiscElement(): HTMLElement {
+  const el = document.createElement("div");
+  el.className = "pointer-events-none";
+  return el;
+}
+
+/**
+ * Whether the intro already ran in this page load. Module state on purpose: it survives switching to
+ * My Impact and back (a client-side navigation remounts this screen), but a reload or a new visit
+ * starts fresh, so opening the app still begins with the game.
+ */
+let introDoneThisLoad = false;
+
+/** The utopia intro on the same globe the donor then gives on, so the twist is one continuous scene. */
+function IntroAndGlobe({ data }: { data: GlobeData }) {
+  const profile = useDonorProfile();
+  const [chosenPhase, setChosenPhase] = useState<Phase | null>(() => (introDoneThisLoad ? "globe" : null));
+  // First visit (no stored profile) gets the intro; returning donors land on the real globe.
+  // Opening the app always starts in the game; a saved archetype only adds the "Skip" way out.
+  const phase: Phase | "loading" = chosenPhase ?? (profile.status === "loading" ? "loading" : "intro");
+
+  // Created once per dataset: globe.gl tracks each item by object identity, which is what lets the
+  // project discs glide. Each building gets one disc per real project in its category, waiting on it.
+  const buildings = useMemo<IntroBuilding[]>(
+    () =>
+      BUILDINGS.flatMap((b) => [
+        { kind: "building", role: "building", category: b.category, home: b.home, target: null, element: buildingElement(b.category) },
+        ...data.projects
+          .filter((p) => p.category === b.category)
+          .map<IntroBuilding>((p) => ({
+            kind: "building",
+            role: "project",
+            category: b.category,
+            home: b.home,
+            target: { lat: p.lat, lng: p.lng },
+            element: projectDiscElement(),
+          })),
+      ]),
+    [data],
+  );
+
+  useEffect(() => {
+    if (phase === "globe") introDoneThisLoad = true;
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "twist") return;
+    const done = setTimeout(() => setChosenPhase("globe"), TWIST_MS);
+    return () => clearTimeout(done);
+  }, [phase]);
+
+  const completeIntro = (result: DonorProfile) => {
+    profile.save(result);
+    setChosenPhase("twist");
+  };
+  const restartIntro = useCallback(() => {
+    profile.forget();
+    introDoneThisLoad = false;
+    setChosenPhase("intro");
+  }, [profile]);
+  const retakeIntro = useCallback(() => {
+    introDoneThisLoad = false;
+    setChosenPhase("intro");
+  }, []);
+
+  if (phase === "loading") return <IntroLoading />;
+
+  const stage: GlobeStage = phase === "globe" ? "real" : phase;
+  const archetype = profile.status === "ready" ? (profile.profile?.archetype ?? null) : null;
+
+  return (
+    <div className="relative size-full">
+      <DonateLayer
+        data={data}
+        stage={stage}
+        buildings={buildings}
+        archetype={archetype}
+        onReset={restartIntro}
+        onRetake={retakeIntro}
+      />
+
+      <AnimatePresence>
+        {phase !== "globe" && (
+          <motion.div
+            key="intro"
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5 }}
+            className="pointer-events-none absolute inset-0"
+          >
+            <UtopiaIntro
+              buildings={buildings}
+              twisting={phase === "twist"}
+              onComplete={completeIntro}
+              onSkip={profile.status === "ready" && profile.profile ? () => setChosenPhase("globe") : undefined}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

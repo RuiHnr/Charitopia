@@ -38,6 +38,13 @@
     "otherPct": {
       "value": 1.49,
       "source": "https://www.sos-kinderdoerfer.de/getmedia/3fdf1bba-2f7b-434d-b5f3-b58e2aeb66cb/Jahresbericht-2024-SOS-Kinderdoerfer.pdf#page=20"
+    },
+    "logo": {
+      "value": {
+        "url": "https://www.sos-kinderdoerfer.de/getmedia/4ff0d0dc-c580-4565-8a85-40ddda06af4f/SOS-mobile.svg",
+        "localPath": "/demo/logos/sos-kinderdoerfer-weltweit.png"
+      },
+      "source": "https://www.sos-kinderdoerfer.de"
     }
   },
   "projects": [

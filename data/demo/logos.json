@@ -1,0 +1,114 @@
+{
+  "capturedOn": "2026-11-28",
+  "reviewStatus": "pending human review",
+  "logos": [
+    {
+      "organizationId": "welthungerhilfe",
+      "sourcePage": "https://www.welthungerhilfe.de",
+      "originalAsset": "https://www.welthungerhilfe.de/_assets/ed2041af020e608b722ad1400d905e46/Icons/logo.svg?1795691457",
+      "localPath": "/demo/logos/welthungerhilfe.png",
+      "sha256": "eb221e6ed8c3f1157385b718ab8e43b1d8d18769fd65aa1995e9b4fc3356dd44",
+      "processing": "Original colors and aspect ratio retained; SVG rasterized or raster resized to at most 256px, PNG output. No remote resources in bundled files.",
+      "usage": "Official mark used only to identify its organization in the charity directory. No endorsement or open license is claimed; trademark/brand usage remains subject to human review."
+    },
+    {
+      "organizationId": "primaklima",
+      "sourcePage": "https://www.primaklima.org",
+      "originalAsset": "https://www.primaklima.org/media/_processed_/e/7/csm_micrologo_6849532c7c.png",
+      "localPath": "/demo/logos/primaklima.png",
+      "sha256": "95fdd1a9cf320f2422c1c2d245ee9b5e0d22643464bc23cbb8e32fccfb467a5f",
+      "processing": "Original colors and aspect ratio retained; SVG rasterized or raster resized to at most 256px, PNG output. No remote resources in bundled files.",
+      "usage": "Official mark used only to identify its organization in the charity directory. No endorsement or open license is claimed; trademark/brand usage remains subject to human review."
+    },
+    {
+      "organizationId": "sos-kinderdorf",
+      "sourcePage": "https://www.sos-kinderdorf.de",
+      "originalAsset": "https://www.sos-kinderdorf.de/media/caas/v1/media/183066/data/23b5f29705774a9427063118c9616ab1",
+      "localPath": "/demo/logos/sos-kinderdorf.png",
+      "sha256": "b8599e0029eae3cee46e955ea902713de3f36c50104f86f5124e059ead1df5a2",
+      "processing": "Original colors and aspect ratio retained; SVG rasterized or raster resized to at most 256px, PNG output. No remote resources in bundled files.",
+      "usage": "Official mark used only to identify its organization in the charity directory. No endorsement or open license is claimed; trademark/brand usage remains subject to human review."
+    },
+    {
+      "organizationId": "deutscher-tierschutzbund",
+      "sourcePage": "https://www.tierschutzbund.de",
+      "originalAsset": "https://www.tierschutzbund.de/_assets/505ad408561f15a7955ea676b8e69d75/Frontend/Images/logo.svg",
+      "localPath": "/demo/logos/deutscher-tierschutzbund.png",
+      "sha256": "f5d5d843583cb6607195692ef51ac23c814638e0c6b046a3e5888aae50efb980",
+      "processing": "Original colors and aspect ratio retained; SVG rasterized or raster resized to at most 256px, PNG output. No remote resources in bundled files.",
+      "usage": "Official mark used only to identify its organization in the charity directory. No endorsement or open license is claimed; trademark/brand usage remains subject to human review."
+    },
+    {
+      "organizationId": "sos-kinderdoerfer-weltweit",
+      "sourcePage": "https://www.sos-kinderdoerfer.de",
+      "originalAsset": "https://www.sos-kinderdoerfer.de/getmedia/4ff0d0dc-c580-4565-8a85-40ddda06af4f/SOS-mobile.svg",
+      "localPath": "/demo/logos/sos-kinderdoerfer-weltweit.png",
+      "sha256": "9bcd0aa18ffa8cfb7756e67300e928164c3a9d11345818c7c26cef4f2fe8f128",
+      "processing": "Original colors and aspect ratio retained; SVG rasterized or raster resized to at most 256px, PNG output. No remote resources in bundled files.",
+      "usage": "Official mark used only to identify its organization in the charity directory. No endorsement or open license is claimed; trademark/brand usage remains subject to human review."
+    },
+    {
+      "organizationId": "german-doctors",
+      "sourcePage": "https://www.german-doctors.de",
+      "originalAsset": "https://www.german-doctors.de/assets/images/9/german-doctors-logo-awm0abngp1ngvgb.png",
+      "localPath": "/demo/logos/german-doctors.png",
+      "sha256": "62d130463182743261abf9e38eec2f11f83b98c94f7fec28afcff4faea8d10e5",
+      "processing": "Original colors and aspect ratio retained; SVG rasterized or raster resized to at most 256px, PNG output. No remote resources in bundled files.",
+      "usage": "Official mark used only to identify its organization in the charity directory. No endorsement or open license is claimed; trademark/brand usage remains subject to human review."
+    },
+    {
+      "organizationId": "apopo",
+      "sourcePage": "https://apopo.org",
+      "originalAsset": "https://apopo.org/wp-content/uploads/2025/09/apopo_g_logo.png",
+      "localPath": "/demo/logos/apopo.png",
+      "sha256": "5bb965de7aa7436201d51141c7568bde9032877b9e9f96a2d3286f9578667325",
+      "processing": "Original colors and aspect ratio retained; SVG rasterized or raster resized to at most 256px, PNG output. No remote resources in bundled files.",
+      "usage": "Official mark used only to identify its organization in the charity directory. No endorsement or open license is claimed; trademark/brand usage remains subject to human review."
+    },
+    {
+      "organizationId": "room-to-read",
+      "sourcePage": "https://www.roomtoread.org",
+      "originalAsset": "https://www.roomtoread.org/media/zxznvobi/logosmall.png",
+      "localPath": "/demo/logos/room-to-read.png",
+      "sha256": "4e5e6a1dc5dfdb43c2d4451e5db770e9d567a30cbbf0390156f2bfb0a4c2a17f",
+      "processing": "Original colors and aspect ratio retained; SVG rasterized or raster resized to at most 256px, PNG output. No remote resources in bundled files.",
+      "usage": "Official mark used only to identify its organization in the charity directory. No endorsement or open license is claimed; trademark/brand usage remains subject to human review."
+    },
+    {
+      "organizationId": "rainforest-trust",
+      "sourcePage": "https://www.rainforesttrust.org",
+      "originalAsset": "https://www.rainforesttrust.org/app/themes/rainforest-trust/assets/images/rainforest-trust-logo.svg",
+      "localPath": "/demo/logos/rainforest-trust.png",
+      "sha256": "2a671a7186c5d8d1c3fcf39022eb0e4dc0ad7ff601c6c76307972db8ae5a3e6c",
+      "processing": "Original colors and aspect ratio retained; SVG rasterized or raster resized to at most 256px, PNG output. No remote resources in bundled files.",
+      "usage": "Official mark used only to identify its organization in the charity directory. No endorsement or open license is claimed; trademark/brand usage remains subject to human review."
+    },
+    {
+      "organizationId": "animals-asia",
+      "sourcePage": "https://giving.animalsasia.org/",
+      "originalAsset": "https://ucarecdn.com/96388ac7-2970-4605-b657-b0fd9b95f23f/",
+      "localPath": "/demo/logos/animals-asia.png",
+      "sha256": "b4f1488b3b7d82e921c4a50883f93fc61564f1c90be41f25d931650431a8d153",
+      "processing": "Original colors and aspect ratio retained; SVG rasterized or raster resized to at most 256px, PNG output. No remote resources in bundled files.",
+      "usage": "Official mark used only to identify its organization in the charity directory. No endorsement or open license is claimed; trademark/brand usage remains subject to human review."
+    },
+    {
+      "organizationId": "givedirectly",
+      "sourcePage": "https://www.givedirectly.org",
+      "originalAsset": "https://www.givedirectly.org/#new-look-header-gd-logo",
+      "localPath": "/demo/logos/givedirectly.png",
+      "sha256": "fbcf5f8364ba4cfa0cb5c8cfd6515ed47e73ac5afb2227ce1e84b81382823c1e",
+      "processing": "Original colors and aspect ratio retained; SVG rasterized or raster resized to at most 256px, PNG output. No remote resources in bundled files.",
+      "usage": "Official mark used only to identify its organization in the charity directory. No endorsement or open license is claimed; trademark/brand usage remains subject to human review."
+    },
+    {
+      "organizationId": "actionaid",
+      "sourcePage": "https://actionaid.org",
+      "originalAsset": "https://actionaid.org/themes/custom/site_theme/images/svgs/aa-logo-red.svg",
+      "localPath": "/demo/logos/actionaid.png",
+      "sha256": "eaaccde5801c3033d52a5850f090486310577262523a3e79364b1161b79ebda0",
+      "processing": "Original colors and aspect ratio retained; SVG rasterized or raster resized to at most 256px, PNG output. No remote resources in bundled files.",
+      "usage": "Official mark used only to identify its organization in the charity directory. No endorsement or open license is claimed; trademark/brand usage remains subject to human review."
+    }
+  ]
+}

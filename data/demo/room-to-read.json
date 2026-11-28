@@ -1,0 +1,142 @@
+{
+  "organization": {
+    "id": "room-to-read",
+    "name": {
+      "value": "Room to Read",
+      "source": "https://www.roomtoread.org"
+    },
+    "websiteUrl": {
+      "value": "https://www.roomtoread.org",
+      "source": "https://www.roomtoread.org"
+    },
+    "headquarters": {
+      "value": {
+        "city": "San Francisco",
+        "country": "United States",
+        "lat": 37.77493,
+        "lng": -122.41942
+      },
+      "source": "https://sws.geonames.org/5391959/about.rdf"
+    },
+    "administrationPct": {
+      "value": 4.28,
+      "source": "https://www.roomtoread.org/media/kfjkwd12/room_to_read_2024_annual_report_web.pdf#page=21"
+    },
+    "fundraisingPct": {
+      "value": 9.73,
+      "source": "https://www.roomtoread.org/media/kfjkwd12/room_to_read_2024_annual_report_web.pdf#page=21"
+    },
+    "programPct": {
+      "value": 85.99,
+      "source": "https://www.roomtoread.org/media/kfjkwd12/room_to_read_2024_annual_report_web.pdf#page=21"
+    },
+    "seal": null,
+    "annualReportUrl": {
+      "value": "https://www.roomtoread.org/media/kfjkwd12/room_to_read_2024_annual_report_web.pdf#page=21",
+      "source": "https://www.roomtoread.org/media/kfjkwd12/room_to_read_2024_annual_report_web.pdf#page=21"
+    },
+    "logo": {
+      "value": {
+        "url": "https://www.roomtoread.org/media/zxznvobi/logosmall.png",
+        "localPath": "/demo/logos/room-to-read.png"
+      },
+      "source": "https://www.roomtoread.org"
+    },
+    "headquartersBasis": {
+      "value": "distributed-office",
+      "source": "https://www.roomtoread.org/contact-us/"
+    }
+  },
+  "projects": [
+    {
+      "id": "room-to-read-nepal-literacy",
+      "title": {
+        "value": "Literacy education in Nepal (country-level pin)",
+        "source": "https://www.roomtoread.org/countries/nepal/our-approach/"
+      },
+      "location": {
+        "value": {
+          "country": "Nepal",
+          "lat": 28.0,
+          "lng": 84.0
+        },
+        "source": "https://sws.geonames.org/1282988/about.rdf"
+      },
+      "category": {
+        "value": "education",
+        "source": "https://www.roomtoread.org/countries/nepal/our-approach/"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 46.19,
+          "label": "child-year of literacy support (global USD cost illustration)"
+        },
+        "source": "https://www.roomtoread.org/take-action/community-resource-hub/fundraising-donations/"
+      },
+      "photos": []
+    },
+    {
+      "id": "room-to-read-cambodia-girls",
+      "title": {
+        "value": "Girls education and life skills in Cambodia (country-level pin)",
+        "source": "https://www.roomtoread.org/countries/cambodia/our-approach/"
+      },
+      "location": {
+        "value": {
+          "country": "Cambodia",
+          "lat": 13.0,
+          "lng": 105.0
+        },
+        "source": "https://sws.geonames.org/1831722/about.rdf"
+      },
+      "category": {
+        "value": "education",
+        "source": "https://www.roomtoread.org/countries/cambodia/our-approach/"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 230.97,
+          "label": "girl-year of secondary-school support (global USD illustration)"
+        },
+        "source": "https://www.roomtoread.org/take-action/community-resource-hub/fundraising-donations/"
+      },
+      "photos": []
+    },
+    {
+      "id": "room-to-read-vietnam-literacy",
+      "title": {
+        "value": "Literacy education in Vietnam (country-level pin)",
+        "source": "https://www.roomtoread.org/countries/vietnam/our-approach/"
+      },
+      "location": {
+        "value": {
+          "country": "Vietnam",
+          "lat": 16.16667,
+          "lng": 107.83333
+        },
+        "source": "https://sws.geonames.org/1562822/about.rdf"
+      },
+      "category": {
+        "value": "education",
+        "source": "https://www.roomtoread.org/countries/vietnam/our-approach/"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 46.19,
+          "label": "child-year of literacy support (global USD cost illustration)"
+        },
+        "source": "https://www.roomtoread.org/take-action/community-resource-hub/fundraising-donations/"
+      },
+      "photos": []
+    }
+  ]
+}

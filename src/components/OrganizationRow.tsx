@@ -5,6 +5,7 @@ import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { OrganizationTile } from "@/lib/organization-row";
 import type { Category } from "@/lib/types";
+import { OrganizationLogo } from "./OrganizationLogo";
 
 // Full class names (not built from the category) so Tailwind sees them in the source.
 const CATEGORY_RING: Record<Category, string> = {
@@ -45,7 +46,6 @@ function Tile({ tile, allocated }: { tile: OrganizationTile; allocated: boolean 
         allocated ? "ring-2 ring-accent" : "",
       ].join(" ")}
     >
-      {/* TODO(hackathon): the dataset has no logos yet, so every tile shows the initials fallback. */}
       <span
         aria-hidden
         className={[
@@ -53,7 +53,7 @@ function Tile({ tile, allocated }: { tile: OrganizationTile; allocated: boolean 
           tile.category ? `ring-2 ${CATEGORY_RING[tile.category]}` : "",
         ].join(" ")}
       >
-        {tile.initials}
+        <OrganizationLogo logo={tile.logo} initials={tile.initials} />
       </span>
       <span className="line-clamp-2 text-sm font-semibold text-fg">{tile.name}</span>
       <span className="text-xs text-fg-muted tabular-nums">
@@ -68,7 +68,7 @@ type OrganizationRowProps = {
   tiles: OrganizationTile[];
   /** `targetKey`s with coins in the allocation; those organizations' tiles keep the gold ring until sent. */
   allocatedKeys: ReadonlySet<string>;
-  /** Opens search. Missing until search exists, so the tile shows as disabled. */
+  /** Opens organization search. */
   onShowAll?: () => void;
 };
 
@@ -89,7 +89,6 @@ export function OrganizationRow({ tiles, allocatedKeys, onShowAll }: Organizatio
             type="button"
             onClick={onShowAll}
             disabled={!onShowAll}
-            // TODO(hackathon): wire to search once the top bar (#10) exists.
             title={onShowAll ? undefined : "Search is coming soon"}
             className={[
               tileClass,

@@ -1,0 +1,112 @@
+{
+  "organization": {
+    "id": "givedirectly",
+    "name": {
+      "value": "GiveDirectly",
+      "source": "https://www.givedirectly.org"
+    },
+    "websiteUrl": {
+      "value": "https://www.givedirectly.org",
+      "source": "https://www.givedirectly.org"
+    },
+    "headquarters": {
+      "value": {
+        "city": "New York",
+        "country": "United States",
+        "lat": 40.71427,
+        "lng": -74.00597
+      },
+      "source": "https://sws.geonames.org/5128581/about.rdf"
+    },
+    "administrationPct": {
+      "value": 7.13,
+      "source": "https://donate.givedirectly.org/uploads/pages/imported/2025/12/FY2024-GiveDirectly-Audit-Final-FS-Public-Disclosure.pdf#page=6"
+    },
+    "fundraisingPct": {
+      "value": 5.67,
+      "source": "https://donate.givedirectly.org/uploads/pages/imported/2025/12/FY2024-GiveDirectly-Audit-Final-FS-Public-Disclosure.pdf#page=6"
+    },
+    "programPct": {
+      "value": 87.2,
+      "source": "https://donate.givedirectly.org/uploads/pages/imported/2025/12/FY2024-GiveDirectly-Audit-Final-FS-Public-Disclosure.pdf#page=6"
+    },
+    "seal": null,
+    "annualReportUrl": {
+      "value": "https://donate.givedirectly.org/uploads/pages/imported/2025/12/FY2024-GiveDirectly-Audit-Final-FS-Public-Disclosure.pdf#page=6",
+      "source": "https://donate.givedirectly.org/uploads/pages/imported/2025/12/FY2024-GiveDirectly-Audit-Final-FS-Public-Disclosure.pdf#page=6"
+    },
+    "logo": {
+      "value": {
+        "url": "https://www.givedirectly.org/#new-look-header-gd-logo",
+        "localPath": "/demo/logos/givedirectly.png"
+      },
+      "source": "https://www.givedirectly.org"
+    },
+    "headquartersBasis": {
+      "value": "mailing-address",
+      "source": "https://www.givedirectly.org/contact/"
+    }
+  },
+  "projects": [
+    {
+      "id": "givedirectly-kenya-cash",
+      "title": {
+        "value": "Cash for poverty relief in Kenya (country-level pin)",
+        "source": "https://www.givedirectly.org/kenya/"
+      },
+      "location": {
+        "value": {
+          "country": "Kenya",
+          "lat": 1.0,
+          "lng": 38.0
+        },
+        "source": "https://sws.geonames.org/192950/about.rdf"
+      },
+      "category": {
+        "value": "community",
+        "source": "https://www.givedirectly.org/kenya/"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 923.87,
+          "label": "typical household cash transfer (USD equivalent, excludes delivery)"
+        },
+        "source": "https://www.givedirectly.org/programs/"
+      },
+      "photos": []
+    },
+    {
+      "id": "givedirectly-malawi-cash",
+      "title": {
+        "value": "Cash for poverty relief in Malawi (country-level pin)",
+        "source": "https://www.givedirectly.org/malawi/"
+      },
+      "location": {
+        "value": {
+          "country": "Malawi",
+          "lat": -13.5,
+          "lng": 34.0
+        },
+        "source": "https://sws.geonames.org/927384/about.rdf"
+      },
+      "category": {
+        "value": "community",
+        "source": "https://www.givedirectly.org/malawi/"
+      },
+      "goal": null,
+      "progressPct": null,
+      "status": null,
+      "impactUnit": {
+        "value": {
+          "amountEur": 923.87,
+          "label": "typical household cash transfer (USD equivalent, excludes delivery)"
+        },
+        "source": "https://www.givedirectly.org/programs/"
+      },
+      "photos": []
+    }
+  ]
+}

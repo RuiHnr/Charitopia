@@ -15,7 +15,8 @@
     "test": "node --test \"src/**/*.test.ts\"",
     "db:push": "drizzle-kit push",
     "db:seed": "node --env-file-if-exists=.env.local scripts/seed.ts",
-    "db:setup": "pnpm db:push && pnpm db:seed"
+    "db:setup": "pnpm db:push && pnpm db:seed",
+    "globe:texture": "node scripts/recolor-globe-texture.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.15.0",
@@ -27,16 +28,17 @@
     "react-dom": "^19.1.0",
     "react-globe.gl": "^2.34.0",
     "recharts": "^3.11.2",
-    "three": "^0.178.0",
+    "three": "^0.187.0",
     "zod": "^3.25.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.0",
+    "@napi-rs/canvas": "^1.2.1",
     "@tailwindcss/postcss": "^4.1.0",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "@types/three": "^0.178.0",
+    "@types/three": "^0.187.0",
     "drizzle-kit": "^0.31.0",
     "eslint": "^9.30.0",
     "eslint-config-next": "^15.5.0",

@@ -1,10 +1,12 @@
 "use client";
 
-import { Building2, MapPin, Search, SearchX, X } from "lucide-react";
+import { MapPin, Search, SearchX, X } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
-import { searchGlobe, type SearchResult } from "@/lib/search";
+import { organizationSearchResult, searchGlobe, type SearchResult } from "@/lib/search";
 import type { Category, GlobeData } from "@/lib/types";
+import { organizationInitials } from "@/lib/organization-row";
+import { OrganizationLogo } from "./OrganizationLogo";
 import { Button } from "./ui/Button";
 
 // Full class names so Tailwind sees them in the source.
@@ -17,19 +19,20 @@ const CATEGORY_TEXT: Record<Category, string> = {
   emergency: "text-cat-emergency",
 };
 
-function ResultIcon({ result }: { result: SearchResult }) {
-  if (result.kind === "organization") return <Building2 className="size-5 shrink-0 text-fg-muted" aria-hidden />;
+function ResultIcon({ result, data }: { result: SearchResult; data: GlobeData }) {
+  if (result.kind === "organization") return <OrganizationLogo logo={data.organizations.find((o) => o.id === result.id)?.logo} initials={organizationInitials(result.name)} />;
   return <MapPin className={`size-5 shrink-0 ${CATEGORY_TEXT[result.category]}`} aria-hidden />;
 }
 
 type GlobeSearchProps = {
   data: GlobeData;
   onPick: (result: SearchResult) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 };
 
 /** Round search button that opens a combobox over organizations and projects. */
-export function GlobeSearch({ data, onPick }: GlobeSearchProps) {
-  const [open, setOpen] = useState(false);
+export function GlobeSearch({ data, onPick, open, onOpenChange: setOpen }: GlobeSearchProps) {
   const [query, setQuery] = useState("");
   const [highlight, setHighlight] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -37,9 +40,15 @@ export function GlobeSearch({ data, onPick }: GlobeSearchProps) {
   const listId = useId();
   const optionId = (i: number) => `${listId}-${i}`;
 
-  const results = useMemo(() => searchGlobe(data, query), [data, query]);
+  const results = useMemo<SearchResult[]>(() => query.trim()
+    ? searchGlobe(data, query, data.organizations.length + data.projects.length)
+    : data.organizations.map(organizationSearchResult), [data, query]);
   // Clamped so a stale index (e.g. after the data reloads) never points past the list.
   const active = Math.min(highlight, results.length - 1);
+
+  useEffect(() => {
+    if (open && active >= 0) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [open, active, listId]);
 
   // Clicking anywhere else (the globe, the wallet) closes the panel.
   useEffect(() => {
@@ -49,7 +58,7 @@ export function GlobeSearch({ data, onPick }: GlobeSearchProps) {
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [open]);
+  }, [open, setOpen]);
 
   const close = () => {
     setOpen(false);
@@ -98,7 +107,7 @@ export function GlobeSearch({ data, onPick }: GlobeSearchProps) {
         size="icon"
         aria-label="Search organizations and projects"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen(!open)}
       >
         <Search className="size-5" aria-hidden />
       </Button>
@@ -145,7 +154,7 @@ export function GlobeSearch({ data, onPick }: GlobeSearchProps) {
                 </Button>
               </div>
 
-              <ul id={listId} role="listbox" aria-label="Results" className="flex flex-col gap-1 empty:hidden">
+              <ul id={listId} role="listbox" aria-label="Results" className="flex max-h-64 flex-col gap-1 overflow-y-auto empty:hidden">
                 {results.map((result, i) => (
                   <li
                     key={`${result.kind}-${result.id}`}
@@ -161,7 +170,7 @@ export function GlobeSearch({ data, onPick }: GlobeSearchProps) {
                       i === active ? "bg-primary-soft" : "",
                     ].join(" ")}
                   >
-                    <ResultIcon result={result} />
+                    <ResultIcon result={result} data={data} />
                     <span className="flex min-w-0 flex-col">
                       <span className={`truncate text-base font-medium ${i === active ? "text-primary" : "text-fg"}`}>
                         {result.name}
@@ -172,7 +181,7 @@ export function GlobeSearch({ data, onPick }: GlobeSearchProps) {
                 ))}
               </ul>
 
-              {blank && <p className="px-3 pt-1 pb-2 text-sm text-fg-muted">Type a name to find it on the globe.</p>}
+              {blank && <p className="px-3 pt-1 pb-2 text-sm text-fg-muted">Choose an organization to find it on the globe and add its donation tile.</p>}
               {!blank && results.length === 0 && (
                 <p className="flex items-center gap-2 px-3 pt-1 pb-2 text-sm text-fg-muted" role="status">
                   <SearchX className="size-4 shrink-0" aria-hidden />

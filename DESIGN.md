@@ -80,10 +80,10 @@ Inter (sans) + Plus Jakarta Sans (display) + JetBrains Mono via `next/font` in `
 Primitives live in `src/components/ui/`. Buttons, chips and tabs are pills. **Soft depth marks what you can press** ([ADR 0002](docs/adr/0002-soft-depth-on-interactive-elements.md)): buttons and the selected tab get a gradient, a white inner highlight and a blue-tinted glow; panels, cards, tiles, chips and coins stay flat.
 
 - **Button** (`<Button variant size ringOffset>` from `src/components/ui/Button.tsx`; links that look like a button use `buttonClasses(variant, size, ringOffset)`). Pill, `font-medium`, `focus-visible:ring-2 ring-ring ring-offset-2`, `disabled:opacity-50`. `ringOffset="surface"` when it sits on a white panel so the ring gap matches. Sizes `sm` h-8 px-3 text-sm · `md` h-10 px-4 · `lg` h-12 px-6 · `icon` size-11 (+ `aria-label`). Icon left, `size-5`. Loading shows a spinner at fixed width.
-  - `solid`: diagonal gradient `primary-start → primary → primary-hover` (light sky corner, primary under the label), white text, blue glow. **The one main action per view**: Send, Review, error-state "Try again", empty-state action, the intro's Continue
+  - `solid`: diagonal gradient `primary-start → primary → primary-hover` (light sky corner, primary under the label), white text, blue glow. **The one main action per view**: Send, Review, error-state "Try again", empty-state action, the intro's "See my archetype" and "See your utopia"
   - `soft`: `primary-soft-start → primary-soft` top to bottom, `text-primary`, inner highlight. Normal and second actions (project page link, Keep editing next to Send)
   - `raised`: `surface → muted` top to bottom, `text-fg`, white highlight, blue-tinted shadow. Round icon buttons (search, close search, close card), Top up, the remove-coin buttons in review
-  - `ghost`: flat, `text-fg-muted hover:bg-muted hover:text-fg`. Quiet inline actions (the retry inside the project card)
+  - `ghost`: flat, `text-fg-muted hover:bg-muted hover:text-fg`. Quiet inline actions (the retry inside the project card, the intro's Skip)
   - `danger`: flat, `bg-danger text-danger-fg hover:opacity-90`: always behind a confirm step
   - Depth looks: hover grows the glow and lifts 1px; press scales to 97% and the shadow turns inset. Motion only under `motion-safe`, never when disabled
 - **Avatar:** the raised-white look without hover or press (it isn't clickable).

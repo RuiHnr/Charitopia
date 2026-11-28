@@ -1,5 +1,5 @@
 import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { CATEGORIES } from "../types.ts";
+import { ARCHETYPES, CATEGORIES } from "../types.ts";
 
 // Every fact carries its Source URL in a `*_source` column next to it (GLOSSARY: Source).
 
@@ -7,10 +7,14 @@ export const organizations = sqliteTable("organizations", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   websiteUrl: text("website_url").notNull(),
+  logoPath: text("logo_path"),
+  logoSource: text("logo_source"),
   hqCity: text("hq_city").notNull(),
   hqCountry: text("hq_country").notNull(),
   hqLat: real("hq_lat").notNull(),
   hqLng: real("hq_lng").notNull(),
+  hqBasis: text("hq_basis", { enum: ["distributed-office", "mailing-address"] }),
+  hqBasisSource: text("hq_basis_source"),
   adminSharePct: real("admin_share_pct").notNull(),
   adminShareSource: text("admin_share_source").notNull(),
 });
@@ -41,10 +45,15 @@ export const ingestionRecords = sqliteTable("ingestion_records", {
   candidateJson: text("candidate_json").notNull(),
 });
 
-// A Donor is only an anonymous cookie ID (GLOSSARY: Donor). The row holds the fake top-ups.
+// A Donor is only an anonymous cookie ID (GLOSSARY: Donor). The row holds the fake top-ups and
+// the intro result.
 export const donors = sqliteTable("donors", {
   id: text("id").primaryKey(),
   topUpEur: real("top_up_eur").notNull().default(0),
+  // Set by the utopia intro; null until the donor has finished it. Hands are kept so the
+  // recommendation filter can order categories by hand count.
+  archetype: text("archetype", { enum: ARCHETYPES }),
+  handsJson: text("hands_json"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 
