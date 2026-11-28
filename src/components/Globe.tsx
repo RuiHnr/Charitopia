@@ -41,28 +41,34 @@ function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean): HTM
   wrapper.tabIndex = 0;
   wrapper.setAttribute("role", "button");
   wrapper.setAttribute("aria-label", `Open ${pin.label}`);
-  // Unfunded: the emoji washed out in a category ring. Landmark (funded): the same emoji in full
-  // colour and bigger, without the ring, so "your money built this" reads at a glance.
-  // The landmark is already big, so it grows less when selected or hovered by a coin.
-  const grow = pin.funded ? "scale-125" : "scale-150";
+  // Unfunded: the emoji washed out in a category ring (20px, not 16, so it still reads at globe
+  // scale). Landmark (funded): the same emoji in full colour and bigger, without the ring, so
+  // "your money built this" reads at a glance. The landmark is already big, so it grows less when
+  // selected or hovered by a coin. Unfunded size-7 is mirrored by ProjectDisc's PIN_SCALE.
+  const look = pin.funded
+    ? { marker: "size-9 group-data-active:scale-125", selected: "scale-125", image: "size-9 drop-shadow-md" }
+    : {
+        marker: `size-7 border-2 bg-surface shadow-sm group-data-active:scale-150 ${border}`,
+        selected: "scale-150",
+        image: "size-5 opacity-70 saturate-50",
+      };
   const marker = document.createElement("div");
   marker.className = [
     "flex items-center justify-center rounded-full transition-transform duration-200 ease-out group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
-    pin.funded ? "size-9 group-data-active:scale-125" : `size-7 border-2 bg-surface shadow-sm group-data-active:scale-150 ${border}`,
+    look.marker,
     // Selected (picked in search) wins over allocated: blue marks what the donor is looking at.
+    // Otherwise the gold ring while a coin hovers is the DESIGN.md drop-target cue, as on headquarters.
     selected
-      ? `${grow} ring-2 ring-primary ring-offset-1 ring-offset-surface`
+      ? `${look.selected} ring-2 ring-primary ring-offset-1 ring-offset-surface`
       : allocated
         ? "ring-2 ring-accent ring-offset-1 ring-offset-surface"
-        : "",
+        : "group-data-active:ring-2 group-data-active:ring-accent group-data-active:ring-offset-1 group-data-active:ring-offset-surface",
   ].join(" ");
   const image = document.createElement("img");
   image.src = icon;
   image.alt = "";
   image.draggable = false;
-  image.className = pin.funded
-    ? "size-9 drop-shadow-md select-none"
-    : "size-5 opacity-70 saturate-50 select-none";
+  image.className = `${look.image} select-none`;
   marker.append(image);
   wrapper.append(marker);
   return wrapper;
