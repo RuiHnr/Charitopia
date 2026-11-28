@@ -21,11 +21,10 @@ import {
 // Plays a FlowPlan on the globe. The camera only moves first if Munich (the source) isn't clearly
 // on screen; then golden rivers grow from Munich to each headquarters, a drop of gold (the admin
 // share) falls into the headquarters with its chip, and the rivers carry on to the projects. The
-// camera glides along with the river heads, guiding the eye, and frames the destinations at the end.
+// camera glides along with the river heads, guiding the eye, and stays there when the gold lands.
 // The clock runs in requestAnimationFrame (no React render per frame) at the display's frame rate.
 
 const CHIP_HOLD_MS = 1500; // the chip stays readable this long after the pause, then fades
-const END_MS = 1000; // the camera settling on the destinations after landing
 const FOLLOW_SMOOTHING_S = 0.35; // how softly the camera catches up with the heads
 const VISIBLE_MARGIN = 0.12; // "clearly visible": this far inside the screen edges, not at the rim
 
@@ -169,8 +168,6 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
       if (ms < t.branchStart || !toProjects.length) return headquarters;
       return tips(toProjects);
     };
-    // At the end: the destinations, framed but never zoomed out past FOLLOW_MAX_ALTITUDE.
-    const destinations = [...toProjects.map((l) => l.to), ...headquarters];
 
     let frame = 0;
     let last = 0;
@@ -188,16 +185,11 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
         frame = requestAnimationFrame(tick);
         return;
       }
-      // Landed: the rivers hold still from here on, and the camera settles on the destinations.
-      globe.pointOfView(followView(destinations), END_MS);
-      timers.push(
-        setTimeout(() => {
-          controls.enableRotate = true;
-          controls.enableZoom = true;
-          // A camera tween can leave globe.gl's behind-the-globe check stale; nudge it.
-          controls.dispatchEvent({ type: "change" });
-        }, END_MS),
-      );
+      // Landed: the rivers hold still, and the camera stays where it followed the last head to.
+      controls.enableRotate = true;
+      controls.enableZoom = true;
+      // The camera moves can leave globe.gl's behind-the-globe check stale; nudge it.
+      controls.dispatchEvent({ type: "change" });
       landedRef.current?.();
     };
     frame = requestAnimationFrame(tick);
