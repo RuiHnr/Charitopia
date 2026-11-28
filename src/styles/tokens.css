@@ -10,7 +10,7 @@
 /* ===== Primitives (never referenced from components) ===== */
 :root {
   --sky-25:  #F7FBFE;
-  --sky-100: #DFF2FB;
+  --sky-100: #a8e1fc;
   --sky-200: #BFE3F3;
 
   /* The image's tab blue (#4A8FE0) is only 2.8:1 on its pale pill, so text uses blue-600. */
@@ -45,7 +45,8 @@
 :root {
   color-scheme: light;
 
-  /* Page background is a vertical gradient: bg-linear-to-b from-bg to-bg-end. */
+  /* Page background is a radial halo on body: bg-radial from-bg from-60% to-bg-end, fixed to the
+     viewport so it doesn't stretch over long pages. The globe canvas is transparent over it. */
   --bg:             var(--sky-100);
   --bg-end:         var(--sky-25);
   --surface:        var(--white);
@@ -90,7 +91,6 @@
   --elevation-lg: 0 20px 48px rgb(37 99 184 / 0.16);
 
   /* Globe scene. */
-  --globe-sky:   var(--sky-100);
   --globe-ocean: var(--sky-200);
   --globe-land:  var(--leaf-300);
   --globe-coast: var(--leaf-500);
@@ -153,7 +153,6 @@
   --color-info: var(--info);
   --color-ring: var(--ring);
 
-  --color-globe-sky: var(--globe-sky);
   --color-globe-ocean: var(--globe-ocean);
   --color-globe-land: var(--globe-land);
   --color-globe-coast: var(--globe-coast);
@@ -185,5 +184,5 @@
 }
 
 @layer base {
-  body { @apply min-h-dvh bg-linear-to-b from-bg to-bg-end text-fg font-sans antialiased; }
+  body { @apply min-h-dvh bg-radial from-bg from-60% to-bg-end bg-fixed text-fg font-sans antialiased; }
 }

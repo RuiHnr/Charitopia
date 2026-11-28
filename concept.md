@@ -135,8 +135,8 @@ Airy, calm and professional: sky-to-white backgrounds, floating white panels wit
 
 | Role | Value |
 |---|---|
-| Page background | gradient from sky #DFF2FB to near-white #F7FBFE |
-| Globe ocean | slightly deeper sky, about #BFE3F3 |
+| Page background | radial halo on every page: sky #A8E1FC across most of the screen, near-white #F7FBFE only at the edges |
+| Globe ocean | pale sky, about #BFE3F3 (lighter than the page sky) |
 | Land | #84C199, with sand #D2D0BA at the edges |
 | Primary (selected tab, links, primary buttons) | blue #2563B8 on a pale pill #E3EEFC; the lighter reference blue #4A8FE0 is only 2.8:1 on that pill |
 | Impact (progress, funded, positive numbers) | green #2E7D50, never on buttons |
