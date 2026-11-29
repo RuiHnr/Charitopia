@@ -87,7 +87,7 @@ test("the order the markers come in doesn't change where they are shown", () => 
   assert.deepEqual(backwards, forwards);
 });
 
-test("without a spread view (zoomed in close), every marker sits at its true location", () => {
+test("without a spread view (no size to lay out for yet), every marker sits at its true location", () => {
   const shown = spreadMarkers(EAST_AFRICA, null);
   for (const m of EAST_AFRICA) assert.deepEqual(shown.get(m.key), { lat: m.lat, lng: m.lng });
 });
@@ -118,15 +118,48 @@ test("no markers and a single marker come back unchanged", () => {
   assert.deepEqual(spreadMarkers([{ key: "project:solo", lat: 1, lng: 2, sizePx: 28 }], OVERVIEW).get("project:solo"), { lat: 1, lng: 2 });
 });
 
-test("at project-focus zoom there is no spread view", () => {
-  assert.equal(spreadView({ lat: 0, lng: 30, altitude: 1.2 }, 900), null);
+// Real spots that stayed stacked at project-focus zoom: 38 km apart in Saxony, and two projects on
+// the very same spot at the Baltic coast.
+const GERMANY = [
+  { key: "project:sos-democracy", lat: 50.88029, lng: 12.08187, sizePx: 28 },
+  { key: "project:primaklima-trees", lat: 50.5583269, lng: 12.293307, sizePx: 36 },
+  { key: "project:tierschutz-a", lat: 54.647262, lng: 10.0105701, sizePx: 28 },
+  { key: "project:tierschutz-b", lat: 54.6472464, lng: 10.0105019, sizePx: 28 },
+];
+
+test("zoomed in to a project, close neighbours are still pushed apart, only as far as they must", () => {
+  const camera = { lat: 51.5, lng: 11, altitude: 1.2 };
+  const view = spreadView(camera, 900);
+  assert.ok(view, "the spread stays on when zoomed in");
+  const shown = spreadMarkers(GERMANY, view);
+  // Measured with the real camera, not the snapped one the spread uses.
+  const real: SpreadView = { ...camera, heightPx: 900 };
+  for (const [a, b] of [[0, 1], [2, 3]] as const) {
+    const ma = GERMANY[a]!;
+    const mb = GERMANY[b]!;
+    const gap = gapPx(shown.get(ma.key)!, shown.get(mb.key)!, real);
+    assert.ok(gap >= (ma.sizePx + mb.sizePx) / 2 - 1, `${ma.key} and ${mb.key} overlap (${gap.toFixed(1)}px apart)`);
+    assert.ok(gap <= (ma.sizePx + mb.sizePx) / 2 + 20, `${ma.key} and ${mb.key} pushed much further than needed`);
+  }
+});
+
+test("zoomed in to a project, markers that don't overlap keep their true locations", () => {
+  const shown = spreadMarkers(
+    [
+      { key: "project:munich", lat: 48.1, lng: 11.6, sizePx: 28 },
+      { key: "project:saxony", lat: 50.88, lng: 12.08, sizePx: 28 },
+    ],
+    spreadView({ lat: 49.5, lng: 11.8, altitude: 1.2 }, 900),
+  );
+  assert.deepEqual(shown.get("project:munich"), { lat: 48.1, lng: 11.6 });
+  assert.deepEqual(shown.get("project:saxony"), { lat: 50.88, lng: 12.08 });
 });
 
 test("the spread view only changes when the camera crosses a zoom step or a stretch of rotation", () => {
-  const here = spreadView({ lat: 30, lng: 11.6, altitude: 2.3 }, 900);
-  assert.deepEqual(spreadView({ lat: 33, lng: 14, altitude: 2.45 }, 900), here, "a small turn and zoom inside one step");
+  const here = spreadView({ lat: 30, lng: 11.6, altitude: 2.2 }, 900);
+  assert.deepEqual(spreadView({ lat: 29.5, lng: 12.5, altitude: 2.3 }, 900), here, "a small turn and zoom inside one step");
   assert.notDeepEqual(spreadView({ lat: 30, lng: 11.6, altitude: 3.2 }, 900), here, "zoomed out a step");
-  assert.notDeepEqual(spreadView({ lat: 30, lng: 60, altitude: 2.3 }, 900), here, "turned to Asia");
+  assert.notDeepEqual(spreadView({ lat: 30, lng: 60, altitude: 2.2 }, 900), here, "turned to Asia");
 });
 
 test("the flight gets the shown positions of projects and headquarters, the rest stays as it is", () => {

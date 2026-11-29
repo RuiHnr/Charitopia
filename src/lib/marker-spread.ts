@@ -19,18 +19,23 @@ const MAX_PASSES = 60;
 const RAD = Math.PI / 180;
 /** globe.gl's default camera field of view. */
 const FOV_DEG = 50;
-/** At or below this camera altitude (the project-focus zoom) markers sit at their true locations. */
-const NO_SPREAD_ALTITUDE = 1.3;
 /**
- * Zoom steps, in globe radii above the surface: fine enough that the spread's camera stays close to
- * the real one (near the rim a small difference squeezes markers a lot), coarse enough that markers
- * settle a few times during a zoom rather than on every frame. Further out than the last, the globe
- * is too small to fit every marker anyway.
+ * Each zoom step is this much further out than the one before (altitude in globe radii above the
+ * surface): fine enough that the spread's camera stays close to the real one at any zoom (near the
+ * rim a small difference squeezes markers a lot), coarse enough that markers settle a few times
+ * during a zoom rather than on every frame. Further out than the last step, the globe is too small to
+ * fit every marker anyway.
  */
-const ZOOM_STEP = 0.25;
+const ZOOM_STEP_RATIO = 1.15;
 const FURTHEST_STEP_ALTITUDE = 5;
-/** The view centre snaps to this grid, so turning the globe moves markers only now and then. */
-const CENTRE_GRID_DEG = 10;
+/**
+ * The view centre snaps to a grid that scales with the zoom (degrees per globe radius of altitude):
+ * turning the globe moves markers only now and then, and close up the snap stays small next to the
+ * few degrees in view.
+ */
+const CENTRE_GRID_PER_ALTITUDE = 2;
+const MIN_CENTRE_GRID_DEG = 0.25;
+const MAX_CENTRE_GRID_DEG = 10;
 /** Keeps the view's "north" defined: the camera never looks straight down a pole for the spread. */
 const MAX_CENTRE_LAT = 80;
 
@@ -41,18 +46,21 @@ const MAX_CENTRE_LAT = 80;
 export type SpreadView = LatLng & { altitude: number; heightPx: number };
 
 /**
- * The spread view for this camera, or null when zoomed in close enough for true locations. Snapped
- * to a few zoom steps and a coarse grid of view centres, so markers move when the camera crosses a
- * step or turns a good way, not on every frame. Each step uses its furthest altitude, so markers
- * stay apart anywhere inside it.
+ * The spread view for this camera, at any zoom: zoomed in, the spread pushes only the neighbours
+ * that still overlap, and only a little. Snapped to zoom steps and a grid of view centres, so markers
+ * move when the camera crosses a step or turns a good way, not on every frame. Each step uses its
+ * furthest altitude, so markers stay apart anywhere inside it. Null only without a view to lay out for.
  */
 export function spreadView(pov: LatLng & { altitude: number }, heightPx: number): SpreadView | null {
-  if (pov.altitude <= NO_SPREAD_ALTITUDE || heightPx <= 0) return null;
-  const snap = (deg: number) => Math.round(deg / CENTRE_GRID_DEG) * CENTRE_GRID_DEG;
+  if (heightPx <= 0 || !(pov.altitude > 0)) return null;
+  const step = Math.ceil(Math.log(pov.altitude) / Math.log(ZOOM_STEP_RATIO));
+  const altitude = Math.min(FURTHEST_STEP_ALTITUDE, ZOOM_STEP_RATIO ** step);
+  const grid = Math.min(MAX_CENTRE_GRID_DEG, Math.max(MIN_CENTRE_GRID_DEG, altitude * CENTRE_GRID_PER_ALTITUDE));
+  const snap = (deg: number) => Math.round(deg / grid) * grid;
   return {
     lat: Math.max(-MAX_CENTRE_LAT, Math.min(MAX_CENTRE_LAT, snap(pov.lat))),
     lng: ((snap(pov.lng) % 360) + 540) % 360 - 180,
-    altitude: Math.min(FURTHEST_STEP_ALTITUDE, Math.ceil(pov.altitude / ZOOM_STEP) * ZOOM_STEP),
+    altitude,
     heightPx,
   };
 }
