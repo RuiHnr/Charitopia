@@ -168,11 +168,7 @@ export function BrowsePanel({
       <PanelResizeHandle
         edge="left"
         label="Resize side panel"
-        index={panelWidth.index}
-        maxIndex={panelWidth.maxIndex}
-        minPx={MIN_WIDTH}
-        stepPx={WIDTH_STEP}
-        onResize={panelWidth.resize}
+        {...panelWidth.handleProps}
       />
       <div className="mb-2">
         <PanelTabs tabs={VIEWS} selected={view} onSelect={onViewChange} label="Browse" controls="browse-tiles" />

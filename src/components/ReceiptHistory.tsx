@@ -18,7 +18,7 @@ export function ReceiptHistory({ status, payments, data, onOpen, onRetry }: Rece
     return (
       <ul className="flex flex-col gap-2" aria-busy="true">
         {[0, 1, 2].map((i) => (
-          <li key={i} className="h-14 animate-pulse rounded-lg bg-surface/70 shadow-sm" />
+          <li key={i} className="h-14 animate-pulse rounded-lg bg-surface shadow-sm" />
         ))}
         <span className="sr-only">Loading your receipts…</span>
       </ul>

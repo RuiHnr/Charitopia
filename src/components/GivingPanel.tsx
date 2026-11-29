@@ -54,7 +54,7 @@ export type ShownReceipt = {
   fromHistory: boolean;
 };
 
-// sm: only: on phones the wallet is a full-width bottom sheet and doesn't resize. 288–400px; starts at 368.
+// sm: only: on phones the wallet is a full-width bottom sheet and doesn't resize. 288–400px.
 const PANEL_WIDTHS = ["sm:w-72", "sm:w-76", "sm:w-80", "sm:w-84", "sm:w-88", "sm:w-92", "sm:w-96", "sm:w-100"] as const;
 const MIN_WIDTH = 288;
 const WIDTH_STEP = 16;
@@ -89,7 +89,7 @@ export function GivingPanel({
 }: GivingPanelProps) {
   const total = review.total.amountEur;
   const view = walletView(checkout, receipt !== null);
-  const panelWidth = usePanelWidth({ widths: PANEL_WIDTHS, minPx: MIN_WIDTH, stepPx: WIDTH_STEP, initialIndex: 5 });
+  const panelWidth = usePanelWidth({ widths: PANEL_WIDTHS, minPx: MIN_WIDTH, stepPx: WIDTH_STEP, initialPx: 368 });
   const tabs: PanelTab<WalletTab>[] = [
     { id: "gift", label: "Your gift", icon: Gift },
     {
@@ -112,11 +112,7 @@ export function GivingPanel({
       <PanelResizeHandle
         edge="right"
         label="Resize wallet"
-        index={panelWidth.index}
-        maxIndex={panelWidth.maxIndex}
-        minPx={MIN_WIDTH}
-        stepPx={WIDTH_STEP}
-        onResize={panelWidth.resize}
+        {...panelWidth.handleProps}
         className="max-sm:hidden"
       />
       <div className="relative flex min-h-0 flex-1 flex-col gap-2">
@@ -127,7 +123,7 @@ export function GivingPanel({
           </span>
           <div className="min-w-0">
             <h2 className="text-xs font-medium text-fg-muted">Wallet</h2>
-            <p className="flex flex-wrap items-baseline gap-x-1.5">
+            <p className="flex flex-wrap items-baseline gap-x-2">
               <span className="font-display text-3xl leading-tight font-bold text-fg tabular-nums">{formatEur(givenTotalEur)}</span>
               <span className="text-sm text-fg-muted">given so far</span>
             </p>

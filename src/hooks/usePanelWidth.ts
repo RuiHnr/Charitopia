@@ -5,37 +5,41 @@ import { useEffect, useState } from "react";
 /**
  * Width of a resizable floating panel, as one of a fixed list of Tailwind width classes, so resizing
  * stays on the design scale. Class i is `minPx + i * stepPx` wide. The widest allowed shrinks to fit
- * the viewport (minus the 16px gutters on both sides).
+ * the viewport (minus the 16px gutters on both sides); the chosen width comes back when it grows again.
  */
 export function usePanelWidth({
   widths,
   minPx,
   stepPx,
-  initialIndex = widths.length - 1,
+  initialPx = minPx + (widths.length - 1) * stepPx,
 }: {
   widths: readonly string[];
   minPx: number;
   stepPx: number;
-  initialIndex?: number;
+  initialPx?: number;
 }) {
   const last = widths.length - 1;
-  const [index, setIndex] = useState(initialIndex);
+  const [chosen, setChosen] = useState(Math.round((initialPx - minPx) / stepPx));
   const [maxIndex, setMaxIndex] = useState(last);
   useEffect(() => {
     function fitViewport() {
-      const max = Math.max(0, Math.min(last, Math.floor((window.innerWidth - 32 - minPx) / stepPx)));
-      setMaxIndex(max);
-      setIndex((current) => Math.min(current, max));
+      setMaxIndex(Math.max(0, Math.min(last, Math.floor((window.innerWidth - 32 - minPx) / stepPx))));
     }
     fitViewport();
     window.addEventListener("resize", fitViewport);
     return () => window.removeEventListener("resize", fitViewport);
   }, [last, minPx, stepPx]);
 
+  const index = Math.max(0, Math.min(chosen, maxIndex));
   return {
-    widthClass: widths[index] ?? widths[last] ?? "",
-    index,
-    maxIndex,
-    resize: (next: number) => setIndex(Math.max(0, Math.min(maxIndex, next))),
+    widthClass: widths[index] ?? "",
+    /** Spread onto `PanelResizeHandle`. */
+    handleProps: {
+      index,
+      maxIndex,
+      minPx,
+      stepPx,
+      onResize: (next: number) => setChosen(Math.max(0, Math.min(maxIndex, next))),
+    },
   };
 }
