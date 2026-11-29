@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ARCHETYPE_COPY, BUILDINGS, introAltitude } from "./utopia-content.ts";
+import { ARCHETYPE_COPY, BUILDINGS, INTRO_CENTER, introAltitude, OVERVIEW } from "./utopia-content.ts";
+import { MUNICH } from "../lib/flow.ts";
 import { ARCHETYPES, CATEGORIES } from "../lib/types.ts";
 
 const near = (a: number, b: number, eps = 1e-9) => Math.abs(a - b) < eps;
@@ -70,4 +71,25 @@ test("every archetype has a result card with copy", () => {
 test("archetype names are unique, so no two results read the same", () => {
   const names = ARCHETYPES.map((id) => ARCHETYPE_COPY[id].name);
   assert.equal(new Set(names).size, names.length);
+});
+
+// Great-circle angle in degrees, so "near Munich" means the same everywhere on the globe.
+const angleDeg = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+  const r = Math.PI / 180;
+  const cos = Math.sin(a.lat * r) * Math.sin(b.lat * r) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.cos((a.lng - b.lng) * r);
+  return Math.acos(Math.min(1, cos)) / r;
+};
+
+test("the real globe starts on Munich's meridian with Munich just above the center (ADR 0005)", () => {
+  assert.equal(OVERVIEW.lng, MUNICH.lng);
+  assert.ok(OVERVIEW.lat < MUNICH.lat, "pulled south so Africa stays in view");
+  assert.ok(angleDeg(OVERVIEW, MUNICH) <= 20, "Munich stays well inside the screen");
+});
+
+test("the intro camera looks at Europe near Munich", () => {
+  assert.ok(angleDeg(INTRO_CENTER, MUNICH) <= 10);
+});
+
+test("Munich is the flight origin at 48.137° N, 11.575° E", () => {
+  assert.deepEqual(MUNICH, { lat: 48.137, lng: 11.575 });
 });
