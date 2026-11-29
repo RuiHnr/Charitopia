@@ -4,11 +4,8 @@
 // Plain SVG in globe.gl's HTML layer, so it hugs the pin's circle exactly at any zoom.
 
 const SVG = "http://www.w3.org/2000/svg";
-const SIZE = 56;
-const CENTER = SIZE / 2;
-/** Just outside a pin's 16 px dot: the ring runs along its rim. */
-const RADIUS = 11;
-const HALF = Math.PI * RADIUS; // each arm runs half way round
+/** The default: just outside a headquarters marker or a pin's dot, so the ring runs along its rim. */
+const DEFAULT_RADIUS = 11;
 
 /**
  * Layers from back to front, like the river ribbon: glow, dark edge, gold line, white core. A bit
@@ -40,7 +37,13 @@ function el<K extends keyof SVGElementTagNameMap>(name: K, attributes: Record<st
   return node;
 }
 
-export function createArrivalRing(): ArrivalRing {
+/** `radius`: the marker's rim in px, so the ring hugs a bigger marker (an aura pin) too. */
+export function createArrivalRing(radius = DEFAULT_RADIUS): ArrivalRing {
+  const RADIUS = radius;
+  const HALF = Math.PI * RADIUS; // each arm runs half way round
+  // Room for the ring, its glow and the blink's swell round the marker.
+  const SIZE = Math.ceil(2 * RADIUS + 34);
+  const CENTER = SIZE / 2;
   const wrapper = document.createElement("div");
   wrapper.className = "pointer-events-none";
   const svg = el("svg", { width: SIZE, height: SIZE, viewBox: `0 0 ${SIZE} ${SIZE}`, "aria-hidden": "true" });

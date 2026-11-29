@@ -219,6 +219,9 @@ export const Globe = memo(function Globe({
   const reduceMotion = useReducedMotion();
   const twisting = stage === "twist";
   const lastStage = useRef(stage);
+  // An aura's pulse ring hugs the pin it circles, whatever its size (pins grow with euros given).
+  const pinSizes = useMemo(() => new Map(layers.pins.map((p) => [p.id, pinSizePx(p.givenEur)])), [layers.pins]);
+  const pinSizeOf = useCallback((projectId: string) => pinSizes.get(projectId) ?? pinSizePx(0), [pinSizes]);
   const flowState = useGlobeFlow({
     globeRef,
     ready,
@@ -226,6 +229,7 @@ export const Globe = memo(function Globe({
     reduceMotion: !!reduceMotion,
     size: { width, height },
     onLanded: onFlowLanded,
+    pinSizePx: pinSizeOf,
   });
 
   useEffect(() => {
