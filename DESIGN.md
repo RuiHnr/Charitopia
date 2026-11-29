@@ -14,7 +14,7 @@ Design system for all UI. Goal: the app looks like one person designed it.
 1. **One obvious primary action per screen.**
 2. **Projector-readable:** judges see it from 5 m. Large type, high contrast, generous spacing.
 3. **Desktop first, phone looks good too:** design at 1440×900, then give 375 wide its own layout (see Layout). Not just "it fits".
-4. **Blue to act, green for impact, gold for money:** `primary` blue marks what you can click; `success` green marks good done (progress, funded, positive numbers); `accent` gold is only money (coins, the flight, the admin share, the wow moment). White is for panels. One exception: the utopia intro's main actions are `game` pink ([ADR 0007](docs/adr/0007-pink-game-colour-in-the-intro.md)), so they stand out from the sky and the globe and the intro reads as a game. Pink appears nowhere else.
+4. **Blue to act, green for impact, gold for money:** `primary` blue marks what you can click; `success` green marks good done (progress, funded, positive numbers); `accent` gold is only money (coins, the flight, the admin share, the wow moment). White is for panels.
 5. **Feels fast:** optimistic UI, skeletons, streamed AI output.
 6. **Numbers over adjectives:** show the euro, the percentage and the source rather than claiming "transparent" or "high impact".
 
@@ -34,8 +34,7 @@ Personality: airy, calm and trustworthy. Sky-to-white backgrounds, floating whit
 | `fg` / `fg-muted` / `fg-subtle` | Navy text / labels and second lines / placeholders and disabled only (3:1) |
 | `primary` (+ `-hover`, `-fg`, `-soft`) | Blue: selected text and icons, links, focus. `primary-soft` is the pale pill behind a selected or primary item |
 | `primary-start` / `primary-soft-start` | Gradient starts of the solid (`→ primary → primary-hover`) and soft (`→ primary-soft`) buttons only |
-| `shadow-depth-{solid,game,soft,raised}` (+ `-hover`, `-pressed`), `drop-shadow-depth-icon` | Depth on pressable things only: inner highlight + tinted glow; pressed turns inset |
-| `game` (+ `-hover`, `-fg`, `-start`) | Magenta pink, the utopia intro's game actions only: the "See my archetype" popup and "See your utopia" (ADR 0007). Not the health category's rose |
+| `shadow-depth-{solid,soft,raised}` (+ `-hover`, `-pressed`), `drop-shadow-depth-icon`, `shadow-glow-primary` (the intro's archetype popup) | Depth on pressable things only: inner highlight + tinted glow; pressed turns inset |
 | `accent` (+ `-fg`, `-soft`) | Gold, money only: coins, flight arcs, the admin-share chip, drop-target ring, the Send icon, total-given icon |
 | `success` (+ `-soft`) | Green, impact: progress bars, funded states, positive numbers. Never a button color |
 | `warning` `danger` (+ `danger-fg`) `info` | Status, always paired with icon or text |
@@ -84,7 +83,7 @@ Primitives live in `src/components/ui/`. Buttons, chips and tabs are pills. **So
 
 - **Button** (`<Button variant size ringOffset>` from `src/components/ui/Button.tsx`; links that look like a button use `buttonClasses(variant, size, ringOffset)`). Pill, `font-medium`, `focus-visible:ring-2 ring-ring ring-offset-2`, `disabled:opacity-50`. `ringOffset="surface"` when it sits on a white panel so the ring gap matches. Sizes `sm` h-8 px-3 text-sm · `md` h-10 px-4 · `lg` h-12 px-6 · `icon` size-11 (+ `aria-label`). Icon left, `size-5`. Loading shows a spinner at fixed width.
   - `solid`: diagonal gradient `primary-start → primary → primary-hover` (light sky corner, primary under the label), white text, blue glow. **The one main action per view**: Send, Review, error-state "Try again", empty-state action
-  - `game`: the `solid` recipe in pink (`game-start → game → game-hover`, pink glow). Only the utopia intro's game actions: the "See my archetype" popup (a white card over the globe, the whole card one button, with a pink icon disc and a pink pill) and "See your utopia" (archetype card). The welcome's "Let's start" and the walkthrough's Next stay `solid`.
+  - The intro's "See my archetype" popup is a white card over the globe that is one button as a whole: a `solid` icon disc, a heading, one line and a `solid`-look pill, with `shadow-glow-primary` (blue ring and halo) so it stands off the sun-lit globe.
   - `soft`: `primary-soft-start → primary-soft` top to bottom, `text-primary`, inner highlight. Normal and second actions (project page link, Keep editing next to Send)
   - `raised`: `surface → muted` top to bottom, `text-fg`, white highlight, blue-tinted shadow. Round icon buttons (search, close search, close card), Top up, the remove-coin buttons in review
   - `ghost`: flat, `text-fg-muted hover:bg-muted hover:text-fg`. Quiet inline actions (the retry inside the project card, the intro's Skip)

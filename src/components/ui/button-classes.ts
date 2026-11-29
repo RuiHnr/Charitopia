@@ -1,4 +1,4 @@
-export type ButtonVariant = "solid" | "game" | "soft" | "raised" | "ghost" | "danger";
+export type ButtonVariant = "solid" | "soft" | "raised" | "ghost" | "danger";
 
 // Lift on hover, press in on click. Guarded so reduced-motion users and disabled buttons stay still.
 const press =
@@ -10,8 +10,6 @@ const press =
 export const depthLook = {
   // The light corner is too pale for white text, so primary sits in the middle where the label is.
   solid: "bg-linear-to-br from-primary-start via-primary to-primary-hover text-primary-fg shadow-depth-solid",
-  // The solid recipe in pink, for the utopia intro's main actions only (docs/adr/0007-pink-game-colour-in-the-intro.md).
-  game: "bg-linear-to-br from-game-start via-game to-game-hover text-game-fg shadow-depth-game",
   soft: "bg-linear-to-b from-primary-soft-start to-primary-soft text-primary shadow-depth-soft",
   raised: "bg-linear-to-b from-surface to-muted shadow-depth-raised",
 } as const;
@@ -20,7 +18,6 @@ const variants: Record<ButtonVariant, string> = {
   solid: `${depthLook.solid} hover:shadow-depth-solid-hover active:shadow-depth-solid-pressed ${press}`,
   soft: `${depthLook.soft} hover:shadow-depth-soft-hover active:shadow-depth-soft-pressed ${press}`,
   raised: `${depthLook.raised} text-fg hover:shadow-depth-raised-hover active:shadow-depth-raised-pressed ${press}`,
-  game: `${depthLook.game} hover:shadow-depth-game-hover active:shadow-depth-game-pressed ${press}`,
   ghost: "text-fg-muted hover:bg-muted hover:text-fg",
   danger: "bg-danger text-danger-fg hover:opacity-90",
 };
