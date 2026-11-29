@@ -82,7 +82,7 @@ As simple as possible: archetypes only, no axes or scores.
 
 ### Donating
 
-- **Wallet:** the left column of the globe screen, opposite the browse panel (a bottom sheet on phones). Top: a demo payment card in soft gold with the gift about to be paid and "Given so far". Middle, one area that changes: "Your gift" (every target, its coins and admin share) → paying → the flow receipt, then back to "Your gift" with Done. A **Receipts** tab next to "Your gift" lists every past payment (date, targets, total); a row opens its receipt in the same place, PDF included. Bottom: the coins.
+- **Wallet:** the left column of the globe screen, opposite the browse panel (a bottom sheet on phones). Top: "Given so far", everything the donor has sent before, in soft gold; the gift about to be paid shows in the "Review & pay" button. Middle, one area that changes: "Your gift" (every target, its coins and admin share) → paying → the flow receipt, then back to "Your gift" with Done. A **Receipts** tab next to "Your gift" lists every past payment (date, targets, total); a row opens its receipt in the same place, PDF included. Bottom: the coins.
 - **No balance, pay at send:** like real donation sites, the donor doesn't load money first. Coins are unlimited and cost nothing until "Review & pay": pick a demo payment method (card, mobile wallet, bank transfer), "Pay €X", a short "Processing…", then the money flows. No real money moves and no card data is collected.
 - **Coins:** €5 / €10 / €20 / €50 / €100 in stacks, plus a **custom coin** (type €1–€500, it becomes a coin with that label). The coins are polished gold with real depth, but stay calm: no spinning or sparkle, so they don't look like game coins (ADR 0003).
 - **Drop targets:**

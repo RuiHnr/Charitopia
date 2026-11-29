@@ -65,7 +65,7 @@ _Avoid_: user (in UI text), customer, account
 ## Donating
 
 **Wallet**:
-The left column of the globe screen: a demo payment card (the gift about to be paid and the total given so far), the donor's gift, and the coins. There is no balance: the donor pays for the gift at send, with a demo payment that moves no real money.
+The left column of the globe screen: the total given so far, the donor's gift, and the coins. There is no balance: the donor pays for the gift at send, with a demo payment that moves no real money.
 _Avoid_: balance, account, credit, top-up
 
 **Coin**:

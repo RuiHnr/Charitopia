@@ -25,7 +25,7 @@ Many people hesitate to donate because they can't see where their money ends up:
 - **Utopia intro**: a minigame with helping hands that builds a donor profile and archetype
 - **3D globe**: project and headquarters pins with category icons, markers that spread apart instead of clustering, search and a recommendation filter
 - **Coin drag-and-drop**: donate to one project or to a whole organization; coin size shows its value
-- **Wallet**: gift list, demo payment card, receipt history
+- **Wallet**: given so far, gift list, receipt history
 - **Money flight**: a two-hop arc per donation that shows the admin split at the headquarters
 - **Flow receipt**: every euro accounted for, downloadable as a PDF
 - **My Impact**: a KPI row and four charts

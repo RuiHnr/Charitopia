@@ -133,8 +133,8 @@ export function BrowsePanel({
   onShowAll,
 }: BrowsePanelProps) {
   const [open, setOpen] = useState(false);
-  // w-52: the narrowest width where "Organizations" fits its tab without truncating.
-  const [widthIndex, setWidthIndex] = useState(3);
+  // Starts at its widest so tiles read in full; fitViewport narrows it on small screens.
+  const [widthIndex, setWidthIndex] = useState<number>(PANEL_WIDTHS.length - 1);
   const [maxIndex, setMaxIndex] = useState(PANEL_WIDTHS.length - 1);
   const drag = useRef<{ x: number; index: number } | null>(null);
   useEffect(() => {
