@@ -16,11 +16,9 @@ test("a request needs exactly 5 buildings", () => {
   assert.ok(!profileRequestSchema.safeParse({}).success);
 });
 
-test("a request with more than 3 buildings of one type is rejected", () => {
-  const four = [at("health", 1), at("health", 2), at("health", 3), at("health", 4), at("animals", 5)];
-  assert.ok(!profileRequestSchema.safeParse({ buildings: four }).success);
-  const three = [at("health", 1), at("health", 2), at("health", 3), at("animals", 4), at("animals", 5)];
-  assert.ok(profileRequestSchema.safeParse({ buildings: three }).success);
+test("a request may put all five buildings on one type", () => {
+  const five = [at("health", 1), at("health", 2), at("health", 3), at("health", 4), at("health", 5)];
+  assert.ok(profileRequestSchema.safeParse({ buildings: five }).success);
 });
 
 test("a request needs a known type and a real place for every building", () => {

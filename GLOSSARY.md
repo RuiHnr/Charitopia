@@ -47,7 +47,7 @@ The intro globe: a playful texture with recognisable continents and no real data
 _Avoid_: game, onboarding world
 
 **Building**:
-A place the donor drops onto the utopia, such as a school, forest, animal shelter, hospital, community center or aid station. It stands for one category at the spot where it was dropped. The donor places five, at most three of a kind, and never with money.
+A place the donor drops onto the utopia, such as a school, forest, animal shelter, hospital, community center or aid station. It stands for one category at the spot where it was dropped. The donor places five, as many of a kind as they like, and never with money.
 _Avoid_: helping hand, token, pin (before the twist), area, zone
 
 **Archetype**:

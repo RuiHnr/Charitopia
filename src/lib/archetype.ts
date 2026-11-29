@@ -1,8 +1,8 @@
 import type { ArchetypeId, Category, ProfileBuilding } from "./types.ts";
 
 export const BUILDINGS_PER_INTRO = 5;
-/** No more than this many buildings of one type, so a single type can't take all five. */
-export const MAX_PER_CATEGORY = 3;
+/** No more than this many buildings of one type: all five may go to what matters most. */
+export const MAX_PER_CATEGORY = 5;
 
 const ARCHETYPE_BY_CATEGORY: Record<Category, ArchetypeId> = {
   education: "educator",

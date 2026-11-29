@@ -3,7 +3,7 @@ import { BUILDINGS_PER_INTRO, MAX_PER_CATEGORY } from "./archetype.ts";
 import { angleBetween, type LatLng } from "./flow.ts";
 import type { Category } from "./types.ts";
 
-/** How many more buildings of `category` the tray can give: none at 5 in total or 3 of the type. */
+/** How many more buildings of `category` the tray can give: none at 5 in total or 5 of the type. */
 export function buildingsLeft(placed: readonly { category: Category }[], category: Category): number {
   const ofType = placed.filter((b) => b.category === category).length;
   return Math.max(0, Math.min(MAX_PER_CATEGORY - ofType, BUILDINGS_PER_INTRO - placed.length));
