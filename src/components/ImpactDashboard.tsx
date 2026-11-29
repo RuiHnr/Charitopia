@@ -1,60 +1,42 @@
 "use client";
 
-import { ChartPie, Coins, Globe, HeartHandshake, Landmark, MapPin } from "lucide-react";
-import Link from "next/link";
+import { HeartHandshake, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useImpact } from "@/hooks/useImpact";
 import { formatEur } from "@/lib/format";
-import { impactSentence } from "@/lib/impact";
-import { ImpactCharts } from "./ImpactCharts";
+import type { ArchetypeId } from "@/lib/types";
+import { ARCHETYPE_COPY } from "./utopia-content";
 import { Button } from "./ui/Button";
-import { buttonClasses } from "./ui/button-classes";
 
-export function ImpactDashboard() {
-  const state = useImpact();
-  if (state.status === "loading") return (
-    <div role="status" aria-label="Loading your impact" className="space-y-6">
-      <div className="h-32 animate-pulse rounded-xl bg-muted" />
-      <div className="grid gap-6 lg:grid-cols-2">{[0, 1, 2, 3].map((key) => <div key={key} className="h-80 animate-pulse rounded-xl bg-muted" />)}</div>
-      <span className="sr-only">Loading your impact…</span>
-    </div>
-  );
-  if (state.status === "error") return (
-    <section role="alert" className="flex flex-col items-center gap-4 rounded-xl bg-surface p-6 text-center shadow-md">
-      <p className="text-danger">We couldn’t load your impact. Please try again.</p>
-      <Button variant="solid" ringOffset="surface" onClick={state.retry}>Try again</Button>
-    </section>
-  );
-  const { data } = state;
-  if (data.totals.givenEur === 0) return (
-    <section className="flex flex-col items-center gap-4 rounded-xl bg-surface p-6 text-center shadow-md">
-      <span className="flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary"><ChartPie className="size-6" aria-hidden /></span>
-      <p className="text-lg text-fg-muted">Your donations will show up here once you send some.</p>
-      <Link href="/" className={buttonClasses("solid", "md", "surface")}><Globe className="size-5" aria-hidden />Go to the globe</Link>
-    </section>
-  );
-  const metrics = [
-    { label: "Total given", value: formatEur(data.totals.givenEur), icon: Coins, color: "bg-accent-soft text-accent-fg" },
-    { label: "Projects", value: data.totals.projects, icon: HeartHandshake, color: "bg-success-soft text-success" },
-    { label: "Organizations", value: data.totals.organizations, icon: Landmark, color: "bg-primary-soft text-primary" },
-    { label: "Countries", value: data.totals.countries, icon: MapPin, color: "bg-primary-soft text-primary" },
-  ];
+const ImpactCharts = dynamic(() => import("./ImpactCharts").then((module) => module.ImpactCharts), {
+  loading: () => <div role="status" aria-label="Loading chart" className="h-full animate-pulse rounded-lg bg-muted" />,
+});
+
+export function ImpactDashboard({ archetype, refreshKey, onClose }: { archetype: ArchetypeId | null; refreshKey?: number; onClose: () => void }) {
+  const state = useImpact(refreshKey);
+  const personality = archetype ? ARCHETYPE_COPY[archetype] : null;
+  const Icon = personality?.icon ?? HeartHandshake;
   return (
-    <div className="space-y-6">
-      <dl className="grid grid-cols-2 gap-y-6 divide-x divide-border rounded-xl bg-surface py-4 shadow-md sm:grid-cols-4">
-        {metrics.map(({ label, value, icon: Icon, color }) => <div key={label} className="flex min-w-0 flex-col items-center gap-1 px-2">
-          <span className={`flex size-12 items-center justify-center rounded-full ${color}`}><Icon className="size-6" aria-hidden /></span>
-          <dd className="order-1 text-2xl font-bold tabular-nums">{value}</dd><dt className="order-2 text-xs text-fg-muted">{label}</dt>
-        </div>)}
-      </dl>
-      <section className="rounded-xl bg-surface p-6 shadow-md" aria-label="Estimated impact">
-        <p className="text-lg text-success">{impactSentence(data.units)}</p>
-        <p className="mt-3 text-sm text-fg-muted">Demo donations only. Estimates use the project share after administration and the organizations’ published unit costs.</p>
-        {data.units.length > 0 && <details className="mt-4 text-sm text-fg-muted">
-          <summary className="cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Impact sources</summary>
-          <ul className="mt-3 space-y-2">{data.units.map((unit) => <li key={`${unit.label}-${unit.source}`}><a className="rounded-md text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" href={unit.source} target="_blank" rel="noreferrer">{unit.label}</a></li>)}</ul>
-        </details>}
+    <aside id="impact-dashboard" aria-label="My Impact dashboard" className="pointer-events-auto flex max-h-full flex-col gap-3 overflow-y-auto rounded-xl text-fg">
+      <section className="shrink-0 rounded-xl bg-surface p-3 shadow-md sm:p-4" aria-labelledby="impact-heading">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="impact-heading" className="font-display text-lg font-semibold">My Impact</h2>
+          <Button variant="ghost" size="sm" ringOffset="surface" aria-label="Close My Impact" onClick={onClose}><X className="size-4" aria-hidden /></Button>
+        </div>
+        <div className="mt-2 rounded-lg bg-accent-soft p-3 sm:p-4">
+          <p className="text-xs font-medium text-fg-muted">Total donated <span className="font-normal">· demo</span></p>
+          {state.status === "loading" ? <div role="status" aria-label="Loading total donated" className="mt-2 h-9 w-32 animate-pulse rounded-md bg-muted" /> : <p className="mt-1 font-display text-3xl font-bold tabular-nums">{state.status === "ready" ? formatEur(state.data.totals.givenEur) : "—"}</p>}
+        </div>
+        <div className="mt-3 flex items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-primary"><Icon className="size-5" aria-hidden /></span>
+          <div><p className="text-xs text-fg-muted">Donor personality</p><p className="text-sm font-semibold">{personality?.name ?? "Discover yours in the intro"}</p></div>
+        </div>
       </section>
-      <ImpactCharts data={data} />
-    </div>
+      <section aria-label="Impact analytics" className="h-60 shrink-0 sm:h-72 rounded-xl bg-surface p-4 shadow-md">
+        {state.status === "loading" && <div role="status" aria-label="Loading impact analytics" className="h-full animate-pulse rounded-lg bg-muted" />}
+        {state.status === "error" && <div role="alert" className="flex h-full flex-col items-center justify-center gap-3 text-center"><p className="text-sm">Couldn’t load your impact.</p><Button variant="soft" size="sm" ringOffset="surface" onClick={state.retry}>Try again</Button></div>}
+        {state.status === "ready" && <ImpactCharts data={state.data} />}
+      </section>
+    </aside>
   );
 }

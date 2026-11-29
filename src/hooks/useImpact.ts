@@ -8,7 +8,7 @@ import type { ImpactData } from "@/lib/types";
 type State = { status: "loading" } | { status: "error" } | { status: "ready"; data: ImpactData };
 const responseSchema = z.object({ data: impactSchema });
 
-export function useImpact() {
+export function useImpact(refreshKey = 0) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -32,6 +32,6 @@ export function useImpact() {
     }
     void load();
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, refreshKey]);
   return { ...state, retry: () => setAttempt((value) => value + 1) };
 }

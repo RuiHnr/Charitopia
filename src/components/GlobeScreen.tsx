@@ -339,7 +339,8 @@ function DonateLayer({
     <div className="relative size-full" onClick={onPinClick} onKeyDown={onPinKeyDown}>
       {real && (
         <TopBar
-          active="globe"
+          impactRefreshKey={walletEur}
+          impactSuspended={flow !== null}
           sidebarOpen={sidebarOpen}
           onToggleSidebar={() => {
             if (!sidebarOpen && window.matchMedia("(max-width: 639px)").matches) setSelected(null);
@@ -498,10 +499,10 @@ export function GlobeScreen() {
   const state = useGlobeData();
 
   if (state.status === "ready" && state.data.projects.length > 0) return <IntroAndGlobe data={state.data} />;
-  // Without data there is nothing to search or reset, but the tabs still work.
+  // Impact remains available even when project data cannot load.
   return (
     <div className="relative size-full">
-      {state.status !== "loading" && <TopBar active="globe" />}
+      {state.status !== "loading" && <TopBar />}
       {state.status === "loading" && <IntroLoading />}
       {state.status === "error" && (
         <GlobeMessage tone="danger" text="We couldn't load the projects." onRetry={state.retry} />
