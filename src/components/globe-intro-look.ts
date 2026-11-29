@@ -110,14 +110,27 @@ export function createIntroLook(options: {
     realCoast: new Color(palette.real.coast),
   };
 
-  // The textured real globe leaves the ocean material without a color (globe.gl drops it when it puts
-  // the texture on), so a retaken intro gives it the real ocean color back before blending from it.
-  // The type says Color, but globe.gl sets it to null at runtime.
-  if (!(ocean.color as Color | null)) ocean.color = color.realOcean.clone();
+  // A retaken intro (demo reset) inherits the real globe's ocean: globe.gl never clears the old texture
+  // or our self-light, and when the texture URL goes away it paints the material's color black. So
+  // the intro takes both off and blends from the real ocean color, not from whatever is left over.
+  // The real globe's self-light, so dispose() can put it back if the texture is already on again.
+  const selfLight = { color: ocean.emissive.clone(), intensity: ocean.emissiveIntensity, on: ocean.emissiveMap !== null };
+  ocean.map?.dispose(); // no longer drawn; globe.gl loads a fresh one when the real globe returns
+  ocean.map = null;
+  ocean.emissiveMap = null;
+  ocean.emissive.set(0x000000);
+  ocean.color = color.realOcean.clone();
+  ocean.needsUpdate = true;
+  // The type says Color, but globe.gl sets it to null when a texture lands, which can happen while
+  // this look is still on screen, so every write below re-checks first.
+  const oceanColor = (): Color => {
+    if (!(ocean.color as Color | null)) ocean.color = color.realOcean.clone();
+    return ocean.color;
+  };
 
   // Everything the intro changes on shared objects, so mix(1) and dispose() put it back exactly.
   const original = {
-    oceanColor: ocean.color.clone(),
+    oceanColor: oceanColor().clone(),
     shininess: ocean.shininess,
     specular: ocean.specular.clone(),
     lights: lights.map<Saved>((light) => ({ light, intensity: light.intensity, position: light.position.clone() })),
@@ -148,7 +161,7 @@ export function createIntroLook(options: {
 
   function mix(t: number) {
     const k = Math.min(1, Math.max(0, t));
-    ocean.color.lerpColors(color.introOcean, original.oceanColor, k);
+    oceanColor().lerpColors(color.introOcean, original.oceanColor, k);
     ocean.specular.lerpColors(introSpecular, original.specular, k);
     ocean.shininess = OCEAN_SHININESS + (original.shininess - OCEAN_SHININESS) * k;
     cap.color.lerpColors(color.introLand, color.realLand, k);
@@ -182,7 +195,19 @@ export function createIntroLook(options: {
         saved.light.intensity = saved.intensity;
         saved.light.position.copy(saved.position);
       }
-      ocean.color.copy(original.oceanColor);
+      // A texture already back on (a cached one lands while the clouds are still up): show its own
+      // colors with white. Not null like globe.gl does: three.js then keeps the last color it drew,
+      // the intro blend, and tints the whole map. Otherwise the plain real ocean shows until the
+      // texture lands; globe.gl's null then comes with a fresh shader, so it starts untinted.
+      if (ocean.map) {
+        oceanColor().set(0xffffff);
+        if (selfLight.on) {
+          ocean.emissiveMap = ocean.map;
+          ocean.emissive.copy(selfLight.color);
+          ocean.emissiveIntensity = selfLight.intensity;
+        }
+      } else oceanColor().copy(original.oceanColor);
+      ocean.needsUpdate = true;
       ocean.specular.copy(original.specular);
       ocean.shininess = original.shininess;
       scene.remove(clouds, shadow);
