@@ -35,10 +35,10 @@ const data: GlobeData = {
   ],
 };
 
-function plan(coins: [kind: "project" | "organization", id: string, eur: 5 | 10 | 20][]) {
+function plan(coins: [kind: "project" | "organization", id: string, eur: 5 | 10 | 20][], origin?: { lat: number; lng: number }) {
   let allocation = emptyAllocation();
   for (const [kind, id, eur] of coins) allocation = addCoin(allocation, { kind, id }, eur, 1000).allocation;
-  return planFlow(buildReview(allocation, data), data);
+  return planFlow(buildReview(allocation, data), data, origin);
 }
 
 test("great circle runs from start to end along the surface", () => {
@@ -234,4 +234,44 @@ test("the same river at the same moment is drawn the same way", () => {
   const a = riverShape({ lat: 0, lng: 0 }, { lat: 0, lng: 60 }, "leg-a");
   const b = riverShape({ lat: 0, lng: 0 }, { lat: 0, lng: 60 }, "leg-a");
   assert.deepEqual(riverAt(a, 7.5), riverAt(b, 7.5));
+});
+
+// Donor origin (ADR 0006): the first river starts wherever the donor is.
+test("without an origin the flight starts in Munich, and the plan says so", () => {
+  const flow = plan([["project", "malawi", 20]]);
+  assert.deepEqual(flow.origin, MUNICH);
+  assert.deepEqual(flow.legs.find((l) => l.stage === "toHeadquarters")?.from, MUNICH);
+});
+
+test("with a live origin every first river starts there instead", () => {
+  const lisbon = { lat: 38.72, lng: -9.14 };
+  const flow = plan([["project", "malawi", 20], ["project", "peru", 10]], lisbon);
+  assert.deepEqual(flow.origin, lisbon);
+  const toHq = flow.legs.filter((l) => l.stage === "toHeadquarters");
+  // From Lisbon, the Munich headquarters is no longer "already there": it gets a river too.
+  assert.equal(toHq.length, 2);
+  for (const leg of toHq) {
+    assert.deepEqual(leg.from, lisbon);
+    assert.deepEqual(leg.points[0], lisbon, "the drawn river starts at the origin");
+  }
+});
+
+test("a headquarters at the live origin has no first river", () => {
+  const flow = plan([["project", "malawi", 20]], { lat: 50.7, lng: 7.1 });
+  assert.equal(flow.legs.filter((l) => l.stage === "toHeadquarters").length, 0);
+  assert.equal(flow.chips.length, 1);
+});
+
+test("an organization donation sends an aura from its headquarters over its own projects, nearest first", () => {
+  const { auras } = plan([["organization", "bonn", 20]]);
+  assert.equal(auras.length, 1);
+  assert.deepEqual(auras[0]?.at, { lat: 50.7, lng: 7.1 });
+  // Kenya is closer to Bonn than Malawi; Munich's projects never pulse.
+  assert.deepEqual(auras[0]?.pins.map((p) => p.projectId), ["kenya", "malawi"]);
+});
+
+test("only organization donations send an aura, one per organization", () => {
+  assert.deepEqual(plan([["project", "malawi", 20]]).auras, []);
+  const { auras } = plan([["organization", "bonn", 10], ["project", "peru", 5], ["organization", "munich", 5], ["organization", "bonn", 5]]);
+  assert.deepEqual(auras.map((a) => a.organizationId), ["bonn", "munich"]);
 });

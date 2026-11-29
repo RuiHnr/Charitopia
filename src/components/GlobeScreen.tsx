@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useDonor } from "@/hooks/useDonor";
+import { useDonorOrigin } from "@/hooks/useDonorOrigin";
 import { useDonorProfile } from "@/hooks/useDonorProfile";
 import { useGlobeData } from "@/hooks/useGlobeData";
 import { useRecommendationFilter } from "@/hooks/useRecommendationFilter";
@@ -18,11 +19,12 @@ import {
   type DonationTarget,
 } from "@/lib/allocation";
 import { TOP_UP_EUR } from "@/lib/donations";
-import { planFlow, type FlowPlan } from "@/lib/flow";
+import { planFlow, type FlowPlan, type Landing } from "@/lib/flow";
+import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
 import { formatEur } from "@/lib/format";
 import { scopeLayers, toGlobeLayers } from "@/lib/globe-layers";
 import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
-import { browse, type BrowseSort, type BrowseView } from "@/lib/browse";
+import { browse, chooseFilter, type BrowseSort, type BrowseView } from "@/lib/browse";
 import { toOrganizationTiles } from "@/lib/organization-row";
 import { toProjectTiles } from "@/lib/project-row";
 import { recommend } from "@/lib/recommendation";
@@ -141,6 +143,8 @@ function DonateLayer({
   const reduceMotion = useReducedMotion();
   const impact = real && activeView === "impact";
   const donor = useDonor();
+  // Munich until the browser shares a location; asked once the donor reaches the real globe (ADR 0006).
+  const origin = useDonorOrigin(real);
   const [allocation, setAllocation] = useState(emptyAllocation);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [sending, setSending] = useState(false);
@@ -155,6 +159,8 @@ function DonateLayer({
   // The money flow after Send; `landed` once the gold has reached every destination.
   const [flow, setFlow] = useState<FlowPlan | null>(null);
   const [landed, setLanded] = useState(false);
+  // The rivers have reached their destinations: pins fill and grow then, before the rings close.
+  const [arrived, setArrived] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [categories, setCategories] = useState<Category[]>([]);
   const [sort, setSort] = useState<BrowseSort>("recommended");
@@ -184,23 +190,46 @@ function DonateLayer({
   // names and search keep the full `data`, so coins on a target the filter hides still count and
   // search still finds everything.
   const shown = useMemo(
-    () => browse(data, hands, { recommendationOn, categories, sort }),
-    [data, hands, recommendationOn, categories, sort],
+    () => browse(data, hands, { recommendationOn, categories, sort, origin }),
+    [data, hands, recommendationOn, categories, sort, origin],
   );
+  // The projects an organization donation's aura passes (#13): their pins pulse, so they must be on
+  // the globe even when the filter or the tab would hide them, and they light up once it has landed.
+  const auraProjectIds = useMemo(() => new Set(flow?.auras.flatMap((a) => a.pins.map((p) => p.projectId)) ?? []), [flow]);
+  const auraProjectKeys = useMemo(() => [...auraProjectIds].map((id) => targetKey({ kind: "project", id })), [auraProjectIds]);
+  const withAuraProjects = useMemo(() => {
+    const hidden = data.projects.filter((p) => auraProjectIds.has(p.id) && !shown.projects.some((s) => s.id === p.id));
+    return hidden.length ? { ...shown, projects: [...shown.projects, ...hidden] } : shown;
+  }, [data, shown, auraProjectIds]);
   // The server already counts the new donations as funded; the pins wait until the gold arrives.
   const allLayers = useMemo(() => {
-    const inFlight = flow && !landed ? new Set(flow.landings.filter((l) => l.kind === "project").map((l) => l.id)) : null;
-    if (!given || !inFlight) return toGlobeLayers(shown, given);
+    const inFlight = flow && !arrived ? new Set(flow.landings.filter((l) => l.kind === "project").map((l) => l.id)) : null;
+    if (!given || !inFlight) return toGlobeLayers(withAuraProjects, given);
     const givenByProjectEur = Object.fromEntries(Object.entries(given.givenByProjectEur).filter(([id]) => !inFlight.has(id)));
-    return toGlobeLayers(shown, { ...given, givenByProjectEur });
-  }, [shown, given, flow, landed]);
+    return toGlobeLayers(withAuraProjects, { ...given, givenByProjectEur });
+  }, [withAuraProjects, given, flow, arrived]);
   const fundedSet = useMemo(() => new Set(allLayers.pins.filter((p) => p.funded).map((p) => p.id)), [allLayers]);
   const projectTiles = useMemo(() => toProjectTiles(shown, fundedSet), [shown, fundedSet]);
+  // Destinations light up as the rivers reach them; an aura's pins only once the wave has passed
+  // them all (with reduced motion both come at once).
   const landedKeys = useMemo(
-    () => new Set(flow && landed ? flow.landings.map((l) => targetKey(l)) : []),
-    [flow, landed],
+    () =>
+      new Set([
+        ...(flow && arrived ? flow.landings.map((l) => targetKey(l)) : []),
+        ...(flow && landed ? auraProjectKeys : []),
+      ]),
+    [flow, arrived, landed, auraProjectKeys],
   );
+  const onFlowArrived = useCallback(() => setArrived(true), []);
   const onFlowLanded = useCallback(() => setLanded(true), []);
+  // The size a destination marker has once this donation counts: what its arrival ring goes round.
+  const markerSizeOf = useCallback(
+    (landing: Landing) =>
+      landing.kind === "project"
+        ? pinSizePx(given?.givenByProjectEur[landing.id] ?? 0)
+        : headquartersSizePx(given?.givenByOrganizationEur[landing.id] ?? 0),
+    [given],
+  );
   const allocatedKeys = useMemo(() => new Set(allocation.coins.map((c) => targetKey(c.target))), [allocation]);
   // The globe follows the panel's tab; an open card's target shows as a temporary marker (ADR 0004).
   // While the money flows (and its receipt is open), every headquarters and destination on its way
@@ -212,9 +241,10 @@ function DonateLayer({
             ...allocatedKeys,
             ...flow.landings.map((l) => targetKey(l)),
             ...flow.chips.map((c) => targetKey({ kind: "organization", id: c.organizationId })),
+            ...auraProjectKeys,
           ])
         : allocatedKeys,
-    [flow, allocatedKeys],
+    [flow, allocatedKeys, auraProjectKeys],
   );
   const layers = useMemo(
     () => scopeLayers(allLayers, view, { selected, allocatedKeys: keptKeys }),
@@ -262,7 +292,7 @@ function DonateLayer({
     setSending(true);
     setSendError(null);
     // Planned from the review being sent, before the allocation is cleared.
-    const plan = planFlow(review, data);
+    const plan = planFlow(review, data, origin);
     const result = await donor.send({ items: toDonationItems(review) });
     setSending(false);
     if (!result.ok) return setSendError(result.message);
@@ -271,6 +301,7 @@ function DonateLayer({
     setSelected(null);
     // The wow moment: golden rivers, then the flow receipt replaces a "sent" toast.
     setLanded(false);
+    setArrived(false);
     setFlow(plan);
   };
 
@@ -289,6 +320,7 @@ function DonateLayer({
     setReviewOpen(false);
     setFlow(null);
     setLanded(false);
+    setArrived(false);
     setMessage({ tone: "success", text: "Demo reset." });
     setActiveView("globe");
     onDonorReset();
@@ -376,8 +408,11 @@ function DonateLayer({
           stage={stage}
           buildings={buildings}
           flow={flow}
+          onFlowArrived={onFlowArrived}
           onFlowLanded={onFlowLanded}
+          markerSizeOf={markerSizeOf}
           landedKeys={landedKeys}
+          origin={origin}
         />
       </div>
       <motion.div id="globe-panel" role="tabpanel" aria-labelledby="globe-tab" inert={impact} aria-hidden={impact} initial={false} animate={{ x: impact ? "-100%" : "0%", opacity: impact ? 0 : 1 }} transition={{ duration: reduceMotion ? 0 : 0.26, delay: reduceMotion || impact ? 0 : 0.12, ease: [0.4, 0, 0.2, 1] }} className="pointer-events-none absolute inset-0">
@@ -423,6 +458,7 @@ function DonateLayer({
               onDone={() => {
                 setFlow(null);
                 setLanded(false);
+                setArrived(false);
               }}
             />
           )}
@@ -464,9 +500,10 @@ function DonateLayer({
             onViewChange={setView}
             selectedTypes={categories}
             recommendationOn={recommendationOn}
-            onFilterChange={(mode, next) => {
-              setCategories(next);
-              onRecommendationChange(mode === "recommended");
+            onFilterChange={(choice) => {
+              const next = chooseFilter({ recommendationOn, categories }, choice);
+              setCategories(next.categories);
+              onRecommendationChange(next.recommendationOn);
             }}
             sort={sort}
             onSortChange={setSort}
