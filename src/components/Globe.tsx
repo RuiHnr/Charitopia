@@ -61,9 +61,9 @@ function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean, land
   wrapper.setAttribute("role", "button");
   wrapper.setAttribute("aria-label", `Open ${pin.label}`);
   // Both states are a white disc with a ring and the category icon. Unfunded is all grey (the icon's
-  // shape still names the category); funded has ring and icon in the category colour and grows with
-  // the euros given (pinSizePx): the donor gave here, but one donation doesn't finish the project.
-  // A funded pin is already bigger, so it grows less when selected or hovered by a coin. The
+  // shape still names the category); funded has ring and icon in the category colour and one fixed,
+  // bigger size (pinSizePx), whatever the amount: the donor gave here, but one donation doesn't finish
+  // the project. A funded pin is already bigger, so it grows less when selected or hovered by a coin. The
   // unfunded 28px is mirrored by ProjectDisc's PIN_SCALE.
   const look = pin.funded
     ? { marker: `${border} group-data-active:scale-125`, selected: "scale-125", icon: text }
@@ -108,7 +108,7 @@ function headquartersElement(hq: HeadquartersMarker, allocated: boolean, selecte
   wrapper.setAttribute(ORGANIZATION_DROP_ATTRIBUTE, hq.id);
   wrapper.title = hq.label;
   const square = document.createElement("div");
-  // Grows with everything the donor sent through this organization (headquartersSizePx).
+  // Bigger once the donor sent anything through this organization (headquartersSizePx).
   square.style.width = square.style.height = `${headquartersSizePx(hq.givenEur)}px`;
   square.className = [
     "relative rounded-sm border-2 border-surface bg-fg group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring transition-transform duration-200 ease-out group-data-active:scale-150",

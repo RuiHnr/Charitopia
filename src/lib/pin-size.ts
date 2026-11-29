@@ -1,19 +1,18 @@
 /**
- * Globe marker size from the euros the donor gave. Logarithmic, so each doubling of the amount adds
- * the same step and a big top-up can't blow a marker up over its neighbours; capped on top of that.
- * €5 (the smallest coin) is the first full step.
+ * Globe marker size: a base size, and one fixed, visibly bigger size once the donor gave anything.
+ * The amount doesn't matter: the size says "I gave here", and growing with the euros made big
+ * markers crowd their neighbours.
  */
-function grow(givenEur: number, basePx: number, stepPx: number, maxPx: number): number {
-  const size = basePx + stepPx * Math.log2(1 + Math.max(0, givenEur) / 5);
-  return Math.round(Math.min(maxPx, size));
+function size(givenEur: number, basePx: number, givenPx: number): number {
+  return givenEur > 0 ? givenPx : basePx;
 }
 
-/** A project pin: 28px with nothing given, +6px per doubling, at most 56px. */
+/** A project pin: 28px with nothing given, 36px once the donor made a project donation to it. */
 export function pinSizePx(givenEur: number): number {
-  return grow(givenEur, 28, 6, 56);
+  return size(givenEur, 28, 36);
 }
 
-/** A headquarters marker: 12px with nothing given, +3px per doubling, at most 24px. */
+/** A headquarters marker: 12px with nothing given, 16px once the donor sent anything through it. */
 export function headquartersSizePx(givenEur: number): number {
-  return grow(givenEur, 12, 3, 24);
+  return size(givenEur, 12, 16);
 }
