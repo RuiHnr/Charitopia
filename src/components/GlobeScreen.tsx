@@ -3,7 +3,7 @@
 import { MapPinOff } from "lucide-react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type MutableRefObject } from "react";
 import { useDonor } from "@/hooks/useDonor";
 import { useDonorOrigin } from "@/hooks/useDonorOrigin";
 import { useDonorProfile } from "@/hooks/useDonorProfile";
@@ -28,15 +28,15 @@ import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-
 import { browse, chooseFilter, type BrowseSort, type BrowseView } from "@/lib/browse";
 import { toOrganizationTiles } from "@/lib/organization-row";
 import { toProjectTiles } from "@/lib/project-row";
-import { recommend } from "@/lib/recommendation";
 import { landingCategories } from "@/lib/celebration";
 import { paidLabel, paymentReceipt } from "@/lib/receipts";
 import { buildReview, toDonationItems } from "@/lib/review";
 import type { Checkout } from "@/lib/wallet-view";
 import type { SearchResult } from "@/lib/search";
-import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, Organization, PlacedHand } from "@/lib/types";
+import { nearestProject } from "@/lib/utopia-buildings";
+import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, Organization, ProfileBuilding } from "@/lib/types";
 import { BrowsePanel } from "./BrowsePanel";
-import type { GlobeFocus, GlobeStage } from "./Globe";
+import type { GlobeFocus, GlobeStage, SpotFinder } from "./Globe";
 import { ThankYouCelebration } from "./ThankYouCelebration";
 import { GivingPanel, type ShownReceipt, type WalletTab } from "./GivingPanel";
 import { GlobeSearch } from "./GlobeSearch";
@@ -47,7 +47,7 @@ import { ImpactDashboard } from "./ImpactDashboard";
 import { Button } from "./ui/Button";
 import { TwistClouds, CLOUDS_COVERED_MS, CLOUDS_GONE_MS } from "./TwistClouds";
 import { UtopiaIntro, type IntroStep } from "./UtopiaIntro";
-import { BUILDINGS, GLIDE_MS, type IntroBuilding } from "./utopia-content";
+import { GLIDE_MS, type IntroBuilding } from "./utopia-content";
 
 // react-globe.gl touches `window` on import, so it only runs in the browser.
 const Globe = dynamic(() => import("./Globe").then((m) => m.Globe), {
@@ -126,8 +126,8 @@ type DonateLayerProps = {
   stage: GlobeStage;
   buildings: readonly IntroBuilding[];
   archetype: ArchetypeId | null;
-  /** The intro's helping hands (the donor's category tokens); null before the intro is done. */
-  hands: readonly PlacedHand[] | null;
+  /** The buildings the donor placed in the intro (their category tokens); null before the intro is done. */
+  profileBuildings: readonly ProfileBuilding[] | null;
   recommendationOn: boolean;
   onRecommendationChange: (on: boolean) => void;
   /** The hidden demo reset also forgets the archetype, so the intro starts over. */
@@ -135,6 +135,8 @@ type DonateLayerProps = {
   onRetake: () => void;
   /** Behind the twist's clouds: the real globe is drawn. */
   onRealLookReady?: () => void;
+  /** Filled by the globe: the spot under a viewport point, for the intro's drops. */
+  spotFinderRef: MutableRefObject<SpotFinder | null>;
 };
 
 /** Wallet, coins, review and send: everything between "I have €50" and "the pins are filled". */
@@ -143,12 +145,13 @@ function DonateLayer({
   stage,
   buildings,
   archetype,
-  hands,
+  profileBuildings,
   recommendationOn,
   onRecommendationChange,
   onReset: onDonorReset,
   onRetake,
   onRealLookReady,
+  spotFinderRef,
 }: DonateLayerProps) {
   const real = stage === "real";
   const [activeView, setActiveView] = useState<"globe" | "impact">("globe");
@@ -196,7 +199,7 @@ function DonateLayer({
   const [returnTo, setReturnTo] = useState<Organization | null>(null);
 
   // Every way onto the globe from the intro (finish, skip, retake) starts from the defaults: the
-  // recommended view, sorted by the donor's hands, on the Projects tab the twist lands on.
+  // recommended view, sorted by the donor's buildings, on the Projects tab the twist lands on.
   useEffect(() => {
     if (real) return;
     setCategories([]);
@@ -221,8 +224,8 @@ function DonateLayer({
   // names and search keep the full `data`, so coins on a target the filter hides still count and
   // search still finds everything.
   const shown = useMemo(
-    () => browse(data, hands, { recommendationOn, categories, sort, origin }),
-    [data, hands, recommendationOn, categories, sort, origin],
+    () => browse(data, profileBuildings, { recommendationOn, categories, sort, origin }),
+    [data, profileBuildings, recommendationOn, categories, sort, origin],
   );
   // The projects an organization donation's aura passes (#13): their pins pulse, so they must be on
   // the globe even when the filter or the tab would hide them, and they light up once it has landed.
@@ -480,6 +483,7 @@ function DonateLayer({
           origin={origin}
           onRealLookReady={onRealLookReady}
           onSpreadViewChange={setSpreadView}
+          spotFinderRef={spotFinderRef}
         />
       </div>
       <motion.div id="globe-panel" role="tabpanel" aria-labelledby="globe-tab" inert={impact} aria-hidden={impact} initial={false} animate={{ x: impact ? "-100%" : "0%", opacity: impact ? 0 : 1 }} transition={{ duration: reduceMotion ? 0 : 0.26, delay: reduceMotion || impact ? 0 : 0.12, ease: [0.4, 0, 0.2, 1] }} className="pointer-events-none absolute inset-0">
@@ -675,22 +679,6 @@ const TWIST_STEPS: Partial<Record<Phase, readonly [Phase, number]>> = {
   glide: ["globe", GLIDE_END_MS],
 };
 
-function buildingElement(category: string): HTMLElement {
-  // globe.gl's HTML layer ignores the pointer by default; the buildings are drop targets, so re-enable it.
-  // `data-building` is what a dragged hand looks for under the pointer (HandTray).
-  const el = document.createElement("div");
-  el.className = "pointer-events-auto";
-  el.dataset.building = category;
-  return el;
-}
-
-/** A project disc's element: not a drop target, so the pointer passes through to the building below. */
-function projectDiscElement(): HTMLElement {
-  const el = document.createElement("div");
-  el.className = "pointer-events-none";
-  return el;
-}
-
 /**
  * Whether the intro already ran in this page load. Module state on purpose: it survives switching to
  * My Impact and back (a client-side navigation remounts this screen), but a reload or a new visit
@@ -707,31 +695,14 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
   // Opening the app always starts in the game; a saved archetype only adds the "Skip" way out.
   const phase: Phase | "loading" = chosenPhase ?? (profile.status === "loading" ? "loading" : "intro");
 
-  // Created once per dataset: globe.gl tracks each item by object identity, which is what lets the
-  // project discs glide. Each building gets one disc per real project in its category, waiting on it.
-  const buildings = useMemo<IntroBuilding[]>(
-    () =>
-      BUILDINGS.flatMap((b) => [
-        { kind: "building", role: "building", category: b.category, home: b.home, target: null, element: buildingElement(b.category) },
-        ...data.projects
-          .filter((p) => p.category === b.category)
-          .map<IntroBuilding>((p) => ({
-            kind: "building",
-            role: "project",
-            category: b.category,
-            home: b.home,
-            target: { lat: p.lat, lng: p.lng },
-            element: projectDiscElement(),
-          })),
-      ]),
-    [data],
-  );
+  // The buildings the donor drops in the intro. globe.gl tracks each by object identity, which is
+  // what lets them glide in the twist, so UtopiaIntro changes them in place and hands back a new array.
+  const [placed, setPlaced] = useState<IntroBuilding[]>([]);
+  // The donor can turn the intro globe, so where a drop lands is the globe's to say.
+  const spotFinderRef = useRef<SpotFinder | null>(null);
+  const spotAt = useCallback((clientX: number, clientY: number) => spotFinderRef.current?.(clientX, clientY) ?? null, []);
 
-  const hands = profile.status === "ready" ? (profile.profile?.hands ?? null) : null;
-  const twistCategories = useMemo(
-    () => new Set(recommend(data, hands, true).projects.map((p) => p.category)),
-    [data, hands],
-  );
+  const profileBuildings = profile.status === "ready" ? (profile.profile?.buildings ?? null) : null;
 
   useEffect(() => {
     if (phase === "globe") introDoneThisLoad = true;
@@ -758,6 +729,12 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
   const onRealLookReady = useCallback(() => setRealLookReady(true), []);
 
   const completeIntro = (result: DonorProfile) => {
+    // Each building glides to the nearest project of its type: set on the same objects globe.gl holds.
+    // TODO(hackathon): temporary twist target until the recommended-project ticket (#77) replaces it.
+    for (const b of placed) {
+      const project = nearestProject({ category: b.category, ...b.home }, data.projects);
+      b.target = project && { lat: project.lat, lng: project.lng };
+    }
     profile.save(result);
     // The twist promises "your utopia": always land on the recommended view (concept.md › Twist).
     recommendation.set(true);
@@ -768,20 +745,18 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
   const restartIntro = useCallback(() => {
     profile.forget();
     introDoneThisLoad = false;
+    setPlaced([]);
     setChosenPhase("intro");
   }, [profile]);
   const retakeIntro = useCallback(() => {
     introDoneThisLoad = false;
+    setPlaced([]);
     setChosenPhase("intro");
   }, []);
 
   if (phase === "loading") return <IntroLoading />;
 
   const { stage, clouds, intro } = PHASES[phase];
-  // The twist lands on the recommended view, so only the discs that stay as pins glide out. Filtering
-  // (not rebuilding) keeps each item's identity, which globe.gl needs to tween it.
-  const globeBuildings =
-    stage === "intro" ? buildings : buildings.filter((b) => b.role === "building" || twistCategories.has(b.category));
   const archetype = profile.status === "ready" ? (profile.profile?.archetype ?? null) : null;
 
   return (
@@ -789,14 +764,15 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
       <DonateLayer
         data={data}
         stage={stage}
-        buildings={globeBuildings}
+        buildings={placed}
         archetype={archetype}
-        hands={hands}
+        profileBuildings={profileBuildings}
         recommendationOn={recommendation.on}
         onRecommendationChange={recommendation.set}
         onReset={restartIntro}
         onRetake={retakeIntro}
         onRealLookReady={onRealLookReady}
+        spotFinderRef={spotFinderRef}
       />
 
       <AnimatePresence>
@@ -808,7 +784,9 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
             className="pointer-events-none absolute inset-0"
           >
             <UtopiaIntro
-              buildings={buildings}
+              buildings={placed}
+              onBuildingsChange={setPlaced}
+              spotAt={spotAt}
               step={intro}
               onComplete={completeIntro}
               onSkip={

@@ -100,13 +100,16 @@ export const ARCHETYPES = [
 
 export type ArchetypeId = (typeof ARCHETYPES)[number];
 
-/** One helping hand on a building. Buildings map 1:1 to categories. */
-export type PlacedHand = { category: Category; placedAt: number };
+/** A building the donor dropped on the utopia globe. Building types map 1:1 to categories. */
+export type PlacedBuilding = { category: Category; lat: number; lng: number; placedAt: number };
+
+/** A building as a stored profile holds it: profiles saved before buildings had a place (helping hands) have no lat/lng. */
+export type ProfileBuilding = Omit<PlacedBuilding, "lat" | "lng"> & Partial<Pick<PlacedBuilding, "lat" | "lng">>;
 
 /** Payload of GET/PUT /api/donor/profile. */
 export type DonorProfile = {
   archetype: ArchetypeId;
-  hands: PlacedHand[];
+  buildings: ProfileBuilding[];
 };
 
 /** What the project card loads on open: the evidence kept out of the compact globe payload. Payload of GET /api/projects/[id]. */

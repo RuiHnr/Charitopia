@@ -12,7 +12,9 @@ import {
 } from "lucide-react";
 // Relative with .ts, not "@/": node --test (utopia-content.test.ts) loads this file and has no alias.
 import { MUNICH } from "../lib/flow.ts";
+import { CAMERA_FOV_DEG } from "../lib/globe-intro.ts";
 import { overviewFor } from "../lib/origin.ts";
+import type { PanInfo } from "motion/react";
 import type { CSSProperties } from "react";
 import type { ArchetypeId, Category } from "@/lib/types";
 
@@ -21,14 +23,13 @@ import type { ArchetypeId, Category } from "@/lib/types";
 
 export type LatLng = { lat: number; lng: number };
 
-/** How long the buildings glide to their projects (and the camera pulls back) in the twist. */
+/** How long the buildings glide to their projects in the twist. */
 export const GLIDE_MS = 1800;
 
 /** The intro camera looks at Europe, centered near Munich, where every donation's flight starts. */
 export const INTRO_CENTER = { lat: 40, lng: 14 };
-/** Space the intro's header panel (top) and hand tray (bottom) each take; the globe fits between. */
+/** Space the intro's header panel (top) and building tray (bottom) each take; the globe fits between. */
 export const INTRO_CHROME_PX = 128;
-const CAMERA_FOV_DEG = 50; // three.js's default PerspectiveCamera, which globe.gl uses
 
 /**
  * The camera altitude (in globe radii) at which the globe's outline fits between header and tray.
@@ -82,34 +83,33 @@ export type Building = {
   icon: LucideIcon;
   /** Category color for the outline icon (DESIGN.md: colored outline icons on white). */
   iconClass: string;
-  /** The category ring a project disc lands as (same look as the project's pin). */
+  /** The category ring a building turns into in the twist (same look as the project's pin). */
   borderClass: string;
-  /** Where the building stands in the utopia, spread around Munich (see references_pics/Intro_MockUp.png). */
-  home: LatLng;
 };
 
 export const BUILDINGS: Building[] = [
-  { category: "education", label: "School", icon: School, iconClass: "text-cat-education", borderClass: "border-cat-education", home: { lat: 14, lng: 15 } },
-  { category: "environment", label: "Forest", icon: Trees, iconClass: "text-cat-environment", borderClass: "border-cat-environment", home: { lat: 61, lng: -40 } },
-  { category: "animals", label: "Animal shelter", icon: PawPrint, iconClass: "text-cat-animals", borderClass: "border-cat-animals", home: { lat: 18, lng: 47 } },
-  { category: "health", label: "Hospital", icon: Hospital, iconClass: "text-cat-health", borderClass: "border-cat-health", home: { lat: 57, lng: 42 } },
-  { category: "community", label: "Community center", icon: Users, iconClass: "text-cat-community", borderClass: "border-cat-community", home: { lat: 53, lng: 10 } },
-  { category: "emergency", label: "Aid station", icon: Tent, iconClass: "text-cat-emergency", borderClass: "border-cat-emergency", home: { lat: 36.5, lng: -11 } },
+  { category: "education", label: "School", icon: School, iconClass: "text-cat-education", borderClass: "border-cat-education" },
+  { category: "environment", label: "Forest", icon: Trees, iconClass: "text-cat-environment", borderClass: "border-cat-environment" },
+  { category: "animals", label: "Animal shelter", icon: PawPrint, iconClass: "text-cat-animals", borderClass: "border-cat-animals" },
+  { category: "health", label: "Hospital", icon: Hospital, iconClass: "text-cat-health", borderClass: "border-cat-health" },
+  { category: "community", label: "Community center", icon: Users, iconClass: "text-cat-community", borderClass: "border-cat-community" },
+  { category: "emergency", label: "Aid station", icon: Tent, iconClass: "text-cat-emergency", borderClass: "border-cat-emergency" },
 ];
 
 /**
- * An intro item on the globe's HTML layer: a building, or one of its project discs. `element` is
- * created once and React renders into it through a portal, so globe.gl keeps one DOM node per item
- * and can tween it from `home` to `target` in the twist.
+ * A building the donor dropped on the utopia globe, as an item on the globe's HTML layer. `element` is
+ * created once and React renders into it through a portal, so globe.gl keeps one DOM node per building
+ * and can tween it from `home` to `target` in the twist. globe.gl matches items by object identity, so
+ * a move changes `home` on the same object rather than making a new one.
  */
 export type IntroBuilding = {
   kind: "building";
-  /** `building`: the drop target, stays at home. `project`: a disc that waits invisibly on its
-   * building, then glides to its project in the twist and becomes that project's pin. */
-  role: "building" | "project";
+  id: number;
   category: Category;
+  /** Where the donor put it: any spot, ocean included. */
   home: LatLng;
-  /** Where the twist takes it; null stays at home. */
+  placedAt: number;
+  /** Where the twist takes it; null stays at home (and fades). */
   target: LatLng | null;
   element: HTMLElement;
 };
@@ -160,3 +160,20 @@ export const ARCHETYPE_COPY: Record<ArchetypeId, ArchetypeCopy> = {
     iconClass: "text-primary",
   },
 };
+
+/** On the building tray: a placed building dropped here is removed. */
+export const BUILDING_TRAY_ATTRIBUTE = "data-building-tray";
+
+/**
+ * Whether a viewport point is over the building tray. Its box, not elementsFromPoint: a building
+ * dragged out of the tray is still inside it in the DOM, so the element on top would always match.
+ */
+export function isOverBuildingTray(clientX: number, clientY: number): boolean {
+  const box = document.querySelector(`[${BUILDING_TRAY_ATTRIBUTE}]`)?.getBoundingClientRect();
+  return !!box && clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom;
+}
+
+/** Motion reports a drag's page coordinates; the tray's box and the globe want viewport ones. */
+export function clientPoint(info: PanInfo): { x: number; y: number } {
+  return { x: info.point.x - window.scrollX, y: info.point.y - window.scrollY };
+}

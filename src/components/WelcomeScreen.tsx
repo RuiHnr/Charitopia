@@ -29,7 +29,7 @@ const DECORATIONS: Decoration[] = [
   { ...building("animals"), place: "top-2/5 right-1/12", size: "lg" },
   { ...building("emergency"), place: "bottom-1/6 right-1/5", size: "md", phone: true },
   { icon: HandHeart, iconClass: "text-primary", place: "top-1/12 left-2/5", size: "md" },
-  { icon: Coins, iconClass: "text-accent-fg", place: "bottom-1/12 right-2/5", size: "md" },
+  { icon: Coins, iconClass: "text-coin-rim", place: "bottom-1/12 right-2/5", size: "md" },
 ];
 
 const DISC = { md: "size-14 sm:size-16", lg: "size-16 sm:size-20" } as const;
@@ -51,9 +51,7 @@ export function WelcomeScreen({ onStart }: { onStart: () => void }) {
         <motion.span
           key={i}
           aria-hidden
-          className={`absolute ${place} ${phone ? "flex" : "hidden sm:flex"} ${DISC[size]} items-center justify-center rounded-full shadow-md ${
-            Icon === Coins ? "bg-accent" : "bg-surface"
-          } ${iconClass}`}
+          className={`absolute ${place} ${phone ? "flex" : "hidden sm:flex"} ${DISC[size]} items-center justify-center rounded-full bg-surface shadow-md ${iconClass}`}
           initial={{ opacity: 0, scale: 0.6 }}
           animate={{ opacity: 1, scale: 1, y: [0, -10, 0] }}
           transition={{

@@ -109,11 +109,11 @@ test("an allocation with an unknown project or organization is rejected and noth
 
 test("the demo reset forgets the donor's donations and archetype", async () => {
   await saveDonorProfile("resetting-donor", [
-    { category: "health", placedAt: 1 },
-    { category: "health", placedAt: 2 },
-    { category: "animals", placedAt: 3 },
-    { category: "animals", placedAt: 4 },
-    { category: "education", placedAt: 5 },
+    { category: "health", lat: 48.1, lng: 11.6, placedAt: 1 },
+    { category: "health", lat: 48.1, lng: 11.6, placedAt: 2 },
+    { category: "animals", lat: 48.1, lng: 11.6, placedAt: 3 },
+    { category: "animals", lat: 48.1, lng: 11.6, placedAt: 4 },
+    { category: "education", lat: 48.1, lng: 11.6, placedAt: 5 },
   ]);
   await sendDonations("resetting-donor", { items: [{ projectId: "forests-now-kenya", amountEur: 20 }] });
   assert.deepEqual(await getDonorState("resetting-donor"), {

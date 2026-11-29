@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { browse, chooseFilter, filterByCategories, sortGlobeData, type FilterState } from "./browse.ts";
 import { MUNICH } from "./flow.ts";
 import { toProjectTiles } from "./project-row.ts";
-import type { Category, GlobeData, Organization, PlacedHand, Project } from "./types.ts";
+import type { Category, GlobeData, Organization, ProfileBuilding, Project } from "./types.ts";
 
 const organization = (id: string, name: string, adminSharePct: number): Organization => ({
   id,
@@ -26,7 +26,7 @@ const project = (id: string, organizationId: string, category: Category, title =
   source: "https://example.org/project",
 });
 
-const hands = (...categories: Category[]): PlacedHand[] => categories.map((category, i) => ({ category, placedAt: i }));
+const hands = (...categories: Category[]): ProfileBuilding[] => categories.map((category, i) => ({ category, placedAt: i }));
 
 // Featured order: health (3 projects), education (2), animals (1).
 const data: GlobeData = {

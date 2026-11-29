@@ -3,7 +3,7 @@
 // tiles can never disagree. Pure, so it is easy to test.
 import { angleBetween, type LatLng } from "./flow.ts";
 import { handOrder, orderByCategories, recommend } from "./recommendation.ts";
-import type { Category, GlobeData, PlacedHand } from "./types.ts";
+import type { Category, GlobeData, ProfileBuilding } from "./types.ts";
 
 /** The side panel's tab; the globe follows it (ADR 0004). */
 export type BrowseView = "organizations" | "projects";
@@ -54,7 +54,7 @@ export function filterByCategories(data: GlobeData, categories: readonly Categor
  * `name`: A to Z. `admin-share`: lowest admin share first; a project uses its organization's.
  * Sorts are stable, so the recommended order breaks ties.
  */
-export function sortGlobeData(data: GlobeData, hands: readonly PlacedHand[] | null, sort: BrowseSort, origin: LatLng): GlobeData {
+export function sortGlobeData(data: GlobeData, hands: readonly ProfileBuilding[] | null, sort: BrowseSort, origin: LatLng): GlobeData {
   if (sort === "recommended") return orderByCategories(nearestFirst(data, origin), handOrder(data, hands), false);
   if (sort === "name") {
     return {
@@ -79,7 +79,7 @@ function nearestFirst(data: GlobeData, origin: LatLng): GlobeData {
   };
 }
 
-export function browse(data: GlobeData, hands: readonly PlacedHand[] | null, options: BrowseOptions): GlobeData {
+export function browse(data: GlobeData, hands: readonly ProfileBuilding[] | null, options: BrowseOptions): GlobeData {
   const recommended = recommend(data, hands, options.recommendationOn);
   return sortGlobeData(filterByCategories(recommended, options.categories), hands, options.sort, options.origin);
 }

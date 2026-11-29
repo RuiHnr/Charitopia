@@ -1,6 +1,8 @@
-import type { ArchetypeId, Category, PlacedHand } from "./types.ts";
+import type { ArchetypeId, Category, ProfileBuilding } from "./types.ts";
 
-export const HANDS_PER_INTRO = 5;
+export const BUILDINGS_PER_INTRO = 5;
+/** No more than this many buildings of one type, so a single type can't take all five. */
+export const MAX_PER_CATEGORY = 3;
 
 const ARCHETYPE_BY_CATEGORY: Record<Category, ArchetypeId> = {
   education: "educator",
@@ -12,13 +14,14 @@ const ARCHETYPE_BY_CATEGORY: Record<Category, ArchetypeId> = {
 };
 
 /**
- * The archetype is the building with the most hands (concept.md › Archetype). A tie goes to the
- * building whose earliest *remaining* hand was placed first; hands taken back don't count. If no
- * building has 2 or more hands, the donor spread their help: The All-Rounder.
+ * The archetype is the category the donor built most (concept.md › Archetype). A tie goes to the
+ * category whose earliest *remaining* building was placed first; removed buildings don't count. If no
+ * category has 2 or more buildings, the donor spread their help: the World Hugger. Where the buildings
+ * stand never matters, so old profiles without a place derive the same way.
  */
-export function deriveArchetype(hands: PlacedHand[]): ArchetypeId {
+export function deriveArchetype(buildings: readonly ProfileBuilding[]): ArchetypeId {
   const tally = new Map<Category, { count: number; first: number }>();
-  for (const { category, placedAt } of hands) {
+  for (const { category, placedAt } of buildings) {
     const entry = tally.get(category);
     if (entry) {
       entry.count += 1;

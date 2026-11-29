@@ -63,3 +63,6 @@ export function viewBasis(camera: Vec3): { back: Vec3; up: Vec3; right: Vec3 } {
   const right = normalize(cross(up, back));
   return { back, up, right };
 }
+
+/** three.js's default PerspectiveCamera, which globe.gl uses: the vertical field of view in degrees. */
+export const CAMERA_FOV_DEG = 50;

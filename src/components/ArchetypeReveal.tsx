@@ -5,8 +5,10 @@ import { motion } from "motion/react";
 import { depthLook } from "./ui/button-classes";
 
 /**
- * The popup once every hand is placed: the whole card is one button that opens the archetype.
- * A blue ring and halo set the white card off the sun-lit globe.
+ * The popup once all five buildings stand: the whole card is one button that opens the archetype.
+ * A blue ring and halo set the white card off the sun-lit globe. A compact row docked above the tray,
+ * so the buildings on the globe stay visible and can still be moved or removed (on a phone a centred
+ * card covered the whole globe).
  */
 export function ArchetypeReveal({ onReveal }: { onReveal: () => void }) {
   return (
@@ -20,16 +22,18 @@ export function ArchetypeReveal({ onReveal }: { onReveal: () => void }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      className="group pointer-events-auto flex w-full max-w-xs flex-col items-center gap-3 rounded-xl bg-surface px-8 py-7 text-center shadow-glow-primary transition ease-out motion-safe:hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none"
+      className="group pointer-events-auto flex w-max max-w-full items-center gap-3 rounded-xl bg-surface py-3 pr-3 pl-4 text-left shadow-glow-primary transition ease-out motion-safe:hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none sm:gap-4 sm:pl-5"
     >
-      <span className={`flex size-14 items-center justify-center rounded-full ${depthLook.solid}`}>
-        <Sparkles className="size-7" aria-hidden />
+      <span className={`hidden size-11 shrink-0 items-center justify-center rounded-full sm:flex ${depthLook.solid}`}>
+        <Sparkles className="size-6" aria-hidden />
       </span>
-      <span className="font-display text-2xl font-bold text-fg">Your utopia is ready!</span>
-      <span className="text-fg-muted">All your hands are placed. Who does that make you?</span>
+      <span className="flex flex-col">
+        <span className="font-display text-lg font-bold text-fg sm:text-xl">Your utopia is ready!</span>
+        <span className="text-sm text-fg-muted">Who does that make you?</span>
+      </span>
       {/* Looks like the solid button, but the whole card is the button. */}
       <span
-        className={`mt-1 inline-flex h-11 items-center gap-2 rounded-full px-6 font-medium transition ease-out motion-safe:group-hover:-translate-y-px ${depthLook.solid}`}
+        className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 font-medium transition ease-out motion-safe:group-hover:-translate-y-px sm:px-6 ${depthLook.solid}`}
       >
         See my archetype
         <ArrowRight className="size-5 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden />

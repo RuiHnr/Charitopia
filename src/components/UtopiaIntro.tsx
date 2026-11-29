@@ -4,70 +4,83 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useElementSize } from "@/hooks/useElementSize";
-import { deriveArchetype, HANDS_PER_INTRO } from "@/lib/archetype";
+import { BUILDINGS_PER_INTRO, deriveArchetype } from "@/lib/archetype";
 import { chatLine, CLOSING_LINE } from "@/lib/intro-chat";
+import { buildingsLeft } from "@/lib/utopia-buildings";
 import type { Category, DonorProfile } from "@/lib/types";
 import { ArchetypeCard } from "./ArchetypeCard";
 import { ArchetypeReveal } from "./ArchetypeReveal";
-import { BuildingMarker } from "./BuildingMarker";
+import { BuildingMarker, type BuildingDropResult } from "./BuildingMarker";
+import { BuildingTray } from "./BuildingTray";
 import { CoachMark } from "./CoachMark";
-import { HandTray } from "./HandTray";
 import { IntroChat, type ChatMessage } from "./IntroChat";
-import { ProjectDisc } from "./ProjectDisc";
 import { Button } from "./ui/Button";
-import { BUILDINGS, utopiaBoxPlacement, type IntroBuilding } from "./utopia-content";
+import {
+  BUILDINGS,
+  isOverBuildingTray,
+  utopiaBoxPlacement,
+  type IntroBuilding,
+  type LatLng,
+} from "./utopia-content";
 import { WelcomeScreen } from "./WelcomeScreen";
-
-type Hand = { id: number; category: Category; placedAt: number };
-
-const HAND_IDS = Array.from({ length: HANDS_PER_INTRO }, (_, i) => i);
 
 /**
  * The walkthrough: the welcome card, then a box pointing at the globe, then one pointing at the
- * hands (it goes once the first hand is placed). Once per page load, like the intro itself: a retake
+ * tray (it goes once the first building stands). Once per page load, like the intro itself: a retake
  * later in the same visit goes straight to the game.
  */
-type GuideStep = "welcome" | "globe" | "hands" | "done";
+type GuideStep = "welcome" | "globe" | "tray" | "done";
 let guidedThisLoad = false;
 /** Where Next (or a click anywhere) takes the walkthrough. The welcome card has its own button. */
-const NEXT_GUIDE: Record<GuideStep, GuideStep> = { welcome: "welcome", globe: "hands", hands: "done", done: "done" };
+const NEXT_GUIDE: Record<GuideStep, GuideStep> = { welcome: "welcome", globe: "tray", tray: "done", done: "done" };
+
+/** Ids for placed buildings, unique for the page's lifetime so React and the portals never mix two up. */
+let nextBuildingId = 0;
+
+/** globe.gl's HTML layer ignores the pointer by default; a placed building is dragged, so re-enable it. */
+function buildingElement(): HTMLElement {
+  const el = document.createElement("div");
+  el.className = "pointer-events-auto";
+  return el;
+}
 
 /**
  * `play`: the game. `clouds`: the twist's clouds are up; the game's chrome steps aside.
- * `glide`: the clouds have parted; the project discs glide to their real projects.
+ * `glide`: the clouds have parted; the buildings glide to their real projects.
  */
 export type IntroStep = "play" | "clouds" | "glide";
 
 type Props = {
-  /** The globe's intro elements (buildings and their project discs); React renders into them. */
+  /** The buildings standing on the globe; React renders into their globe.gl elements. */
   buildings: readonly IntroBuilding[];
+  /** A new array after every change. A moved building is the same object with a new `home`. */
+  onBuildingsChange: (buildings: IntroBuilding[]) => void;
+  /** The globe spot under a viewport point, or null beside the globe (the donor may have turned it). */
+  spotAt: (clientX: number, clientY: number) => LatLng | null;
   step: IntroStep;
   onComplete: (profile: DonorProfile) => void;
   /** Only for donors who already have an archetype: straight to the globe, no twist. */
   onSkip?: () => void;
 };
 
-export function UtopiaIntro({ buildings, step, onComplete, onSkip }: Props) {
+export function UtopiaIntro({ buildings, onBuildingsChange, spotAt, step, onComplete, onSkip }: Props) {
   const twisting = step === "glide";
-  const [hands, setHands] = useState<Hand[]>([]);
   const [showArchetype, setShowArchetype] = useState(false);
-  const [hovered, setHovered] = useState<Category | null>(null);
   const [guide, setGuide] = useState<GuideStep>(() => (guidedThisLoad ? "done" : "welcome"));
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const nextMessageId = useRef(0);
   const [overlayRef, overlaySize] = useElementSize<HTMLDivElement>();
   const boxPlacement = utopiaBoxPlacement(overlaySize.width, overlaySize.height);
 
-  const freeHandIds = HAND_IDS.filter((id) => !hands.some((h) => h.id === id));
-  const allPlaced = freeHandIds.length === 0;
+  const allPlaced = buildings.length === BUILDINGS_PER_INTRO;
   const locked = showArchetype || step !== "play";
-  const archetype = deriveArchetype(hands);
+  const archetype = deriveArchetype(buildings);
 
-  // A click (or tap) anywhere moves the walkthrough on: the globe box goes to the hands box, the
-  // hands box closes. Next frame, so the click that opened a box doesn't close it straight away.
+  // A click (or tap) anywhere moves the walkthrough on: the globe box goes to the tray box, the
+  // tray box closes. Next frame, so the click that opened a box doesn't close it straight away.
   const advanceGuide = () => setGuide((current) => NEXT_GUIDE[current]);
   useEffect(() => {
-    if (guide !== "globe" && guide !== "hands") return;
+    if (guide !== "globe" && guide !== "tray") return;
     let frame = requestAnimationFrame(() => {
       window.addEventListener("pointerdown", advanceGuide, { once: true });
       frame = 0;
@@ -87,41 +100,65 @@ export function UtopiaIntro({ buildings, step, onComplete, onSkip }: Props) {
     setMessages((prev) => [...prev, ...texts.map((text) => ({ id: nextMessageId.current++, text }))]);
   }
 
-  function place(id: number | undefined, category: Category) {
-    if (id === undefined || locked || hands.some((h) => h.id === id)) return;
-    setHands((prev) => [...prev, { id, category, placedAt: Date.now() }]);
-    // The hands box has done its job once the donor places one.
-    if (guide === "hands") setGuide("done");
-    // A comment on the choice; after the fifth hand, the closing line as well.
-    const onBuilding = hands.filter((h) => h.category === category).length + 1;
-    say(chatLine(category, onBuilding), ...(hands.length + 1 === HANDS_PER_INTRO ? [CLOSING_LINE] : []));
+  function place(category: Category, clientX: number, clientY: number): boolean {
+    if (locked || buildingsLeft(buildings, category) === 0 || isOverBuildingTray(clientX, clientY)) return false;
+    const home = spotAt(clientX, clientY);
+    if (!home) return false;
+    const building: IntroBuilding = {
+      kind: "building",
+      id: nextBuildingId++,
+      category,
+      home,
+      placedAt: Date.now(),
+      target: null,
+      element: buildingElement(),
+    };
+    onBuildingsChange([...buildings, building]);
+    // The tray box has done its job once the donor places one.
+    if (guide === "tray") setGuide("done");
+    // A comment on the choice; after the fifth building, the closing line as well.
+    const ofType = buildings.filter((b) => b.category === category).length + 1;
+    say(chatLine(category, ofType), ...(buildings.length + 1 === BUILDINGS_PER_INTRO ? [CLOSING_LINE] : []));
+    return true;
   }
 
   function remove(id: number) {
     if (locked) return;
-    setHands((prev) => prev.filter((h) => h.id !== id));
+    onBuildingsChange(buildings.filter((b) => b.id !== id));
+  }
+
+  /** A placed building let go: back on the tray removes it, elsewhere on the globe moves it there. */
+  function dropPlaced(building: IntroBuilding, clientX: number, clientY: number): BuildingDropResult {
+    if (locked) return "none";
+    if (isOverBuildingTray(clientX, clientY)) {
+      remove(building.id);
+      return "removed";
+    }
+    const home = spotAt(clientX, clientY);
+    if (!home) return "none";
+    // In place: globe.gl knows the building by this object (see IntroBuilding).
+    building.home = home;
+    onBuildingsChange([...buildings]);
+    return "moved";
   }
 
   return (
     // reducedMotion="user": with the OS setting on, Motion keeps the fades and drops the movement.
     <MotionConfig reducedMotion="user">
-      {buildings.map(({ role, category, element }, i) => {
-        const building = BUILDINGS.find((b) => b.category === category);
+      {buildings.map((placed) => {
+        const building = BUILDINGS.find((b) => b.category === placed.category);
         if (!building) return null;
-        if (role === "project") return createPortal(<ProjectDisc building={building} twisting={twisting} />, element, `${category}-${i}`);
         return createPortal(
           <BuildingMarker
             building={building}
-            handIds={hands.filter((h) => h.category === category).map((h) => h.id)}
-            highlighted={hovered === category}
-            canPlace={!locked && !allPlaced}
             locked={locked}
             twisting={twisting}
-            onPlace={() => place(freeHandIds[0], category)}
-            onRemove={remove}
+            hasTarget={placed.target !== null}
+            onDrop={(x, y) => dropPlaced(placed, x, y)}
+            onRemove={() => remove(placed.id)}
           />,
-          element,
-          category,
+          placed.element,
+          placed.id,
         );
       })}
 
@@ -134,46 +171,42 @@ export function UtopiaIntro({ buildings, step, onComplete, onSkip }: Props) {
           <header className="rounded-xl bg-surface px-6 py-3 text-center shadow-md">
             <h2 className="font-display text-2xl font-bold text-fg">Build your utopia</h2>
             <p className="text-sm text-fg-muted sm:text-base">
-              Place {HANDS_PER_INTRO} helping hands on what matters most to you.
+              Build {BUILDINGS_PER_INTRO} places on the globe where help matters most to you.
             </p>
           </header>
         ) : (
-          // Keeps the hand tray at the bottom of the column.
+          // Keeps the building tray at the bottom of the column.
           <div aria-hidden />
         )}
 
-        {/* Fixed height, so swapping the tray for the button doesn't jump. */}
-        <div className="pointer-events-auto relative flex h-24 items-end justify-center">
+        <div className="pointer-events-auto relative flex items-end justify-center">
           <AnimatePresence>
-            {guide === "hands" && !locked && (
-              // Right above the tray it explains, so no Next button: placing a hand (or any click) closes it.
-              <CoachMark key="hands" pointing="down" className="bottom-full mb-4">
-                <p>
-                  Drag a hand onto a building, or tap the building. You have {HANDS_PER_INTRO} hands, and a building
-                  can take several.
-                </p>
+            {guide === "tray" && !locked && (
+              // Right above the tray it explains, so no Next button: placing a building (or any click) closes it.
+              <CoachMark key="tray" pointing="down" className="bottom-full mb-4">
+                <p>Drag a place onto the globe where it should help. You have {BUILDINGS_PER_INTRO}.</p>
               </CoachMark>
             )}
           </AnimatePresence>
-          <AnimatePresence mode="wait">
-            {!locked && !allPlaced && (
+          {/* Once all five buildings stand, a popup right above the tray opens the archetype; off the
+              globe, so every building stays in reach. Removing one hides it. */}
+          <AnimatePresence>
+            {!locked && allPlaced && (
+              <div key="reveal" className="pointer-events-none absolute bottom-full mb-3 flex w-[calc(100vw-2rem)] justify-center">
+                <ArchetypeReveal onReveal={() => setShowArchetype(true)} />
+              </div>
+            )}
+          </AnimatePresence>
+          {/* Stays once all five stand: a building dropped back on it is removed. */}
+          <AnimatePresence>
+            {!locked && (
               <motion.div key="tray" exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.2 }}>
-                <HandTray freeHandIds={freeHandIds} total={HANDS_PER_INTRO} onDrop={place} onHover={setHovered} />
+                <BuildingTray placed={buildings} onDrop={place} />
               </motion.div>
             )}
           </AnimatePresence>
         </div>
       </div>
-
-      {/* Once every hand is placed, a popup over the globe opens the archetype. Taking a hand back
-          hides it and the tray returns. */}
-      <AnimatePresence>
-        {!locked && allPlaced && (
-          <div key="reveal" className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
-            <ArchetypeReveal onReveal={() => setShowArchetype(true)} />
-          </div>
-        )}
-      </AnimatePresence>
 
       {/* Hugging the globe's outline, pointing at it, so it's the first thing the donor reads. */}
       <AnimatePresence>
@@ -208,7 +241,10 @@ export function UtopiaIntro({ buildings, step, onComplete, onSkip }: Props) {
             <ArchetypeCard
               archetype={archetype}
               onContinue={() =>
-                onComplete({ archetype, hands: hands.map(({ category, placedAt }) => ({ category, placedAt })) })
+                onComplete({
+                  archetype,
+                  buildings: buildings.map(({ category, home, placedAt }) => ({ category, lat: home.lat, lng: home.lng, placedAt })),
+                })
               }
             />
           </motion.div>

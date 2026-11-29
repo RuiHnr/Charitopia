@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { countHands, rankCategories, recommend } from "./recommendation.ts";
-import type { Category, GlobeData, Organization, PlacedHand, Project } from "./types.ts";
+import type { Category, GlobeData, Organization, ProfileBuilding, Project } from "./types.ts";
 
 const organization = (id: string): Organization => ({
   id,
@@ -24,7 +24,7 @@ const project = (id: string, organizationId: string, category: Category): Projec
   source: "https://example.org/project",
 });
 
-const hands = (...categories: Category[]): PlacedHand[] => categories.map((category, i) => ({ category, placedAt: i }));
+const hands = (...categories: Category[]): ProfileBuilding[] => categories.map((category, i) => ({ category, placedAt: i }));
 
 // Featured order of this dataset: health (3 projects), education (2), animals (1), then the empty ones.
 const data: GlobeData = {

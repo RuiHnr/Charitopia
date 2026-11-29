@@ -2,7 +2,7 @@
 
 import { Building2, type LucideIcon } from "lucide-react";
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "motion/react";
-import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import { MeshLambertMaterial, MeshPhongMaterial, PerspectiveCamera, type Texture } from "three";
@@ -176,8 +176,8 @@ function refreshVisibility(globe: GlobeMethods) {
 }
 
 /**
- * `intro`: the utopia. Buildings instead of pins, camera locked on Munich.
- * `covered`: behind the twist's clouds. The real look and the overview, buildings still at home.
+ * `intro`: the utopia. Buildings instead of pins, camera starts on Munich; the donor can turn it (no zoom).
+ * `covered`: behind the twist's clouds. The real look and the overview, buildings still where they were dropped.
  * `twist`: the buildings glide to their real projects; the camera holds still.
  * `real`: project pins and headquarters, free to rotate.
  */
@@ -211,7 +211,13 @@ type GlobeProps = {
   onRealLookReady?: () => void;
   /** The spread's view (`spreadView`) changed: the camera crossed a zoom step or turned a good way (ADR 0007). */
   onSpreadViewChange?: (view: SpreadView | null) => void;
+  /** Filled with a lookup of the globe spot under a viewport point (null beside the globe). The
+   *  donor can turn the intro globe, so only the globe's own camera knows where a drop lands. */
+  spotFinderRef?: MutableRefObject<SpotFinder | null>;
 };
+
+/** The globe spot under a viewport point, or null when the point is beside the globe. */
+export type SpotFinder = (clientX: number, clientY: number) => { lat: number; lng: number } | null;
 
 /** A camera target on the globe; `selected` marks that pin or headquarters marker in blue. */
 export type GlobeFocus = {
@@ -265,9 +271,6 @@ const NO_BUILDINGS: readonly IntroBuilding[] = [];
 const NO_KEYS: ReadonlySet<string> = new Set();
 // The texture already paints the land, so the real globe drops the shapes.
 const NO_LAND: LandFeature[] = [];
-// Given a modifier, globe.gl stops hiding markers itself. The intro buildings all stand on the side
-// facing the camera, so they skip the "behind the globe" check, which can lag after a camera jump.
-const keepVisible = () => {};
 // The intro raises the land like a model globe; the real globe keeps it flat.
 const INTRO_LAND_ALTITUDE = 0.012;
 const LAND_ALTITUDE = 0.005;
@@ -290,6 +293,7 @@ export const Globe = memo(function Globe({
   origin = MUNICH_ORIGIN,
   onRealLookReady,
   onSpreadViewChange,
+  spotFinderRef,
 }: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const land = useLand();
@@ -297,6 +301,19 @@ export const Globe = memo(function Globe({
   // A pick made while the globe is still mounting would find no ref; `ready` replays it once it can fly.
   const [ready, setReady] = useState(false);
   const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!spotFinderRef) return;
+    spotFinderRef.current = (clientX, clientY) => {
+      const globe = globeRef.current;
+      const box = containerRef.current?.getBoundingClientRect();
+      if (!globe || !box) return null;
+      return globe.toGlobeCoords(clientX - box.left, clientY - box.top);
+    };
+    return () => {
+      spotFinderRef.current = null;
+    };
+  }, [spotFinderRef, containerRef]);
   const savedView = useRef<{ lat: number; lng: number; altitude: number } | null>(null);
   const impactTransform = useRef({ x: 0, scale: 1 });
   const impactProgress = useMotionValue(0);
@@ -346,7 +363,9 @@ export const Globe = memo(function Globe({
     const controls = globe.controls();
     controls.autoRotate = false;
     controls.autoRotateSpeed = 0.25;
-    controls.enableRotate = stage === "real" && !impactView;
+    // The donor may turn the intro globe to build anywhere; zoom stays off there, since the
+    // intro's layout sizes the globe to fit around the header and tray.
+    controls.enableRotate = (stage === "real" || stage === "intro") && !impactView;
     controls.enableZoom = stage === "real" && !impactView;
     if (impactView) {
       savedView.current ??= globe.pointOfView();
@@ -555,7 +574,7 @@ export const Globe = memo(function Globe({
     return () => cancelAnimationFrame(frame);
   }, [ready, stage, impactView, height]);
 
-  // In the twist a building's position becomes its projects' spot; globe.gl tweens the change.
+  // In the twist a building's position becomes its project's spot; globe.gl tweens the change.
   const position = useCallback(
     (d: object) => {
       const i = item(d);
@@ -576,13 +595,14 @@ export const Globe = memo(function Globe({
     overviewRef.current = overview;
   }, [overview]);
 
-  // The intro is locked on Munich so the buildings (the drop targets) never move under a dragged hand.
+  // The intro starts facing Munich; the donor can turn it from there.
   useEffect(() => {
     const globe = globeRef.current;
     if (!ready || !globe) return;
     if (stage === "intro") {
       globe.pointOfView({ ...INTRO_CENTER, altitude: introAltitude(width, height) }, 0);
       introLook.current?.aim(globe.camera().position);
+      refreshVisibility(globe);
     }
     // Behind the clouds the camera jumps, so they part on the whole Earth and only the buildings move.
     if (stage === "covered") {
@@ -639,6 +659,8 @@ export const Globe = memo(function Globe({
     let frame = 0;
     let last = performance.now();
     const tick = (now: number) => {
+      // The donor can turn the globe: keep the glossy highlight and the shadow on the side they see.
+      look.aim(globe.camera().position);
       if (!reduceMotion) look.drift(now - last);
       last = now;
       frame = requestAnimationFrame(tick);
@@ -708,8 +730,8 @@ export const Globe = memo(function Globe({
           htmlLng={htmlLng}
           htmlAltitude={htmlAltitude}
           htmlElement={htmlElement}
-          htmlTransitionDuration={reduceMotion ? 0 : twisting ? GLIDE_MS : SPREAD_GLIDE_MS}
-          htmlElementVisibilityModifier={stage === "intro" ? keepVisible : undefined}
+          // Instant in the intro: a moved building lands where it was dropped, it doesn't slide there.
+          htmlTransitionDuration={reduceMotion || stage === "intro" ? 0 : twisting ? GLIDE_MS : SPREAD_GLIDE_MS}
         />
       )}
     </div>

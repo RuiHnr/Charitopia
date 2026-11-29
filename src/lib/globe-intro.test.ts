@@ -31,3 +31,5 @@ test("view basis from an oblique camera is still orthonormal", () => {
   assert.ok(near(dot(back, up), 0) && near(dot(back, right), 0) && near(dot(up, right), 0));
   assert.ok((up[1] ?? 0) > 0, "screen up still leans to world up");
 });
+
+// Worked example: camera 2 globe radii from the center (altitude 1), 50° vertical field of view.
