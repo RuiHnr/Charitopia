@@ -185,18 +185,32 @@ function DonateLayer({
     () => browse(data, hands, { recommendationOn, categories, sort }),
     [data, hands, recommendationOn, categories, sort],
   );
+  // The projects an organization donation's aura passes (#13): their pins pulse, so they must be on
+  // the globe even when the filter or the tab would hide them, and they light up once it has landed.
+  const auraProjectIds = useMemo(() => new Set(flow?.auras.flatMap((a) => a.pins.map((p) => p.projectId)) ?? []), [flow]);
+  const auraProjectKeys = useMemo(() => [...auraProjectIds].map((id) => targetKey({ kind: "project", id })), [auraProjectIds]);
+  const withAuraProjects = useMemo(() => {
+    const hidden = data.projects.filter((p) => auraProjectIds.has(p.id) && !shown.projects.some((s) => s.id === p.id));
+    return hidden.length ? { ...shown, projects: [...shown.projects, ...hidden] } : shown;
+  }, [data, shown, auraProjectIds]);
   // The server already counts the new donations as funded; the pins wait until the gold arrives.
   const allLayers = useMemo(() => {
     const inFlight = flow && !arrived ? new Set(flow.landings.filter((l) => l.kind === "project").map((l) => l.id)) : null;
-    if (!given || !inFlight) return toGlobeLayers(shown, given);
+    if (!given || !inFlight) return toGlobeLayers(withAuraProjects, given);
     const givenByProjectEur = Object.fromEntries(Object.entries(given.givenByProjectEur).filter(([id]) => !inFlight.has(id)));
-    return toGlobeLayers(shown, { ...given, givenByProjectEur });
-  }, [shown, given, flow, arrived]);
+    return toGlobeLayers(withAuraProjects, { ...given, givenByProjectEur });
+  }, [withAuraProjects, given, flow, arrived]);
   const fundedSet = useMemo(() => new Set(allLayers.pins.filter((p) => p.funded).map((p) => p.id)), [allLayers]);
   const projectTiles = useMemo(() => toProjectTiles(shown, fundedSet), [shown, fundedSet]);
+  // Destinations light up as the rivers reach them; an aura's pins only once the wave has passed
+  // them all (with reduced motion both come at once).
   const landedKeys = useMemo(
-    () => new Set(flow && arrived ? flow.landings.map((l) => targetKey(l)) : []),
-    [flow, arrived],
+    () =>
+      new Set([
+        ...(flow && arrived ? flow.landings.map((l) => targetKey(l)) : []),
+        ...(flow && landed ? auraProjectKeys : []),
+      ]),
+    [flow, arrived, landed, auraProjectKeys],
   );
   const onFlowArrived = useCallback(() => setArrived(true), []);
   const onFlowLanded = useCallback(() => setLanded(true), []);
@@ -219,9 +233,10 @@ function DonateLayer({
             ...allocatedKeys,
             ...flow.landings.map((l) => targetKey(l)),
             ...flow.chips.map((c) => targetKey({ kind: "organization", id: c.organizationId })),
+            ...auraProjectKeys,
           ])
         : allocatedKeys,
-    [flow, allocatedKeys],
+    [flow, allocatedKeys, auraProjectKeys],
   );
   const layers = useMemo(
     () => scopeLayers(allLayers, view, { selected, allocatedKeys: keptKeys }),
