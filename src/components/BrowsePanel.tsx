@@ -43,6 +43,16 @@ function markClass(selected: boolean, allocated: boolean): string {
   return selected ? "ring-2 ring-primary" : allocated ? "ring-2 ring-accent" : "";
 }
 
+/** Category pill and project share on one line; the share wraps below only when the tile is too narrow. */
+function TileFacts({ category, projectSharePct }: { category: Category | null; projectSharePct: number }) {
+  return (
+    <span className="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1">
+      {category && <CategoryPill category={category} />}
+      <span className="text-xs whitespace-nowrap text-fg-muted tabular-nums">{formatPct(projectSharePct)} to projects</span>
+    </span>
+  );
+}
+
 function OrganizationTileItem({ tile, allocated }: { tile: OrganizationTile; allocated: boolean }) {
   const category = tile.category ? `, mostly ${CATEGORY[tile.category].label}` : "";
   return (
@@ -55,8 +65,7 @@ function OrganizationTileItem({ tile, allocated }: { tile: OrganizationTile; all
       <button type="button" aria-label={`Open ${tile.name}`} className={tileButtonClass}>
         <OrganizationLogo logo={tile.logo} initials={tile.initials} />
         <span className="line-clamp-2 text-sm font-semibold text-fg">{tile.name}</span>
-        {tile.category && <CategoryPill category={tile.category} />}
-        <span className="text-xs text-fg-muted tabular-nums">{formatPct(tile.projectSharePct)} to projects</span>
+        <TileFacts category={tile.category} projectSharePct={tile.projectSharePct} />
       </button>
     </li>
   );
@@ -81,8 +90,7 @@ function ProjectTileItem({ tile, allocated, selected }: { tile: ProjectTile; all
       <button type="button" aria-label={`Open ${tile.title}`} aria-current={selected || undefined} className={tileButtonClass}>
         <OrganizationLogo logo={tile.logo} initials={tile.initials} />
         <span className="line-clamp-2 text-sm font-semibold text-fg">{tile.title}</span>
-        <CategoryPill category={tile.category} />
-        <span className="line-clamp-1 text-xs text-fg-muted tabular-nums">{formatPct(tile.projectSharePct)} to projects</span>
+        <TileFacts category={tile.category} projectSharePct={tile.projectSharePct} />
       </button>
     </li>
   );
