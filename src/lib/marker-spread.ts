@@ -21,20 +21,19 @@ const RAD = Math.PI / 180;
 const FOV_DEG = 50;
 /**
  * Each zoom step is this much further out than the one before (altitude in globe radii above the
- * surface): fine enough that the spread's camera stays close to the real one at any zoom (near the
- * rim a small difference squeezes markers a lot), coarse enough that markers settle a few times
- * during a zoom rather than on every frame. Further out than the last step, the globe is too small to
- * fit every marker anyway.
+ * surface). The spread only runs once the camera rests, so this needn't make re-spreads rare: it's
+ * just coarse enough that a tiny nudge re-spreads nothing, and fine enough that the spread's camera
+ * matches the real one (near the rim a small difference squeezes markers a lot). Further out than the last step, the globe is too small to fit every
+ * marker anyway.
  */
-const ZOOM_STEP_RATIO = 1.15;
+const ZOOM_STEP_RATIO = 1.02;
 const FURTHEST_STEP_ALTITUDE = 5;
 /**
  * The view centre snaps to a grid that scales with the zoom (degrees per globe radius of altitude):
- * turning the globe moves markers only now and then, and close up the snap stays small next to the
- * few degrees in view.
+ * a tiny turn re-spreads nothing, and close up the snap stays small next to the few degrees in view.
  */
-const CENTRE_GRID_PER_ALTITUDE = 2;
-const MIN_CENTRE_GRID_DEG = 0.25;
+const CENTRE_GRID_PER_ALTITUDE = 0.1;
+const MIN_CENTRE_GRID_DEG = 0.01;
 const MAX_CENTRE_GRID_DEG = 10;
 /** Keeps the view's "north" defined: the camera never looks straight down a pole for the spread. */
 const MAX_CENTRE_LAT = 80;
@@ -47,9 +46,9 @@ export type SpreadView = LatLng & { altitude: number; heightPx: number };
 
 /**
  * The spread view for this camera, at any zoom: zoomed in, the spread pushes only the neighbours
- * that still overlap, and only a little. Snapped to zoom steps and a grid of view centres, so markers
- * move when the camera crosses a step or turns a good way, not on every frame. Each step uses its
- * furthest altitude, so markers stay apart anywhere inside it. Null only without a view to lay out for.
+ * that still overlap, and only a little. Snapped to zoom steps and a grid of view centres, so a tiny
+ * camera nudge changes nothing. Each step uses its furthest altitude, so markers stay apart anywhere
+ * inside it. Null only without a view to lay out for.
  */
 export function spreadView(pov: LatLng & { altitude: number }, heightPx: number): SpreadView | null {
   if (heightPx <= 0 || !(pov.altitude > 0)) return null;

@@ -217,14 +217,6 @@ function DonateLayer({
     const givenByProjectEur = Object.fromEntries(Object.entries(given.givenByProjectEur).filter(([id]) => !inFlight.has(id)));
     return toGlobeLayers(withAuraProjects, { ...given, givenByProjectEur });
   }, [withAuraProjects, given, flow, arrived]);
-  // Spread across both tabs, so switching tabs (or a headquarters joining a flight) moves no marker.
-  // TODO(hackathon): markers jump to their new spread spot instead of gliding; globe.gl only tweens
-  // elements it can match by object identity, and the layers are rebuilt as new objects.
-  const spreadAt = useMemo(() => spreadMarkers(layerMarkers(allLayers), spreadView), [allLayers, spreadView]);
-  const shownAt = useMemo(
-    () => (flow && shownAtFlightStart ? new Map([...spreadAt, ...shownAtFlightStart]) : spreadAt),
-    [flow, shownAtFlightStart, spreadAt],
-  );
   const fundedSet = useMemo(() => new Set(allLayers.pins.filter((p) => p.funded).map((p) => p.id)), [allLayers]);
   const projectTiles = useMemo(() => toProjectTiles(shown, fundedSet), [shown, fundedSet]);
   // Destinations light up as the rivers reach them; an aura's pins only once the wave has passed
@@ -263,10 +255,16 @@ function DonateLayer({
         : allocatedKeys,
     [flow, allocatedKeys, auraProjectKeys],
   );
-  const layers = useMemo(
-    () => scopeLayers(placeLayers(allLayers, shownAt), view, { selected, allocatedKeys: keptKeys }),
-    [allLayers, shownAt, view, selected, keptKeys],
+  const scopedLayers = useMemo(
+    () => scopeLayers(allLayers, view, { selected, allocatedKeys: keptKeys }),
+    [allLayers, view, selected, keptKeys],
   );
+  // Only what the globe shows is spread (ADR 0007), so a marker the tab hides pushes nothing. While a
+  // flight is set, only the positions it was planned on count: a marker that joins it (a headquarters
+  // on the way) keeps its true spot, where its river runs.
+  const spreadAt = useMemo(() => spreadMarkers(layerMarkers(scopedLayers), spreadView), [scopedLayers, spreadView]);
+  const shownAt = flow && shownAtFlightStart ? shownAtFlightStart : spreadAt;
+  const layers = useMemo(() => placeLayers(scopedLayers, shownAt), [scopedLayers, shownAt]);
   const tiles = useMemo(() => {
     const ordered = focus?.selected.kind === "organization"
       ? [...shown.organizations.filter((o) => o.id === focus.selected.id), ...shown.organizations.filter((o) => o.id !== focus.selected.id)]

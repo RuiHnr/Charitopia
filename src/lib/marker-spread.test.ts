@@ -155,9 +155,9 @@ test("zoomed in to a project, markers that don't overlap keep their true locatio
   assert.deepEqual(shown.get("project:saxony"), { lat: 50.88, lng: 12.08 });
 });
 
-test("the spread view only changes when the camera crosses a zoom step or a stretch of rotation", () => {
+test("a tiny nudge of the camera doesn't change the spread view, a real turn or zoom does", () => {
   const here = spreadView({ lat: 30, lng: 11.6, altitude: 2.2 }, 900);
-  assert.deepEqual(spreadView({ lat: 29.5, lng: 12.5, altitude: 2.3 }, 900), here, "a small turn and zoom inside one step");
+  assert.deepEqual(spreadView({ lat: 30.02, lng: 11.62, altitude: 2.205 }, 900), here, "a nudge");
   assert.notDeepEqual(spreadView({ lat: 30, lng: 11.6, altitude: 3.2 }, 900), here, "zoomed out a step");
   assert.notDeepEqual(spreadView({ lat: 30, lng: 60, altitude: 2.2 }, 900), here, "turned to Asia");
 });
