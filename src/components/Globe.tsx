@@ -1,11 +1,11 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { useReducedMotion } from "motion/react";
+import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "motion/react";
 import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
-import { MeshLambertMaterial, MeshPhongMaterial } from "three";
+import { MeshLambertMaterial, MeshPhongMaterial, PerspectiveCamera } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useGlobeFlow, type OverlayItem } from "@/hooks/useGlobeFlow";
 import { useLand, type LandFeature } from "@/hooks/useLand";
@@ -173,6 +173,8 @@ export type GlobeStage = "intro" | "twist" | "real";
 
 type GlobeProps = {
   layers: GlobeLayers;
+  /** Reuse this scene as the cropped, rotating backdrop of My Impact. */
+  impactView?: boolean;
   /** `targetKey`s of projects and organizations with coins in the allocation; their pins and
    * headquarters get a gold ring until sent. */
   allocatedKeys: ReadonlySet<string>;
@@ -250,6 +252,7 @@ const noStroke = () => null;
 // Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl rebuild its layers.
 export const Globe = memo(function Globe({
   layers,
+  impactView = false,
   allocatedKeys,
   focus,
   stage = "real",
@@ -267,6 +270,9 @@ export const Globe = memo(function Globe({
   // A pick made while the globe is still mounting would find no ref; `ready` replays it once it can fly.
   const [ready, setReady] = useState(false);
   const reduceMotion = useReducedMotion();
+  const savedView = useRef<{ lat: number; lng: number; altitude: number } | null>(null);
+  const impactTransform = useRef({ x: 0, scale: 1 });
+  const impactProgress = useMotionValue(0);
   const twisting = stage === "twist";
   const lastStage = useRef(stage);
   // Keyed on the coordinates, so an equal origin from a new render doesn't move the camera or marker.
@@ -291,6 +297,58 @@ export const Globe = memo(function Globe({
     if (!focus || !ready) return;
     globeRef.current?.pointOfView({ lat: focus.lat, lng: focus.lng, altitude: FOCUS_ALTITUDE }, reduceMotion ? 0 : FLY_MS);
   }, [focus, ready, reduceMotion]);
+
+  const updateImpactProjection = useCallback((progress: number) => {
+    const camera = globeRef.current?.camera();
+    if (!(camera instanceof PerspectiveCamera) || width <= 0 || height <= 0) return;
+    if (progress === 0) {
+      camera.clearViewOffset();
+      return;
+    }
+    const scale = 1 + (impactTransform.current.scale - 1) * progress;
+    const x = impactTransform.current.x * progress;
+    // Move the camera's viewing window rather than scaling the canvas: narrow screens
+    // must still render the part of the sphere that started outside the viewport.
+    camera.setViewOffset(width, height, (width - width / scale) / 2 - x / scale, (height - height / scale) / 2, width / scale, height / scale);
+  }, [width, height]);
+  useMotionValueEvent(impactProgress, "change", updateImpactProjection);
+
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!globe || !ready) return;
+    const controls = globe.controls();
+    controls.autoRotate = false;
+    controls.autoRotateSpeed = 0.25;
+    controls.enableRotate = stage === "real" && !impactView;
+    controls.enableZoom = stage === "real" && !impactView;
+    if (impactView) {
+      savedView.current ??= globe.pointOfView();
+      const camera = globe.camera();
+      // Project the sphere's silhouette so its right edge lands at 13% of any viewport,
+      // including after the donor has zoomed or focused on a project.
+      const distance = camera.position.length() / globe.getGlobeRadius();
+      const fov = camera instanceof PerspectiveCamera ? camera.fov : 50;
+      const radius = height / (2 * Math.tan(fov * Math.PI / 360) * Math.sqrt(Math.max(0.01, distance * distance - 1)));
+      const scale = Math.max(2.2, height * 0.72 / radius);
+      impactTransform.current = { x: width * 0.13 - width / 2 - radius * scale, scale };
+    } else if (savedView.current) {
+      globe.pointOfView(savedView.current, reduceMotion ? 0 : 800);
+      refreshVisibility(globe);
+    }
+    updateImpactProjection(impactProgress.get());
+    const animation = animate(impactProgress, impactView ? 1 : 0, {
+      duration: reduceMotion ? 0 : 0.8,
+      ease: [0.4, 0, 0.2, 1],
+      onComplete: () => {
+        controls.autoRotate = impactView && !reduceMotion;
+        if (!impactView) {
+          savedView.current = null;
+          refreshVisibility(globe);
+        }
+      },
+    });
+    return () => { animation.stop(); controls.autoRotate = false; };
+  }, [impactView, ready, width, height, stage, reduceMotion, impactProgress, updateImpactProjection]);
 
   const colors = useMemo(
     () => ({
@@ -375,7 +433,7 @@ export const Globe = memo(function Globe({
   // globe.gl has one HTML layer, so pins and headquarters share it (and the buildings, in the intro).
   const htmlItems = useMemo<HtmlItem[]>(
     () =>
-      stage === "real"
+      impactView ? [] : stage === "real"
         ? [
             ...layers.pins.map((pin) => ({ kind: "pin" as const, pin })),
             ...layers.headquarters.map((hq) => ({ kind: "hq" as const, hq })),
@@ -383,7 +441,7 @@ export const Globe = memo(function Globe({
             ...flowState.overlays,
           ]
         : [...buildings], // a new array is fine: globe.gl matches the building objects inside it
-    [layers, stage, buildings, flowState.overlays, originItem],
+    [layers, stage, buildings, flowState.overlays, originItem, impactView],
   );
 
   // In the twist a building's position becomes its projects' spot; globe.gl tweens the change.
@@ -411,9 +469,6 @@ export const Globe = memo(function Globe({
   useEffect(() => {
     const globe = globeRef.current;
     if (!ready || !globe) return;
-    const controls = globe.controls();
-    controls.enableRotate = stage === "real";
-    controls.enableZoom = stage === "real";
     if (stage === "intro") {
       globe.pointOfView({ ...INTRO_CENTER, altitude: introAltitude(width, height) }, 0);
       introLook.current?.aim(globe.camera().position);
@@ -434,8 +489,13 @@ export const Globe = memo(function Globe({
     lastOverview.current = overview;
     const globe = globeRef.current;
     if (!ready || !globe || stage !== "real" || focus || flow) return;
+    // Keep the Impact backdrop still; use the new origin when the donor returns to Globe.
+    if (impactView) {
+      savedView.current = overview;
+      return;
+    }
     globe.pointOfView(overview, reduceMotion ? 0 : FLY_MS);
-  }, [overview, ready, stage, focus, flow, reduceMotion]);
+  }, [overview, ready, stage, focus, flow, reduceMotion, impactView]);
 
   // The toy look: created when the intro starts, faded out during the twist, removed on the real globe.
   useEffect(() => {
@@ -501,7 +561,7 @@ export const Globe = memo(function Globe({
   return (
     // `isolate`: globe.gl gives each HTML marker a z-index by depth; without its own stacking context
     // those markers would rise above overlays such as the archetype card.
-    <div ref={containerRef} className="isolate size-full">
+    <div ref={containerRef} inert={impactView} aria-hidden={impactView} className="isolate size-full">
       {width > 0 && (
         <GlobeGL
           ref={globeRef}
