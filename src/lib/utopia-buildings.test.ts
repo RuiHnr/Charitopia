@@ -5,17 +5,19 @@ import type { Category } from "./types.ts";
 
 const placed = (...categories: Category[]) => categories.map((category) => ({ category }));
 
-test("an empty utopia has 3 of every type left", () => {
-  assert.equal(buildingsLeft([], "education"), 3);
+test("an empty utopia has 5 of every type left", () => {
+  assert.equal(buildingsLeft([], "education"), 5);
 });
 
-test("each building of a type takes one off that type only", () => {
-  assert.equal(buildingsLeft(placed("education"), "education"), 2);
-  assert.equal(buildingsLeft(placed("education"), "health"), 3);
+test("each building takes one off every type", () => {
+  assert.equal(buildingsLeft(placed("education"), "education"), 4);
+  assert.equal(buildingsLeft(placed("education"), "health"), 4);
 });
 
-test("a type stops at 3", () => {
-  assert.equal(buildingsLeft(placed("education", "education", "education"), "education"), 0);
+test("all five can be one type", () => {
+  const four = placed("education", "education", "education", "education");
+  assert.equal(buildingsLeft(four, "education"), 1);
+  assert.equal(buildingsLeft([...four, ...placed("education")], "education"), 0);
 });
 
 test("every type stops once 5 buildings stand", () => {
@@ -26,7 +28,7 @@ test("every type stops once 5 buildings stand", () => {
 
 test("4 standing leaves one, even for an untouched type", () => {
   assert.equal(buildingsLeft(placed("education", "education", "health", "health"), "community"), 1);
-  assert.equal(buildingsLeft(placed("education", "education", "education", "health"), "education"), 0);
+  assert.equal(buildingsLeft(placed("education", "education", "education", "health"), "education"), 1);
 });
 
 const project = (id: string, category: Category, lat: number, lng: number) => ({ id, category, lat, lng });
