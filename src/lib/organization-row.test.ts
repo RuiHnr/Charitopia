@@ -45,7 +45,7 @@ test("each tile carries the organization's main category and project share", () 
   assert.deepEqual(toOrganizationTiles(data), [
     // 100 − 12.96 is 87.03999999999999 in floating point (APOPO's real figure); the tile must not carry that noise.
     { id: "org-a", name: "Schools for Tomorrow", initials: "SF", projectSharePct: 87.04, category: "health" },
-    // A tie goes to the category listed first, so the ring doesn't change between loads.
+    // A tie goes to the category listed first, so the pill doesn't change between loads.
     { id: "org-b", name: "Forest Friends", initials: "FF", projectSharePct: 90, category: "environment" },
   ]);
 });

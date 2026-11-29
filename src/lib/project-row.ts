@@ -1,4 +1,5 @@
-import { organizationInitials, projectSharePct } from "./organization-row.ts";
+import { projectSharePct } from "./format.ts";
+import { organizationInitials } from "./organization-row.ts";
 import type { Category, GlobeData, Organization } from "./types.ts";
 
 /** One project in the side panel (GLOSSARY: Project tile). */

@@ -8,8 +8,7 @@ import { formatPct } from "@/lib/format";
 import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { OrganizationTile } from "@/lib/organization-row";
 import type { ProjectTile } from "@/lib/project-row";
-import { type Category } from "@/lib/types";
-import { BUILDINGS } from "./utopia-content";
+import { CATEGORIES, type Category } from "@/lib/types";
 import { CATEGORY } from "./category-icons";
 import { CategoryPill } from "./CategoryPill";
 import { OrganizationLogo } from "./OrganizationLogo";
@@ -73,9 +72,9 @@ function ProjectTileItem({ tile, allocated, selected }: { tile: ProjectTile; all
     <li
       ref={ref}
       {...{ [PROJECT_DROP_ATTRIBUTE]: tile.id }}
-      // The country is only spoken: the pin already shows where the project is.
+      // The country is only spoken and on hover: the pin already shows where the project is.
       aria-label={`${tile.title} by ${tile.organizationName}, ${CATEGORY[tile.category].label}, ${tile.country}, ${formatPct(tile.projectSharePct)} to projects${tile.funded ? ", funded by you" : ""}. Drop a coin here to give to this project.`}
-      title={`${tile.title} · ${tile.organizationName}: drop a coin to give to this project`}
+      title={`${tile.title} · ${tile.organizationName}, ${tile.country}: drop a coin to give to this project`}
       className={[tileClass, "relative", dropTargetClass, markClass(selected, allocated)].join(" ")}
     >
       {tile.funded && <CircleCheck aria-hidden className="absolute right-2 top-2 size-4 text-success" />}
@@ -248,13 +247,14 @@ export function BrowsePanel({
             </button>;
           })}
           <p className="border-t border-border px-3 pt-2 text-xs text-fg-muted">Or choose categories</p>
-          {BUILDINGS.map(({category, icon: Icon, iconClass}) => (
+          {/* Category icons, not the intro's building icons, so the filter matches the tiles' pills and the pins. */}
+          {CATEGORIES.map((category) => { const { label: categoryLabel, icon: Icon, text } = CATEGORY[category]; return (
             <label key={category} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm text-fg hover:bg-muted focus-within:ring-2 focus-within:ring-ring">
-              <Icon aria-hidden className={`size-5 ${iconClass}`} />
-              <span className="flex-1">{CATEGORY[category].label}</span>
+              <Icon aria-hidden className={`size-5 ${text}`} />
+              <span className="flex-1">{categoryLabel}</span>
               <input type="checkbox" checked={!recommendationOn && selectedTypes.includes(category)} onChange={() => onFilterChange({ kind: "category", category })} className="size-4 accent-primary" />
             </label>
-          ))}
+          ); })}
           <p id="browse-sort-label" className="border-t border-border px-3 pt-2 text-xs text-fg-muted">Sort by</p>
           <div role="radiogroup" aria-labelledby="browse-sort-label" className="flex flex-col gap-1">
             {SORT_OPTIONS.map(({ sort: option, label: optionLabel, icon: Icon }) => {

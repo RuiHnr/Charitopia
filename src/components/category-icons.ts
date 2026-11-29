@@ -11,7 +11,8 @@ export const CATEGORY_ICON: Record<Category, LucideIcon> = {
   emergency: Siren,
 };
 
-// Full class names so Tailwind sees them in the source.
+// Full class names so Tailwind sees them in the source. Labels are short forms of the GLOSSARY names
+// ("Environment & Climate", "Emergency aid") so they fit a pill in the narrowest side panel.
 /** Label, icon and colour per category: the project card and the side panel's tiles and filters read the same. */
 export const CATEGORY: Record<Category, { label: string; icon: LucideIcon; text: string }> = {
   education: { label: "Education", icon: CATEGORY_ICON.education, text: "text-cat-education" },

@@ -1,3 +1,4 @@
+import { projectSharePct } from "./format.ts";
 import { CATEGORIES, type Category, type GlobeData, type Organization } from "./types.ts";
 
 /** How many organization tiles the row shows before "All organizations". */
@@ -14,11 +15,6 @@ export type OrganizationTile = {
   /** The category most of its projects belong to, for the tile's category pill. Null without projects. */
   category: Category | null;
 };
-
-/** 100 − admin share, rounded to the 2 decimals the published figures have, so 87.03999999999999 reads 87.04. */
-export function projectSharePct(adminSharePct: number): number {
-  return Number((100 - adminSharePct).toFixed(2));
-}
 
 /** "Deutsche Welthungerhilfe e.V." → "DW": first letters of the first two real words. */
 export function organizationInitials(name: string): string {
