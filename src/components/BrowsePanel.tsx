@@ -2,6 +2,7 @@
 
 import { ArrowDownAZ, Building2, Check, ChevronDown, CircleCheck, Globe, Hand, MapPin, Percent, Search, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { usePanelWidth } from "@/hooks/usePanelWidth";
 import { targetKey } from "@/lib/allocation";
 import type { BrowseSort, BrowseView, FilterChoice } from "@/lib/browse";
 import { formatPct } from "@/lib/format";
@@ -12,6 +13,8 @@ import { CATEGORIES, type Category } from "@/lib/types";
 import { CATEGORY } from "./category-icons";
 import { CategoryPill } from "./CategoryPill";
 import { OrganizationLogo } from "./OrganizationLogo";
+import { PanelResizeHandle } from "./PanelResizeHandle";
+import { PanelTabs, type PanelTab } from "./PanelTabs";
 import { ProjectSharePill } from "./ProjectSharePill";
 
 const SORT_OPTIONS: { sort: BrowseSort; label: string; icon: typeof Hand }[] = [
@@ -22,9 +25,9 @@ const SORT_OPTIONS: { sort: BrowseSort; label: string; icon: typeof Hand }[] = [
 ];
 
 // Projects first: it is the default tab, the one the twist lands on.
-const VIEWS: { view: BrowseView; label: string; icon: typeof Hand }[] = [
-  { view: "projects", label: "Projects", icon: MapPin },
-  { view: "organizations", label: "Organizations", icon: Building2 },
+const VIEWS: PanelTab<BrowseView>[] = [
+  { id: "projects", label: "Projects", icon: MapPin },
+  { id: "organizations", label: "Organizations", icon: Building2 },
 ];
 
 // Discrete Tailwind widths keep resize styling in the design scale (160–320px).
@@ -134,23 +137,8 @@ export function BrowsePanel({
   onShowAll,
 }: BrowsePanelProps) {
   const [open, setOpen] = useState(false);
-  // Starts at its widest so tiles read in full; fitViewport narrows it on small screens.
-  const [widthIndex, setWidthIndex] = useState<number>(PANEL_WIDTHS.length - 1);
-  const [maxIndex, setMaxIndex] = useState(PANEL_WIDTHS.length - 1);
-  const drag = useRef<{ x: number; index: number } | null>(null);
-  useEffect(() => {
-    function fitViewport() {
-      const max = Math.max(0, Math.min(PANEL_WIDTHS.length - 1, Math.floor((window.innerWidth - 32 - MIN_WIDTH) / WIDTH_STEP)));
-      setMaxIndex(max);
-      setWidthIndex((index) => Math.min(index, max));
-    }
-    fitViewport();
-    window.addEventListener("resize", fitViewport);
-    return () => window.removeEventListener("resize", fitViewport);
-  }, []);
-  function resize(index: number) {
-    setWidthIndex(Math.max(0, Math.min(maxIndex, index)));
-  }
+  // Starts at its widest so tiles read in full; it narrows to fit small screens.
+  const panelWidth = usePanelWidth({ widths: PANEL_WIDTHS, minPx: MIN_WIDTH, stepPx: WIDTH_STEP });
   const root = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -175,62 +163,15 @@ export function BrowsePanel({
         if (event.key === "Escape" && open) { event.preventDefault(); setOpen(false); trigger.current?.focus(); }
       }}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
-      className={`relative flex max-h-full min-h-0 flex-col rounded-xl border border-glass-border bg-glass p-2 shadow-md backdrop-blur-xl ${PANEL_WIDTHS[widthIndex]}`}
+      className={`relative flex max-h-full min-h-0 flex-col rounded-xl border border-glass-border bg-glass p-2 shadow-md backdrop-blur-xl ${panelWidth.widthClass}`}
     >
-      <div
-        role="separator"
-        tabIndex={0}
-        aria-label="Resize side panel"
-        aria-orientation="vertical"
-        aria-valuemin={MIN_WIDTH}
-        aria-valuemax={MIN_WIDTH + maxIndex * WIDTH_STEP}
-        aria-valuenow={MIN_WIDTH + widthIndex * WIDTH_STEP}
-        title="Drag to resize, or use Left and Right arrow keys"
-        onPointerDown={(event) => {
-          if (event.button !== 0) return;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          drag.current = { x: event.clientX, index: widthIndex };
-        }}
-        onPointerMove={(event) => {
-          if (drag.current) resize(drag.current.index + Math.round((drag.current.x - event.clientX) / WIDTH_STEP));
-        }}
-        onPointerUp={(event) => {
-          drag.current = null;
-          event.currentTarget.releasePointerCapture(event.pointerId);
-        }}
-        onPointerCancel={() => { drag.current = null; }}
-        onLostPointerCapture={() => { drag.current = null; }}
-        onKeyDown={(event) => {
-          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-          event.preventDefault();
-          resize(event.key === "Home" ? 0 : event.key === "End" ? maxIndex : widthIndex + (event.key === "ArrowLeft" ? 1 : -1));
-        }}
-        className="group absolute -left-3 top-1/2 z-10 flex h-12 w-6 -translate-y-1/2 touch-none cursor-ew-resize items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span aria-hidden className="h-6 w-1 rounded-full bg-fg-subtle opacity-50 transition-colors group-hover:bg-primary group-hover:opacity-100 group-focus-visible:bg-primary group-focus-visible:opacity-100" />
-      </div>
-      <div role="tablist" aria-label="Browse" className="mb-2 flex shrink-0 rounded-xl bg-surface p-1 shadow-sm">
-        {VIEWS.map(({ view: option, label: viewLabel, icon: Icon }) => {
-          const selected = option === view;
-          return (
-            <button
-              key={option}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              aria-controls="browse-tiles"
-              title={viewLabel}
-              onClick={() => onViewChange(option)}
-              className={[
-                "flex h-12 min-w-0 flex-1 flex-col items-center justify-center rounded-lg px-1 text-xs font-medium transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                selected ? "bg-linear-to-b from-primary-soft-start to-primary-soft text-primary shadow-depth-soft" : "text-fg-muted hover:text-fg",
-              ].join(" ")}
-            >
-              <Icon aria-hidden className={`size-4 shrink-0 ${selected ? "drop-shadow-depth-icon" : ""}`} />
-              <span className="truncate">{viewLabel}</span>
-            </button>
-          );
-        })}
+      <PanelResizeHandle
+        edge="left"
+        label="Resize side panel"
+        {...panelWidth.handleProps}
+      />
+      <div className="mb-2">
+        <PanelTabs tabs={VIEWS} selected={view} onSelect={onViewChange} label="Browse" controls="browse-tiles" />
       </div>
       <button
         ref={trigger}

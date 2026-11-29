@@ -17,7 +17,7 @@ export function GiftList({
   if (review.rows.length === 0) {
     return (
       // Phones: one line, the sheet is short. Desktop: the icon and a word on how giving works.
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-1 text-center sm:py-8">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-lg bg-surface px-4 py-3 text-center shadow-sm sm:py-8">
         <span className="hidden size-12 items-center justify-center rounded-full bg-accent-soft text-fg sm:flex">
           <HandCoins className="size-6" aria-hidden />
         </span>
@@ -30,11 +30,11 @@ export function GiftList({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <h2 className="text-lg font-semibold text-fg">Your gift</h2>
-      <ul className="mt-1 min-h-0 flex-1 divide-y divide-border overflow-y-auto">
+    <div className="flex flex-col gap-2">
+      {/* No heading: the selected tab already says "Your gift". Each row floats like a side-panel tile. */}
+      <ul aria-label="Your gift" className="flex flex-col gap-2">
         {review.rows.map((row) => (
-          <li key={row.key} className="flex flex-col gap-2 py-3">
+          <li key={row.key} className="flex flex-col gap-2 rounded-lg bg-surface p-3 shadow-sm">
             <div className="flex items-baseline justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate font-semibold text-fg" title={row.title}>
@@ -71,7 +71,8 @@ export function GiftList({
           </li>
         ))}
       </ul>
-      <dl className="grid grid-cols-2 gap-1 border-t border-border pt-3 text-sm tabular-nums">
+      {/* Pinned to the bottom of the wallet's scrolling middle, so the totals stay in view. */}
+      <dl className="sticky bottom-0 grid grid-cols-2 gap-1 rounded-lg bg-surface px-3 py-2 text-sm tabular-nums shadow-sm">
         <dt className="text-fg-muted">Admin share</dt>
         <dd className="text-right">{formatEurCents(review.total.adminEur)}</dd>
         <dt className="text-fg-muted">To projects</dt>

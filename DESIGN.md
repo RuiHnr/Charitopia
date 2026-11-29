@@ -30,7 +30,7 @@ Personality: airy, calm and trustworthy. Sky-to-white backgrounds, floating whit
 | `surface` / `surface-raised` | Floating panels and cards / popovers, modals. Both white |
 | `muted` | Subtle fills, hover on white, stripes |
 | `border` | Hairline, only where white sits on white (table rows, dividers inside a card) |
-| `glass` / `glass-border` | The organization row only (see Components) |
+| `glass` / `glass-border` | The two glass panels only: side panel and wallet (see Components) |
 | `fg` / `fg-muted` / `fg-subtle` | Navy text / labels and second lines / placeholders and disabled only (3:1) |
 | `primary` (+ `-hover`, `-fg`, `-soft`) | Blue: selected text and icons, links, focus. `primary-soft` is the pale pill behind a selected or primary item |
 | `primary-start` / `primary-soft-start` | Gradient starts of the solid (`→ primary → primary-hover`) and soft (`→ primary-soft`) buttons only |
@@ -69,7 +69,7 @@ Inter (sans) + Plus Jakarta Sans (display) + JetBrains Mono via `next/font` in `
 - Spacing scale only: `1 2 3 4 6 8 12 16 24`. Inside components `2–4`, related elements `4–6`, sections `12–16`.
 - Page container: `mx-auto max-w-6xl px-4 sm:px-6 lg:px-8`. Card grid: `grid gap-6 sm:grid-cols-2 lg:grid-cols-3`.
 - Radius: `rounded-sm` badges, `rounded-md` inputs, `rounded-lg` tiles, `rounded-xl` cards and panels, `rounded-full` buttons, chips, the tab panel, icon buttons, avatars.
-- **Floating panels** (tab panel, project card, wallet column, My Impact cards): `rounded-xl bg-surface shadow-md`, no border. Modals `shadow-lg`.
+- **Floating panels** (tab panel, project card, My Impact cards): `rounded-xl bg-surface shadow-md`, no border. Modals `shadow-lg`.
 - **Globe screen, desktop:** the globe is full-bleed; everything floats over it as separate panels, never joined in one bar.
   - Header row (`absolute inset-x-0 top-0`, no background): logo standing free on the left (no panel; triple-click is the hidden reset), tab panel centered at about 40% width (`w-2/5 min-w-90 max-w-140`), round search and avatar buttons on the right.
   - Organization row floating at the bottom center.
@@ -92,7 +92,7 @@ Primitives live in `src/components/ui/`. Buttons, chips and tabs are pills. **So
 - **Avatar:** the raised-white look without hover or press (it isn't clickable).
 - **Send button** (review step, bottom right): `solid` `lg`, label "Send" (or "Try again" after an error), spinner while sending.
 - **Tab panel** (Globe | My Impact): a floating white pill `flex rounded-full bg-surface p-1 shadow-md`; each tab `flex-1 h-11 rounded-full flex items-center justify-center gap-2 text-sm font-medium`, icon and label side by side. Selected: the soft look (`bg-linear-to-b from-primary-soft-start to-primary-soft text-primary shadow-depth-soft`), outline icon in `primary` with `drop-shadow-depth-icon`. Unselected: `text-fg-muted hover:text-fg`. Use `role="tablist"` / `aria-selected`.
-- **Organization row:** the only glass: `rounded-xl border border-glass-border bg-glass p-2 shadow-md backdrop-blur-xl`, holding tiles in a row with `gap-2`. Ends with an "All organizations" tile that opens search.
+- **Glass panels** (side panel on the right, wallet on the left): the only glass: `rounded-xl border border-glass-border bg-glass p-2 shadow-md backdrop-blur-xl`, holding white pieces (`rounded-lg`/`rounded-xl bg-surface shadow-sm`) that float on it with `gap-2`: the shared tab bar, then tiles or cards. Both resize from their inner edge with the same grip. The side panel ends with a search tile. The wallet floats a header card ("**$105** given so far": the amount big, the rest small), the tabs, each gift as its own card with a totals card pinned under them, a coins card, and the solid checkout button on the glass. On the wallet the glass is a separate layer behind the content, so a dragged coin isn't trapped under the side panel.
 - **Organization tile:** `w-28 rounded-lg bg-surface p-3 flex flex-col items-center gap-1 text-center shadow-sm`. Top the organization's real logo in a `size-10 rounded-md bg-surface` square (`object-contain`, full color); if the logo is missing, the organization's initials in `text-fg font-semibold`. No category ring around the logo. Then the name `text-sm font-semibold text-fg` (line-clamp 2), then the main category as the project card's category pill (none without one), then the project share as an impact chip ("92% to projects"), the same chip as on the detail cards. A **project tile** is the same, with its organization's logo and the project title.
 - **Drop target while a coin hovers** (organization tile, project pin): `ring-2 ring-accent scale-105`, back on leave. Gold because money goes there; blue is reserved for clicking.
 - **Input:** `h-11 rounded-md bg-surface px-4 text-fg shadow-sm placeholder:text-fg-subtle focus-visible:ring-2 ring-ring`. Label above (`text-sm font-medium`), help/error below (`text-sm text-fg-muted` / `text-danger`).
@@ -113,5 +113,5 @@ Primitives live in `src/components/ui/`. Buttons, chips and tabs are pills. **So
 
 - Icons: `lucide-react` only, outline style, `currentColor`; `size-4` inline, `size-5` in buttons, `size-6` standalone. Icon-only buttons get `aria-label`.
 - Motion: `transition-colors duration-200 ease-out`; enters fade + 4–8px translate ≤ 320 ms. Big animation only for the wow moment. Durations are `--duration-*` tokens (zeroed under reduced motion).
-- Glass uses `backdrop-blur` over the WebGL globe: keep it to the one organization row so the globe stays smooth.
+- Glass uses `backdrop-blur` over the WebGL globe: keep it to the two glass panels so the globe stays smooth.
 - Semantic HTML (`<button>` actions, `<a>` navigation, labelled inputs), visible `focus-visible` rings, contrast ≥ 4.5:1 for text.

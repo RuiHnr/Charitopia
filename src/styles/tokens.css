@@ -64,7 +64,7 @@
   /* Hairline only where white sits on white; floating panels use a shadow instead. */
   --border:         var(--blue-100);
 
-  /* Glass: only for the organization row, the one panel the globe shows through. */
+  /* Glass: only for the side panel and the wallet, the two panels the globe shows through. */
   --glass:        rgb(255 255 255 / 0.55);
   --glass-border: rgb(255 255 255 / 0.7);
 

@@ -35,7 +35,7 @@ export function PaymentStep({
 
   if (phase === "paid") {
     return (
-      <div role="status" className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-8 text-center">
+      <div role="status" className="flex flex-1 flex-col items-center justify-center gap-3 rounded-lg bg-surface px-4 py-8 text-center shadow-sm">
         <CircleCheck className="size-12 text-success" aria-hidden />
         <p className="text-lg font-semibold text-fg">Payment successful</p>
         <p className="text-sm text-fg-muted">Watch your {formatEur(totalEur)} travel to where it helps.</p>
@@ -45,7 +45,7 @@ export function PaymentStep({
 
   const processing = phase === "processing";
   return (
-    <div className="flex flex-1 flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4 rounded-lg bg-surface p-4 shadow-sm">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="icon" ringOffset="surface" onClick={onBack} disabled={processing} aria-label="Back to your gift" className="size-9">
           <ArrowLeft className="size-5" aria-hidden />

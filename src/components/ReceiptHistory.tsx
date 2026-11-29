@@ -18,7 +18,7 @@ export function ReceiptHistory({ status, payments, data, onOpen, onRetry }: Rece
     return (
       <ul className="flex flex-col gap-2" aria-busy="true">
         {[0, 1, 2].map((i) => (
-          <li key={i} className="h-14 animate-pulse rounded-lg bg-muted" />
+          <li key={i} className="h-14 animate-pulse rounded-lg bg-surface shadow-sm" />
         ))}
         <span className="sr-only">Loading your receipts…</span>
       </ul>
@@ -26,7 +26,7 @@ export function ReceiptHistory({ status, payments, data, onOpen, onRetry }: Rece
   }
   if (status === "error") {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+      <div className="flex flex-col items-center justify-center gap-3 rounded-lg bg-surface px-4 py-6 text-center shadow-sm">
         <p className="text-sm text-danger">We couldn&apos;t load your receipts.</p>
         <Button variant="soft" size="sm" ringOffset="surface" onClick={onRetry}>
           Try again
@@ -36,7 +36,7 @@ export function ReceiptHistory({ status, payments, data, onOpen, onRetry }: Rece
   }
   if (payments.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-2 text-center sm:py-8">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-lg bg-surface px-4 py-3 text-center shadow-sm sm:py-8">
         <span className="hidden size-12 items-center justify-center rounded-full bg-accent-soft text-fg sm:flex">
           <ReceiptText className="size-6" aria-hidden />
         </span>

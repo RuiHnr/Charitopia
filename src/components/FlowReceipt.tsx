@@ -78,7 +78,7 @@ export function FlowReceipt({ receipt, date, subtitle, onBack, onDone, glowKey }
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      className="relative flex min-h-0 flex-1 flex-col rounded-lg"
+      className="relative flex min-h-0 flex-1 flex-col rounded-lg bg-surface p-4 shadow-sm"
     >
       {glowKey > 0 && (
         // A gold ring that pulses twice and fades: "your receipt is here".
