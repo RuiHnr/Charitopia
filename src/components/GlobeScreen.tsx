@@ -18,7 +18,8 @@ import {
   type DonationTarget,
 } from "@/lib/allocation";
 import { TOP_UP_EUR } from "@/lib/donations";
-import { planFlow, type FlowPlan } from "@/lib/flow";
+import { planFlow, type FlowPlan, type Landing } from "@/lib/flow";
+import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
 import { formatEur } from "@/lib/format";
 import { scopeLayers, toGlobeLayers } from "@/lib/globe-layers";
 import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
@@ -150,6 +151,8 @@ function DonateLayer({
   // The money flow after Send; `landed` once the gold has reached every destination.
   const [flow, setFlow] = useState<FlowPlan | null>(null);
   const [landed, setLanded] = useState(false);
+  // The rivers have reached their destinations: pins fill and grow then, before the rings close.
+  const [arrived, setArrived] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [categories, setCategories] = useState<Category[]>([]);
   const [sort, setSort] = useState<BrowseSort>("recommended");
@@ -192,23 +195,33 @@ function DonateLayer({
   }, [data, shown, auraProjectIds]);
   // The server already counts the new donations as funded; the pins wait until the gold arrives.
   const allLayers = useMemo(() => {
-    const inFlight = flow && !landed ? new Set(flow.landings.filter((l) => l.kind === "project").map((l) => l.id)) : null;
+    const inFlight = flow && !arrived ? new Set(flow.landings.filter((l) => l.kind === "project").map((l) => l.id)) : null;
     if (!given || !inFlight) return toGlobeLayers(withAuraProjects, given);
     const givenByProjectEur = Object.fromEntries(Object.entries(given.givenByProjectEur).filter(([id]) => !inFlight.has(id)));
     return toGlobeLayers(withAuraProjects, { ...given, givenByProjectEur });
-  }, [withAuraProjects, given, flow, landed]);
+  }, [withAuraProjects, given, flow, arrived]);
   const fundedSet = useMemo(() => new Set(allLayers.pins.filter((p) => p.funded).map((p) => p.id)), [allLayers]);
   const projectTiles = useMemo(() => toProjectTiles(shown, fundedSet), [shown, fundedSet]);
+  // Destinations light up as the rivers reach them; an aura's pins only once the wave has passed
+  // them all (with reduced motion both come at once).
   const landedKeys = useMemo(
     () =>
-      new Set(
-        flow && landed
-          ? [...flow.landings.map((l) => targetKey(l)), ...auraProjectKeys]
-          : [],
-      ),
-    [flow, landed, auraProjectKeys],
+      new Set([
+        ...(flow && arrived ? flow.landings.map((l) => targetKey(l)) : []),
+        ...(flow && landed ? auraProjectKeys : []),
+      ]),
+    [flow, arrived, landed, auraProjectKeys],
   );
+  const onFlowArrived = useCallback(() => setArrived(true), []);
   const onFlowLanded = useCallback(() => setLanded(true), []);
+  // The size a destination marker has once this donation counts: what its arrival ring goes round.
+  const markerSizeOf = useCallback(
+    (landing: Landing) =>
+      landing.kind === "project"
+        ? pinSizePx(given?.givenByProjectEur[landing.id] ?? 0)
+        : headquartersSizePx(given?.givenByOrganizationEur[landing.id] ?? 0),
+    [given],
+  );
   const allocatedKeys = useMemo(() => new Set(allocation.coins.map((c) => targetKey(c.target))), [allocation]);
   // The globe follows the panel's tab; an open card's target shows as a temporary marker (ADR 0004).
   // While the money flows (and its receipt is open), every headquarters and destination on its way
@@ -280,6 +293,7 @@ function DonateLayer({
     setSelected(null);
     // The wow moment: golden rivers, then the flow receipt replaces a "sent" toast.
     setLanded(false);
+    setArrived(false);
     setFlow(plan);
   };
 
@@ -298,6 +312,7 @@ function DonateLayer({
     setReviewOpen(false);
     setFlow(null);
     setLanded(false);
+    setArrived(false);
     setMessage({ tone: "success", text: "Demo reset." });
     onDonorReset();
   };
@@ -374,7 +389,9 @@ function DonateLayer({
           stage={stage}
           buildings={buildings}
           flow={flow}
+          onFlowArrived={onFlowArrived}
           onFlowLanded={onFlowLanded}
+          markerSizeOf={markerSizeOf}
           landedKeys={landedKeys}
         />
       </div>
@@ -418,6 +435,7 @@ function DonateLayer({
               onDone={() => {
                 setFlow(null);
                 setLanded(false);
+                setArrived(false);
               }}
             />
           )}

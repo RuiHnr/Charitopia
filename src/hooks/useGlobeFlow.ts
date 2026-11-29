@@ -21,6 +21,7 @@ import {
   type Aura,
   type AuraPin,
   type FlowPlan,
+  type Landing,
   type LatLng,
   type RiverLeg,
 } from "@/lib/flow";
@@ -127,24 +128,32 @@ type Options = {
   reduceMotion: boolean;
   /** The globe's size on screen, to tell whether Munich is clearly visible. */
   size: { width: number; height: number };
+  /** The rivers have reached their destinations (the pins can fill and grow now). */
+  onArrived?: () => void;
+  /** The last ring has closed and blinked. */
   onLanded?: () => void;
-  /** The radius round a project pin's rim, so an aura's pulse ring hugs that pin. */
-  pinRingRadiusPx: (projectId: string) => number;
+  /** The on-screen size (px) a destination marker has once the donation counts, for its ring. */
+  markerSizeOf?: (landing: Landing) => number;
 };
 
-type Arrival = { at: LatLng; leg: RiverLeg | null; ring: ReturnType<typeof createArrivalRing> };
+/** Gap between a marker's edge and the ring running round it. */
+const RING_GAP_PX = 4;
+
+type Arrival = { landing: Landing; at: LatLng; leg: RiverLeg | null; ring: ReturnType<typeof createArrivalRing> };
 type Pulse = { aura: Aura; pin: AuraPin; ring: ReturnType<typeof createArrivalRing> };
 
-export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLanded, pinRingRadiusPx }: Options) {
+export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onArrived, onLanded, markerSizeOf }: Options) {
   const [chipPhase, setChipPhase] = useState<ChipPhase>("before");
   const landedRef = useRef(onLanded);
+  const arrivedRef = useRef(onArrived);
+  const markerSizeRef = useRef(markerSizeOf);
   const sizeRef = useRef(size);
-  const pinRingRef = useRef(pinRingRadiusPx);
   useEffect(() => {
     landedRef.current = onLanded;
+    arrivedRef.current = onArrived;
+    markerSizeRef.current = markerSizeOf;
     sizeRef.current = size;
-    pinRingRef.current = pinRingRadiusPx;
-  }, [onLanded, size, pinRingRadiusPx]);
+  }, [onLanded, onArrived, markerSizeOf, size]);
 
   // Stable per plan: globe.gl matches HTML objects by identity, so they are built once.
   const chipItems = useMemo<OverlayItem[]>(() => {
@@ -163,11 +172,11 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
     return plan.landings.flatMap((landing): Arrival[] => {
       if (landing.kind === "project") {
         const leg = plan.legs.find((l) => l.stage === "toProject" && l.id.endsWith(`project:${landing.id}`));
-        return leg ? [{ at: leg.to, leg, ring: createArrivalRing() }] : [];
+        return leg ? [{ landing, at: leg.to, leg, ring: createArrivalRing() }] : [];
       }
       const chip = plan.chips.find((c) => c.organizationId === landing.id);
       const leg = plan.legs.find((l) => l.id === `hq:${landing.id}`) ?? null;
-      return chip ? [{ at: chip.at, leg, ring: createArrivalRing() }] : [];
+      return chip ? [{ landing, at: chip.at, leg, ring: createArrivalRing() }] : [];
     });
   }, [plan]);
   // One pulse per project an aura passes; a project the donor also gave to directly already has its
@@ -178,7 +187,7 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
     return plan.auras.flatMap((aura) =>
       aura.pins
         .filter((pin) => !arrived.has(pin.projectId))
-        .map((pin) => ({ aura, pin, ring: createArrivalRing(pinRingRef.current(pin.projectId)) })),
+        .map((pin) => ({ aura, pin, ring: createArrivalRing() })),
     );
   }, [plan]);
   const overlays = useMemo<OverlayItem[]>(
@@ -195,6 +204,7 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
     const globe = globeRef.current;
     if (!plan || !ready || !globe) return;
     if (reduceMotion) {
+      arrivedRef.current?.();
       landedRef.current?.();
       return;
     }
@@ -275,9 +285,15 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
 
     let frame = 0;
     let last = 0;
+    let arrived = false;
     const begin = performance.now();
     const tick = (now: number) => {
       const ms = Math.min(now - begin, t.landed);
+      // The pins fill and grow as the rivers reach them, so the rings fit the grown pins.
+      if (!arrived && ms >= t.riversDone) {
+        arrived = true;
+        arrivedRef.current?.();
+      }
       // Each river holds still once it has arrived.
       const riverMs = Math.min(ms, t.riversDone);
       rivers.update(riverMs / 1000, progressAt(riverMs));
@@ -300,7 +316,8 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
         if (since < 0) continue;
         if (!entered.has(pulse)) {
           entered.add(pulse);
-          pulse.ring.setEntry(towards(pulse.pin.at, pulse.aura.at));
+          const pinPx = markerSizeRef.current?.({ kind: "project", id: pulse.pin.projectId }) ?? 28;
+          pulse.ring.setEntry(towards(pulse.pin.at, pulse.aura.at), pinPx / 2 + RING_GAP_PX);
         }
         pulse.ring.setProgress(easeInOut(clamp01(since / PULSE_RING_MS)));
         pulse.ring.setBlink((since - PULSE_RING_MS) / BLINK_MS);
@@ -311,7 +328,10 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
         if (since < 0) continue;
         if (!entered.has(a)) {
           entered.add(a);
-          a.ring.setEntry(entryAngle(a));
+          // Just outside the marker: a round pin by its radius, a square headquarters by its corners.
+          const markerPx = markerSizeRef.current?.(a.landing) ?? 28;
+          const reach = a.landing.kind === "project" ? markerPx / 2 : markerPx * 0.72;
+          a.ring.setEntry(entryAngle(a), reach + RING_GAP_PX);
         }
         a.ring.setProgress(easeInOut(clamp01(since / RING_MS)));
         a.ring.setBlink((since - RING_MS) / BLINK_MS);

@@ -1,11 +1,13 @@
 // The river's arrival at its final destination: it forks where it meets the marker's rim and both
 // arms flow around it until they meet on the far side, in the river's own look (glow, dark edge,
 // 3 px gold, white core). Then one bright blink. The ring stays as long as the river does.
-// Plain SVG in globe.gl's HTML layer, so it hugs the pin's circle exactly at any zoom.
+// Plain SVG in globe.gl's HTML layer, so it hugs the marker exactly at any zoom.
 
 const SVG = "http://www.w3.org/2000/svg";
-/** The default: just outside a headquarters marker or a pin's dot, so the ring runs along its rim. */
-const DEFAULT_RADIUS = 11;
+/** Room around the ring for its glow and the blink's swell. */
+const MARGIN = 16;
+/** Before the marker's size is known (the ring is only shown once the river arrives). */
+const DEFAULT_RADIUS = 18;
 
 /**
  * Layers from back to front, like the river ribbon: glow, dark edge, gold line, white core. A bit
@@ -23,8 +25,11 @@ let filterSeq = 0;
 
 export type ArrivalRing = {
   element: HTMLElement;
-  /** Where the river comes from, as a screen angle (radians, y pointing down): the fork starts there. */
-  setEntry(angle: number): void;
+  /**
+   * Where the river comes from, as a screen angle (radians, y pointing down): the fork starts there.
+   * `radiusPx` puts the ring just outside the marker it arrives at (markers differ in size).
+   */
+  setEntry(angle: number, radiusPx: number): void;
   /** 0..1: how far the two arms have flowed around. */
   setProgress(progress: number): void;
   /** 0..1 through the one blink (0 and 1 = no flare). */
@@ -37,15 +42,11 @@ function el<K extends keyof SVGElementTagNameMap>(name: K, attributes: Record<st
   return node;
 }
 
-/** `radius`: the marker's rim in px, so the ring hugs a bigger marker (an aura pin) too. */
-export function createArrivalRing(radius = DEFAULT_RADIUS): ArrivalRing {
-  const half = Math.PI * radius; // each arm runs half way round
-  // Room for the ring, its glow and the blink's swell round the marker.
-  const size = Math.ceil(2 * radius + 34);
-  const center = size / 2;
+export function createArrivalRing(): ArrivalRing {
   const wrapper = document.createElement("div");
-  wrapper.className = "pointer-events-none";
-  const svg = el("svg", { width: size, height: size, viewBox: `0 0 ${size} ${size}`, "aria-hidden": "true" });
+  // Hidden until the river arrives (and for good with reduced motion, where no river comes).
+  wrapper.className = "pointer-events-none hidden";
+  const svg = el("svg", { "aria-hidden": "true" });
   svg.classList.add("overflow-visible");
 
   const id = `arrival-glow-${++filterSeq}`;
@@ -56,7 +57,7 @@ export function createArrivalRing(radius = DEFAULT_RADIUS): ArrivalRing {
   svg.append(defs);
 
   // The blink: a soft white-gold flare that swells once and fades.
-  const flare = el("circle", { cx: center, cy: center, r: radius, opacity: 0, filter: `url(#${id})` });
+  const flare = el("circle", { opacity: 0, filter: `url(#${id})` });
   flare.classList.add("fill-flow-core");
   svg.append(flare);
 
@@ -66,8 +67,6 @@ export function createArrivalRing(radius = DEFAULT_RADIUS): ArrivalRing {
       const path = el("path", {
         "stroke-width": layer.width,
         "stroke-linecap": "round",
-        "stroke-dasharray": half,
-        "stroke-dashoffset": half,
         ...(layer.glow ? { filter: `url(#${id})` } : {}),
       });
       path.setAttribute("class", layer.className);
@@ -77,28 +76,51 @@ export function createArrivalRing(radius = DEFAULT_RADIUS): ArrivalRing {
   }
   wrapper.append(svg);
 
+  let radius = DEFAULT_RADIUS;
+  let half = Math.PI * radius; // each arm runs half way round
+  let progress = 0;
+
+  const center = () => radius + MARGIN;
+  const applyProgress = () => {
+    const offset = half * (1 - Math.min(1, Math.max(0, progress)));
+    for (const path of arms) path.setAttribute("stroke-dashoffset", String(offset));
+  };
+
   return {
     element: wrapper,
-    setEntry(angle) {
-      const ex = center + radius * Math.cos(angle);
-      const ey = center + radius * Math.sin(angle);
-      const ox = center - radius * Math.cos(angle);
-      const oy = center - radius * Math.sin(angle);
+    setEntry(angle, radiusPx) {
+      wrapper.classList.remove("hidden");
+      radius = radiusPx;
+      half = Math.PI * radius;
+      const size = 2 * center();
+      svg.setAttribute("width", String(size));
+      svg.setAttribute("height", String(size));
+      svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
+      const c = center();
+      flare.setAttribute("cx", String(c));
+      flare.setAttribute("cy", String(c));
+      flare.setAttribute("r", String(radius));
+      const ex = c + radius * Math.cos(angle);
+      const ey = c + radius * Math.sin(angle);
+      const ox = c - radius * Math.cos(angle);
+      const oy = c - radius * Math.sin(angle);
       // Even paths run one way round, odd paths the other: the river forks at its entry point.
-      arms.forEach((path, i) =>
-        path.setAttribute("d", `M ${ex} ${ey} A ${radius} ${radius} 0 0 ${i % 2} ${ox} ${oy}`),
-      );
+      arms.forEach((path, i) => {
+        path.setAttribute("d", `M ${ex} ${ey} A ${radius} ${radius} 0 0 ${i % 2} ${ox} ${oy}`);
+        path.setAttribute("stroke-dasharray", String(half));
+      });
+      applyProgress();
     },
-    setProgress(progress) {
-      const offset = half * (1 - Math.min(1, Math.max(0, progress)));
-      for (const path of arms) path.setAttribute("stroke-dashoffset", String(offset));
+    setProgress(next) {
+      progress = next;
+      applyProgress();
     },
     setBlink(t) {
       const k = Math.min(1, Math.max(0, t));
-      // Up fast, down soft: one bright pulse, no repetition.
+      // Up fast, down soft: one bright pulse, no repetition. It swells with the marker's size.
       const strength = k <= 0 || k >= 1 ? 0 : Math.sin(Math.PI * Math.sqrt(k));
       flare.setAttribute("opacity", String(0.95 * strength));
-      flare.setAttribute("r", String(radius + 9 * strength));
+      flare.setAttribute("r", String(radius * (1 + 0.6 * strength)));
     },
   };
 }
