@@ -15,7 +15,7 @@ const METHODS: Method[] = [
   { id: "bank", label: "Bank transfer", detail: "Instant", icon: Landmark },
 ];
 
-export type PaymentPhase = Exclude<Checkout, "gift">;
+export type PaymentPhase = Exclude<Checkout, "gift" | "thanks">;
 
 /** Paying for the gift (demo): pick a method, pay, a short "Processing…", then the money flows. */
 export function PaymentStep({

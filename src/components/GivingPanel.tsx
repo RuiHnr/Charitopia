@@ -3,15 +3,14 @@
 import { AnimatePresence } from "motion/react";
 import type { RefObject } from "react";
 import type { CoinAmount, DonationTarget } from "@/lib/allocation";
-import type { FlowPlan } from "@/lib/flow";
 import { formatEur } from "@/lib/format";
 import type { Review } from "@/lib/review";
 import { walletView, type Checkout } from "@/lib/wallet-view";
 import { CoinTray } from "./CoinTray";
-import { FlowReceipt } from "./FlowReceipt";
 import { GiftList } from "./GiftList";
 import { PaymentCard } from "./PaymentCard";
 import { PaymentStep } from "./PaymentStep";
+import { ThankYou } from "./ThankYou";
 import { Button } from "./ui/Button";
 
 type GivingPanelProps = {
@@ -20,22 +19,22 @@ type GivingPanelProps = {
   review: Review;
   checkout: Checkout;
   payError: string | null;
-  /** After paying: the receipt shows once the money has landed. */
-  receipt: FlowPlan["receipt"] | null;
+  /** The last gift's total, for the thank-you once it has landed. */
+  paidEur: number;
   message: { tone: "success" | "danger"; text: string } | null;
   onDrop: (target: DonationTarget, amountEur: CoinAmount) => void;
   onRemoveCoin: (coinId: string) => void;
   onCheckout: () => void;
   onPay: () => void;
   onBack: () => void;
-  onDone: () => void;
+  onViewReceipt: () => void;
 };
 
 /**
  * The wallet (GLOSSARY): the left column of the globe screen, opposite the browse panel. Top: the
- * payment card. Middle, one area whose content changes: your gift → paying → the flow receipt, so
- * nothing floats over the globe and no space waits empty. Bottom: the coins. On phones it's a sheet
- * at the bottom.
+ * payment card. Middle, one area whose content changes: your gift → paying → a thank-you (the
+ * receipt itself is a pop-up), so no space waits empty. Bottom: the coins. On phones it's a sheet at
+ * the bottom.
  */
 export function GivingPanel({
   panelRef,
@@ -43,17 +42,17 @@ export function GivingPanel({
   review,
   checkout,
   payError,
-  receipt,
+  paidEur,
   message,
   onDrop,
   onRemoveCoin,
   onCheckout,
   onPay,
   onBack,
-  onDone,
+  onViewReceipt,
 }: GivingPanelProps) {
   const total = review.total.amountEur;
-  const view = walletView(checkout, receipt !== null);
+  const view = walletView(checkout);
 
   return (
     <section
@@ -68,9 +67,9 @@ export function GivingPanel({
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <AnimatePresence mode="wait" initial={false}>
-          {view.middle === "receipt" && receipt ? (
-            <FlowReceipt key="receipt" receipt={receipt} onDone={onDone} />
-          ) : view.middle === "pay" && checkout !== "gift" ? (
+          {view.middle === "thanks" ? (
+            <ThankYou key="thanks" paidEur={paidEur} onViewReceipt={onViewReceipt} />
+          ) : view.middle === "pay" && checkout !== "gift" && checkout !== "thanks" ? (
             <PaymentStep key="pay" totalEur={total} phase={checkout} error={payError} onPay={onPay} onBack={onBack} />
           ) : (
             <GiftList key="gift" review={review} locked={false} onRemoveCoin={onRemoveCoin} />

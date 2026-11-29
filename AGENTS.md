@@ -53,6 +53,7 @@ Use only this stack. New dependency → ask your human, then add a row here.
 | Globe | react-globe.gl (textures bundled locally, works offline) |
 | Animation | Motion (framer-motion): drag-and-drop and UI motion |
 | Charts | Recharts (My Impact tab) |
+| PDF | jsPDF (the flow receipt's "Download PDF", in the browser, loaded on click) |
 | Backend | Next.js route handlers |
 | DB | SQLite via libSQL + Drizzle ORM. Local file for dev and the demo, Turso when hosted |
 | LLM | Claude API, only via `src/lib/ai.ts`. Used by the offline ingestion script, not at runtime |

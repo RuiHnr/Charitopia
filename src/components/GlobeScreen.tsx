@@ -33,6 +33,7 @@ import type { SearchResult } from "@/lib/search";
 import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, Organization, PlacedHand } from "@/lib/types";
 import { BrowsePanel } from "./BrowsePanel";
 import type { GlobeFocus, GlobeStage } from "./Globe";
+import { FlowReceipt } from "./FlowReceipt";
 import { GivingPanel } from "./GivingPanel";
 import { GlobeSearch } from "./GlobeSearch";
 import { OrganizationCard } from "./OrganizationCard";
@@ -157,6 +158,9 @@ function DonateLayer({
   // The wallet's middle: building the gift, or paying for it (demo payment at send).
   const [checkout, setCheckout] = useState<Checkout>("gift");
   const [payError, setPayError] = useState<string | null>(null);
+  // The last paid gift's receipt: a pop-up once the money has landed, reopened from the wallet.
+  const [lastReceipt, setLastReceipt] = useState<FlowPlan["receipt"] | null>(null);
+  const [receiptOpen, setReceiptOpen] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
   const [selected, setSelected] = useState<DonationTarget | null>(null);
   // The wallet column: cards keep clear of it (left on desktop, the bottom sheet on phones).
@@ -232,7 +236,12 @@ function DonateLayer({
     [flow, arrived, landed, auraProjectKeys],
   );
   const onFlowArrived = useCallback(() => setArrived(true), []);
-  const onFlowLanded = useCallback(() => setLanded(true), []);
+  // Landed: the wallet says thank you and the receipt pops up.
+  const onFlowLanded = useCallback(() => {
+    setLanded(true);
+    setCheckout((step) => (step === "paid" ? "thanks" : step));
+    setReceiptOpen(true);
+  }, []);
   // The size a destination marker has once this donation counts: what its arrival ring goes round.
   const markerSizeOf = useCallback(
     (landing: Landing) =>
@@ -282,6 +291,8 @@ function DonateLayer({
   const onDrop = useCallback(
     (target: DonationTarget, amountEur: CoinAmount) => {
       setAllocation(addCoin(allocation, target, amountEur));
+      // A coin after a thank-you starts the next gift.
+      setCheckout((step) => (step === "thanks" ? "gift" : step));
       setMessage({ tone: "success", text: `${formatEur(amountEur)} for ${names.get(targetKey(target)) ?? "this donation"}.` });
     },
     [allocation, names],
@@ -309,18 +320,21 @@ function DonateLayer({
     }
     setAllocation(emptyAllocation());
     setCheckout("paid");
+    setLastReceipt(plan.receipt);
+    setReceiptOpen(false);
     setSelected(null);
     setLanded(false);
     setArrived(false);
     setFlow(plan);
   };
 
-  const onReceiptDone = () => {
+  // Closing the receipt also lets the rivers go; "View receipt" in the wallet brings it back.
+  const onReceiptClose = useCallback(() => {
+    setReceiptOpen(false);
     setFlow(null);
     setLanded(false);
     setArrived(false);
-    setCheckout("gift");
-  };
+  }, []);
 
   // Hidden demo reset: a triple-click on the logo forgets this donor and starts over.
   const onReset = async () => {
@@ -329,6 +343,8 @@ function DonateLayer({
     setAllocation(emptyAllocation());
     setCheckout("gift");
     setPayError(null);
+    setLastReceipt(null);
+    setReceiptOpen(false);
     setFlow(null);
     setLanded(false);
     setArrived(false);
@@ -390,7 +406,7 @@ function DonateLayer({
       {real && (
         <TopBar
           active={activeView}
-          impactDisabled={flow !== null || checkout !== "gift"}
+          impactDisabled={flow !== null || (checkout !== "gift" && checkout !== "thanks")}
           onViewChange={(view) => {
             setActiveView(view);
             if (view === "impact") {
@@ -474,7 +490,7 @@ function DonateLayer({
             review={review}
             checkout={checkout}
             payError={payError}
-            receipt={flow && landed ? flow.receipt : null}
+            paidEur={lastReceipt?.total.amountEur ?? 0}
             message={message}
             onDrop={onDrop}
             onRemoveCoin={onRemoveCoin}
@@ -484,10 +500,17 @@ function DonateLayer({
             }}
             onPay={onPay}
             onBack={() => setCheckout("gift")}
-            onDone={onReceiptDone}
+            onViewReceipt={() => setReceiptOpen(true)}
           />
         </MotionConfig>
       )}
+      <MotionConfig reducedMotion="user">
+        <AnimatePresence>
+          {real && receiptOpen && lastReceipt && (
+            <FlowReceipt key="receipt" receipt={lastReceipt} onClose={onReceiptClose} />
+          )}
+        </AnimatePresence>
+      </MotionConfig>
       {real && (
         <div ref={organizationRailRef} className={`pointer-events-auto absolute right-4 top-24 bottom-1/2 max-w-full flex-col items-end sm:bottom-4 ${sidebarOpen ? "flex" : "hidden"}`}>
           <BrowsePanel

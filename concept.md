@@ -82,7 +82,7 @@ As simple as possible: archetypes only, no axes or scores.
 
 ### Donating
 
-- **Wallet:** the left column of the globe screen, opposite the browse panel (a bottom sheet on phones). Top: a demo payment card in soft gold with the gift about to be paid and "Given so far". Middle, one area that changes: "Your gift" (every target, its coins and admin share) → paying → the flow receipt, so nothing floats over the globe and no space waits empty. Bottom: the coins.
+- **Wallet:** the left column of the globe screen, opposite the browse panel (a bottom sheet on phones). Top: a demo payment card in soft gold with the gift about to be paid and "Given so far". Middle, one area that changes: "Your gift" (every target, its coins and admin share) → paying → a thank-you with "View receipt", so no space waits empty. Bottom: the coins.
 - **No balance, pay at send:** like real donation sites, the donor doesn't load money first. Coins are unlimited and cost nothing until "Review & pay": pick a demo payment method (card, mobile wallet, bank transfer), "Pay €X", a short "Processing…", then the money flows. No real money moves and no card data is collected.
 - **Coins:** €5 / €10 / €20 / €50 / €100 in stacks, plus a **custom coin** (type €1–€500, it becomes a coin with that label). The coins are polished gold with real depth, but stay calm: no spinning or sparkle, so they don't look like game coins (ADR 0003).
 - **Drop targets:**
@@ -93,7 +93,7 @@ As simple as possible: archetypes only, no axes or scores.
 - **Flight:** all arcs fly at the same time.
   - **Project donation:** you → headquarters (the admin share drops off, labelled with its real percentage) → project, whose pin lights up.
   - **Whole-organization donation:** you → headquarters. A large aura wave then spreads from the headquarters across the globe, and each of the organization's project pins pulses as the wave passes it.
-- **Flow receipt:** after each donation, the wallet's middle breaks down that one transaction. Example: "€20 → Schools for Tomorrow: €1.60 admin (8%), €18.40 → Chikwawa classrooms ≈ 0.7 school desks." For a whole-organization donation it reads "distributed across N projects by the organization".
+- **Flow receipt:** after each donation, a pop-up in the free strip between the wallet and the browse panel (the globe stays visible) breaks down that one transaction, with "Download PDF" (a demo receipt, generated in the browser). Example: "€20 → Schools for Tomorrow: €1.60 admin (8%), €18.40 → Chikwawa classrooms ≈ 0.7 school desks." For a whole-organization donation it reads "distributed across N projects by the organization".
 
 ### My Impact tab
 
