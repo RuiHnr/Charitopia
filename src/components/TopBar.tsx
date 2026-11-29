@@ -20,7 +20,7 @@ const logoClass = `rounded-md px-2 font-display text-xl font-bold sm:text-2xl te
 
 /** The wordmark. With `onTripleClick` it is the hidden demo reset; otherwise it links home. */
 function Logo({ onTripleClick, impact = false }: { onTripleClick?: () => void; impact?: boolean }) {
-  const className = `${logoClass} transition-colors duration-200 ease-out ${impact ? "bg-surface/80" : "bg-transparent"}`;
+  const className = `${logoClass} transition-colors ease-out ${impact ? "bg-surface/80" : "bg-transparent"}`;
   // Clicks are counted by hand: `event.detail` doesn't count taps on many touch browsers.
   const clicks = useRef<number[]>([]);
 
