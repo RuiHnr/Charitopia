@@ -3,24 +3,24 @@
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useElementSize } from "@/hooks/useElementSize";
 import { deriveArchetype, HANDS_PER_INTRO } from "@/lib/archetype";
 import { chatLine, CLOSING_LINE } from "@/lib/intro-chat";
 import type { Category, DonorProfile } from "@/lib/types";
 import { ArchetypeCard } from "./ArchetypeCard";
+import { ArchetypeReveal } from "./ArchetypeReveal";
 import { BuildingMarker } from "./BuildingMarker";
 import { CoachMark } from "./CoachMark";
 import { HandTray } from "./HandTray";
 import { IntroChat, type ChatMessage } from "./IntroChat";
 import { ProjectDisc } from "./ProjectDisc";
 import { Button } from "./ui/Button";
-import { buttonClasses } from "./ui/button-classes";
-import { BUILDINGS, type IntroBuilding } from "./utopia-content";
+import { BUILDINGS, utopiaBoxPlacement, type IntroBuilding } from "./utopia-content";
 import { WelcomeScreen } from "./WelcomeScreen";
 
 type Hand = { id: number; category: Category; placedAt: number };
 
 const HAND_IDS = Array.from({ length: HANDS_PER_INTRO }, (_, i) => i);
-const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 /**
  * The walkthrough: the welcome card, then a box pointing at the globe, then one pointing at the
@@ -29,6 +29,8 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as const;
  */
 type GuideStep = "welcome" | "globe" | "hands" | "done";
 let guidedThisLoad = false;
+/** Where Next (or a click anywhere) takes the walkthrough. The welcome card has its own button. */
+const NEXT_GUIDE: Record<GuideStep, GuideStep> = { welcome: "welcome", globe: "hands", hands: "done", done: "done" };
 
 /**
  * `play`: the game. `clouds`: the twist's clouds are up; the game's chrome steps aside.
@@ -53,6 +55,8 @@ export function UtopiaIntro({ buildings, step, onComplete, onSkip }: Props) {
   const [guide, setGuide] = useState<GuideStep>(() => (guidedThisLoad ? "done" : "welcome"));
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const nextMessageId = useRef(0);
+  const [overlayRef, overlaySize] = useElementSize<HTMLDivElement>();
+  const boxPlacement = utopiaBoxPlacement(overlaySize.width, overlaySize.height);
 
   const freeHandIds = HAND_IDS.filter((id) => !hands.some((h) => h.id === id));
   const allPlaced = freeHandIds.length === 0;
@@ -61,16 +65,16 @@ export function UtopiaIntro({ buildings, step, onComplete, onSkip }: Props) {
 
   // A click (or tap) anywhere moves the walkthrough on: the globe box goes to the hands box, the
   // hands box closes. Next frame, so the click that opened a box doesn't close it straight away.
+  const advanceGuide = () => setGuide((current) => NEXT_GUIDE[current]);
   useEffect(() => {
     if (guide !== "globe" && guide !== "hands") return;
-    const advance = () => setGuide((step) => (step === "globe" ? "hands" : step === "hands" ? "done" : step));
     let frame = requestAnimationFrame(() => {
-      window.addEventListener("pointerdown", advance, { once: true });
+      window.addEventListener("pointerdown", advanceGuide, { once: true });
       frame = 0;
     });
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("pointerdown", advance);
+      window.removeEventListener("pointerdown", advanceGuide);
     };
   }, [guide]);
 
@@ -121,6 +125,9 @@ export function UtopiaIntro({ buildings, step, onComplete, onSkip }: Props) {
         );
       })}
 
+      {/* Unpadded, so it measures the same box the globe sizes itself to. */}
+      <div ref={overlayRef} aria-hidden className="pointer-events-none absolute inset-0" />
+
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-between p-4 sm:p-6 lg:p-8">
         {/* The twist line shows on the clouds (CloudTransition), so the game's header leaves with the game. */}
         {step === "play" ? (
@@ -139,9 +146,12 @@ export function UtopiaIntro({ buildings, step, onComplete, onSkip }: Props) {
         <div className="pointer-events-auto relative flex h-24 items-end justify-center">
           <AnimatePresence>
             {guide === "hands" && !locked && (
+              // Right above the tray it explains, so no Next button: placing a hand (or any click) closes it.
               <CoachMark key="hands" pointing="down" className="bottom-full mb-4">
-                Drag a hand onto a building, or tap the building. You have {HANDS_PER_INTRO} hands, and a building
-                can take several.
+                <p>
+                  Drag a hand onto a building, or tap the building. You have {HANDS_PER_INTRO} hands, and a building
+                  can take several.
+                </p>
               </CoachMark>
             )}
           </AnimatePresence>
@@ -151,34 +161,26 @@ export function UtopiaIntro({ buildings, step, onComplete, onSkip }: Props) {
                 <HandTray freeHandIds={freeHandIds} total={HANDS_PER_INTRO} onDrop={place} onHover={setHovered} />
               </motion.div>
             )}
-            {!locked && allPlaced && (
-              <motion.button
-                key="reveal"
-                type="button"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.32, ease: EASE_OUT }}
-                onClick={() => setShowArchetype(true)}
-                className={buttonClasses("solid", "lg")}
-              >
-                See my archetype
-              </motion.button>
-            )}
           </AnimatePresence>
         </div>
       </div>
 
-      {/* In the free sky left of the globe, pointing at it: it doesn't cover any building. */}
+      {/* Once every hand is placed, a popup over the globe opens the archetype. Taking a hand back
+          hides it and the tray returns. */}
       <AnimatePresence>
-        {guide === "globe" && (
-          <CoachMark
-            key="globe"
-            pointing="right"
-            className="top-1/2 left-4 -translate-y-1/2 sm:left-6 lg:left-12"
-          >
-            This is your utopia. Place helping hands on the places that matter most to you, and we&apos;ll show you
-            real projects that build exactly that.
+        {!locked && allPlaced && (
+          <div key="reveal" className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
+            <ArchetypeReveal onReveal={() => setShowArchetype(true)} />
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Hugging the globe's outline, pointing at it, so it's the first thing the donor reads. */}
+      <AnimatePresence>
+        {guide === "globe" && boxPlacement && (
+          <CoachMark key="globe" pointing={boxPlacement.pointing} style={boxPlacement.style} onNext={advanceGuide}>
+            <p className="font-display text-lg font-bold">This is your utopia. Where is help needed most?</p>
+            <p className="text-fg-muted">Real charities are waiting behind every place you build.</p>
           </CoachMark>
         )}
       </AnimatePresence>

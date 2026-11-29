@@ -23,7 +23,7 @@ export function ImpactDashboard({ archetype, refreshKey, visible }: { archetype:
   const enter = { opacity: visible ? 1 : 0, x: visible ? 0 : 32 };
   return (
     <div id="impact-dashboard" role="tabpanel" aria-labelledby="impact-tab" inert={!visible} aria-hidden={!visible} className={`absolute inset-x-0 top-36 bottom-0 z-10 overflow-y-auto overscroll-contain sm:top-24 ${visible ? "pointer-events-auto" : "pointer-events-none"}`}>
-      <div className="ml-auto w-11/12 max-w-6xl space-y-4 px-4 pb-6 sm:space-y-6 sm:px-6 md:w-5/6 lg:px-8">
+      <div className="ml-auto w-11/12 space-y-4 px-4 pb-6 sm:space-y-6 sm:px-6 md:w-5/6 md:pl-4 lg:pr-8">
         <motion.section initial={{ opacity: 0, x: 32 }} animate={enter} transition={{ duration: reduceMotion ? 0 : visible ? 0.45 : 0.2, delay: reduceMotion || !visible ? 0 : 0.1, ease: [0.22, 1, 0.36, 1] }} className="flex flex-wrap items-center justify-between gap-6 rounded-xl bg-surface p-6 text-fg shadow-md" aria-labelledby="impact-heading">
           <div>
             <h2 id="impact-heading" className="font-display text-2xl font-semibold">My Impact</h2>

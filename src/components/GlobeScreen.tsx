@@ -18,9 +18,10 @@ import {
   type CoinAmount,
   type DonationTarget,
 } from "@/lib/allocation";
-import { planFlow, type FlowPlan, type Landing } from "@/lib/flow";
+import { planFlow, type FlowPlan, type LatLng, type Landing } from "@/lib/flow";
 import { givenFromKey, givenKey } from "@/lib/given";
 import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
+import { layerMarkers, placeData, placeLayers, spreadMarkers, type SpreadView } from "@/lib/marker-spread";
 import { formatEur } from "@/lib/format";
 import { scopeLayers, toGlobeLayers } from "@/lib/globe-layers";
 import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
@@ -28,7 +29,7 @@ import { browse, chooseFilter, type BrowseSort, type BrowseView } from "@/lib/br
 import { toOrganizationTiles } from "@/lib/organization-row";
 import { toProjectTiles } from "@/lib/project-row";
 import { recommend } from "@/lib/recommendation";
-import { impactLine, landingCategories } from "@/lib/celebration";
+import { landingCategories } from "@/lib/celebration";
 import { paidLabel, paymentReceipt } from "@/lib/receipts";
 import { buildReview, toDonationItems } from "@/lib/review";
 import type { Checkout } from "@/lib/wallet-view";
@@ -166,7 +167,7 @@ function DonateLayer({
   const paidRef = useRef<{ receipt: FlowPlan["receipt"]; categories: Category[] } | null>(null);
   // The receipt in the wallet's middle: the fresh one, or one opened from the Receipts tab.
   const [shownReceipt, setShownReceipt] = useState<ShownReceipt | null>(null);
-  const [celebration, setCelebration] = useState<{ paidEur: number; impact: string | null; categories: Category[] } | null>(null);
+  const [celebration, setCelebration] = useState<{ paidEur: number; categories: Category[] } | null>(null);
   // Bumped when the thank-you closes: the receipt in the wallet glows once.
   const [receiptGlowKey, setReceiptGlowKey] = useState(0);
   const [walletTab, setWalletTab] = useState<WalletTab>("gift");
@@ -179,6 +180,10 @@ function DonateLayer({
   const [searchOpen, setSearchOpen] = useState(false);
   // The money flow after Send; `landed` once the gold has reached every destination.
   const [flow, setFlow] = useState<FlowPlan | null>(null);
+  // The spread (ADR 0007): the snapped camera it lays markers out for, and the shown positions a flight
+  // was planned on. While that flight is set they hold, so no marker moves under an arc or its ring.
+  const [spreadView, setSpreadView] = useState<SpreadView | null>(null);
+  const [shownAtFlightStart, setShownAtFlightStart] = useState<ReadonlyMap<string, LatLng> | null>(null);
   const [landed, setLanded] = useState(false);
   // The rivers have reached their destinations: pins fill and grow then, before the rings close.
   const [arrived, setArrived] = useState(false);
@@ -254,7 +259,7 @@ function DonateLayer({
     const paid = paidRef.current;
     if (!paid) return;
     setShownReceipt({ receipt: paid.receipt, date: new Date(), subtitle: "Every euro, traced.", fromHistory: false });
-    setCelebration({ paidEur: paid.receipt.total.amountEur, impact: impactLine(paid.receipt.rows), categories: paid.categories });
+    setCelebration({ paidEur: paid.receipt.total.amountEur, categories: paid.categories });
   }, []);
   const onCelebrationClose = useCallback(() => {
     setCelebration(null);
@@ -284,10 +289,16 @@ function DonateLayer({
         : allocatedKeys,
     [flow, allocatedKeys, auraProjectKeys],
   );
-  const layers = useMemo(
+  const scopedLayers = useMemo(
     () => scopeLayers(allLayers, view, { selected, allocatedKeys: keptKeys }),
     [allLayers, view, selected, keptKeys],
   );
+  // Only what the globe shows is spread (ADR 0007), so a marker the tab hides pushes nothing. While a
+  // flight is set, only the positions it was planned on count: a marker that joins it (a headquarters
+  // on the way) keeps its true spot, where its river runs.
+  const spreadAt = useMemo(() => spreadMarkers(layerMarkers(scopedLayers), spreadView), [scopedLayers, spreadView]);
+  const shownAt = flow && shownAtFlightStart ? shownAtFlightStart : spreadAt;
+  const layers = useMemo(() => placeLayers(scopedLayers, shownAt), [scopedLayers, shownAt]);
   const tiles = useMemo(() => {
     const ordered = focus?.selected.kind === "organization"
       ? [...shown.organizations.filter((o) => o.id === focus.selected.id), ...shown.organizations.filter((o) => o.id !== focus.selected.id)]
@@ -323,11 +334,12 @@ function DonateLayer({
   };
 
   // The demo payment: a short "Processing…" (no real money moves), the server records the gift, then
-  // the rivers flow. The flow is planned from the gift being paid, before the allocation is cleared.
+  // the rivers flow. The flow is planned from the gift being paid, before the allocation is cleared,
+  // on the shown positions, so the rivers end on the markers the donor sees.
   const onPay = async () => {
     setCheckout("processing");
     setPayError(null);
-    const plan = planFlow(review, data, origin);
+    const plan = planFlow(review, placeData(data, shownAt), origin);
     const [result] = await Promise.all([
       donor.send({ items: toDonationItems(review) }),
       new Promise((resolve) => setTimeout(resolve, reduceMotion ? 0 : PROCESSING_MS)),
@@ -344,6 +356,7 @@ function DonateLayer({
     setSelected(null);
     setLanded(false);
     setArrived(false);
+    setShownAtFlightStart(shownAt);
     setFlow(plan);
   };
 
@@ -466,6 +479,7 @@ function DonateLayer({
           landedKeys={landedKeys}
           origin={origin}
           onRealLookReady={onRealLookReady}
+          onSpreadViewChange={setSpreadView}
         />
       </div>
       <motion.div id="globe-panel" role="tabpanel" aria-labelledby="globe-tab" inert={impact} aria-hidden={impact} initial={false} animate={{ x: impact ? "-100%" : "0%", opacity: impact ? 0 : 1 }} transition={{ duration: reduceMotion ? 0 : 0.26, delay: reduceMotion || impact ? 0 : 0.12, ease: [0.4, 0, 0.2, 1] }} className="pointer-events-none absolute inset-0">
@@ -552,7 +566,6 @@ function DonateLayer({
             <ThankYouCelebration
               key="thanks"
               paidEur={celebration.paidEur}
-              impact={celebration.impact}
               categories={celebration.categories}
               archetype={archetype}
               onClose={onCelebrationClose}

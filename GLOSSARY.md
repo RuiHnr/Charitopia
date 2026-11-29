@@ -43,23 +43,19 @@ _Avoid_: scraping, import, sync
 ## Intro and profile
 
 **Utopia**:
-The blurred, featureless globe in the intro, where the user places helping hands on buildings before any real data appears.
+The intro globe: a playful texture with recognisable continents and no real data, where the donor drops buildings where help is needed most.
 _Avoid_: game, onboarding world
 
 **Building**:
-One of the six utopia places (school, forest, animal shelter, hospital, community center, aid station). Each stands for one category.
-_Avoid_: area, zone, slot
-
-**Helping hand**:
-The token the user drops onto a building in the intro. There are five, and they are never money.
-_Avoid_: coin, point, vote
+A place the donor drops onto the utopia, such as a school, forest, animal shelter, hospital, community center or aid station. It stands for one category at the spot where it was dropped. The donor places five, at most three of a kind, and never with money.
+_Avoid_: helping hand, token, pin (before the twist), area, zone
 
 **Archetype**:
-The donor profile derived from where the user placed the most helping hands, such as Bookworm or World Hugger.
+The donor profile derived from the category the donor built most (at least two buildings), such as Bookworm, or World Hugger when no category leads. Where the buildings stand doesn't change it.
 _Avoid_: personality type, MBTI, persona
 
 **Twist**:
-The moment the utopia turns into the real globe and its buildings become real project pins.
+The moment the utopia turns into the real globe and each building glides to its recommended project and becomes its pin.
 _Avoid_: reveal, transition (when meaning this specific moment)
 
 **Donor**:
@@ -119,15 +115,23 @@ _Avoid_: receipt, confirmation, summary card
 ## Globe
 
 **Pin**:
-A project's marker on the globe: a white disc with a ring and the category's icon, all grey. Once the donor has made a project donation to it, its ring and icon take the category colour and it grows with the euros given, slower and slower, up to a cap. That marks "I gave here", not "this project is done". An organization donation doesn't change any pin.
+A project's marker on the globe: a white disc with a ring and the category's icon, all grey. Once the donor has made a project donation to it, its ring and icon take the category colour and it becomes somewhat bigger, the same size whatever the amount. That marks "I gave here", not "this project is done". An organization donation doesn't change any pin. A pin shows roughly where its project is: the spread may move it slightly off the true location.
 _Avoid_: marker, dot, point (for projects); landmark, built (a funded project isn't finished)
+
+**Spread**:
+Pushing pins and headquarters that would overlap on screen slightly apart, by an amount that depends on how far the globe is zoomed out. Every marker stays visible and can still take a coin. The donor origin never moves.
+_Avoid_: cluster, jitter, declutter
 
 **Donor origin**:
 Where the donor's money starts: the browser's location if the donor shares it, otherwise Munich. The flight starts here, the real globe opens over it, and it marks the globe with a gold beacon labelled "You" (or "Munich").
 _Avoid_: home, start point, user location (in code)
 
+**Recommended project**:
+The real project a building leads to: the nearest project of the building's category that no other building has taken. Five buildings give five recommended projects.
+_Avoid_: match, suggestion, pick
+
 **Recommendation filter**:
-The toggle that limits the globe and the side panel to the categories the donor's archetype favours.
+The toggle that limits the globe and the side panel to the donor's recommended projects and the organizations that run them.
 _Avoid_: personalization, matching, for-you filter
 
 **Project card**:

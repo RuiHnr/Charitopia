@@ -281,7 +281,7 @@ export function BrowsePanel({
       )}
       <ul id="browse-tiles" role="tabpanel" aria-label={projects ? "Project tiles" : "Organization tiles"} className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto p-1">
         {projects
-          ? projectTiles.map((tile) => (
+          ? (recommendationOn ? projectTiles.slice(0, 3) : projectTiles).map((tile) => (
               <ProjectTileItem
                 key={tile.id}
                 tile={tile}
