@@ -130,6 +130,8 @@
   --depth-game:          inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 4px rgb(176 19 106 / 0.5), 0 6px 16px -2px rgb(214 31 127 / 0.5);
   --depth-game-hover:    inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 4px rgb(176 19 106 / 0.5), 0 10px 24px -4px rgb(214 31 127 / 0.6);
   --depth-game-pressed:  inset 0 2px 6px rgb(176 19 106 / 0.7), 0 1px 3px rgb(214 31 127 / 0.30);
+  /* The archetype popup: a pink ring and halo, so the white card stands off the sun-lit globe. */
+  --glow-game:           0 0 0 2px rgb(214 31 127 / 0.6), 0 0 44px 10px rgb(214 31 127 / 0.45), var(--elevation-lg);
   --depth-soft:          inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -2px 4px rgb(37 99 184 / 0.10), 0 2px 8px -2px rgb(37 99 184 / 0.25);
   --depth-soft-hover:    inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -2px 4px rgb(37 99 184 / 0.10), 0 6px 14px -4px rgb(37 99 184 / 0.35);
   --depth-soft-pressed:  inset 0 2px 4px rgb(37 99 184 / 0.18);
@@ -248,6 +250,7 @@
   --shadow-depth-game: var(--depth-game);
   --shadow-depth-game-hover: var(--depth-game-hover);
   --shadow-depth-game-pressed: var(--depth-game-pressed);
+  --shadow-glow-game: var(--glow-game);
   --shadow-depth-soft: var(--depth-soft);
   --shadow-depth-soft-hover: var(--depth-soft-hover);
   --shadow-depth-soft-pressed: var(--depth-soft-pressed);

@@ -20,7 +20,7 @@ export function ArchetypeReveal({ onReveal }: { onReveal: () => void }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      className="group pointer-events-auto flex w-full max-w-xs flex-col items-center gap-3 rounded-xl bg-surface px-8 py-7 text-center shadow-lg transition ease-out motion-safe:hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none"
+      className="group pointer-events-auto flex w-full max-w-xs flex-col items-center gap-3 rounded-xl bg-surface px-8 py-7 text-center shadow-glow-game transition ease-out motion-safe:hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none"
     >
       <span className={`flex size-14 items-center justify-center rounded-full ${depthLook.game}`}>
         <Sparkles className="size-7" aria-hidden />
