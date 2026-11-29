@@ -69,7 +69,8 @@ export function UtopiaIntro({ buildings, onBuildingsChange, spotAt, step, onComp
   const [guide, setGuide] = useState<GuideStep>(() => (guidedThisLoad ? "done" : "welcome"));
   const [bursts, setBursts] = useState<Burst[]>([]);
   const nextBurstId = useRef(0);
-  const [announcement, setAnnouncement] = useState("");
+  // `count` changes on every placement, so the same sentence twice in a row is still read out.
+  const [announcement, setAnnouncement] = useState({ text: "", count: 0 });
   const [overlayRef, overlaySize] = useElementSize<HTMLDivElement>();
   const boxPlacement = utopiaBoxPlacement(overlaySize.width, overlaySize.height);
 
@@ -115,10 +116,10 @@ export function UtopiaIntro({ buildings, onBuildingsChange, spotAt, step, onComp
     if (guide === "tray") setGuide("done");
     // The reward: hearts rise from where it landed, in its category color. Only for new buildings,
     // not moves or removals. Screen readers get the same moment as a sentence.
-    const look = BUILDINGS.find((b) => b.category === category);
-    if (look) {
-      setBursts((prev) => [...prev, { id: nextBurstId.current++, x: clientX, y: clientY, colorClass: look.iconClass }]);
-      setAnnouncement(placementAnnouncement(look.label, buildings.length + 1));
+    const placed = BUILDINGS.find((b) => b.category === category);
+    if (placed) {
+      setBursts((prev) => [...prev, { id: nextBurstId.current++, x: clientX, y: clientY, colorClass: placed.iconClass }]);
+      setAnnouncement((prev) => ({ text: placementAnnouncement(placed.label, buildings.length + 1), count: prev.count + 1 }));
     }
     return true;
   }
@@ -223,7 +224,8 @@ export function UtopiaIntro({ buildings, onBuildingsChange, spotAt, step, onComp
         <HeartBurst key={burst.id} burst={burst} onDone={() => setBursts((prev) => prev.filter((b) => b.id !== burst.id))} />
       ))}
       <p role="status" aria-live="polite" className="sr-only">
-        {step === "play" ? announcement : ""}
+        {/* A trailing no-break space on every other placement changes the text, so it is announced. */}
+        {step === "play" ? announcement.text + (announcement.count % 2 ? "\u00a0" : "") : ""}
       </p>
 
       <AnimatePresence>{guide === "welcome" && <WelcomeScreen key="welcome" onStart={startGame} />}</AnimatePresence>
