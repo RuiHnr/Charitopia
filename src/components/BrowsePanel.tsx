@@ -3,7 +3,7 @@
 import { ArrowDownAZ, Building2, Check, ChevronDown, CircleCheck, Globe, Hand, MapPin, Percent, Search, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { targetKey } from "@/lib/allocation";
-import type { BrowseSort, BrowseView } from "@/lib/browse";
+import type { BrowseSort, BrowseView, FilterChoice } from "@/lib/browse";
 import { formatPct } from "@/lib/format";
 import { ORGANIZATION_DROP_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { OrganizationTile } from "@/lib/organization-row";
@@ -132,7 +132,7 @@ type BrowsePanelProps = {
   projectTiles: ProjectTile[];
   selectedTypes: Category[];
   recommendationOn: boolean;
-  onFilterChange: (mode: "all" | "recommended" | "categories", categories: Category[]) => void;
+  onFilterChange: (choice: FilterChoice) => void;
   sort: BrowseSort;
   onSortChange: (sort: BrowseSort) => void;
   /** `targetKey`s with coins in the allocation; those tiles keep the gold ring until sent. */
@@ -191,10 +191,6 @@ export function BrowsePanel({
   }, [open]);
   const label = recommendationOn ? "Recommended" : selectedTypes.length ? selectedTypes.map((category) => CATEGORY_LABEL[category]).join(", ") : "All";
   const sortLabel = SORT_OPTIONS.find((option) => option.sort === sort)?.label ?? "";
-  function toggleCategory(category: Category) {
-    const next = selectedTypes.includes(category) ? selectedTypes.filter((value) => value !== category) : [...selectedTypes, category];
-    onFilterChange(next.length ? "categories" : "all", next);
-  }
   const projects = view === "projects";
   const empty = projects ? projectTiles.length === 0 : organizationTiles.length === 0;
   return (
@@ -283,7 +279,7 @@ export function BrowsePanel({
         <div id="organization-filters" role="group" aria-label="Filter and sort" className="absolute right-0 top-36 z-20 flex max-h-96 w-64 flex-col gap-1 overflow-y-auto rounded-xl bg-surface p-2 shadow-lg">
           {[{mode: "all" as const, label: "All", icon: Globe}, {mode: "recommended" as const, label: "Recommended", icon: Sparkles}].map(({mode, label: option, icon: Icon}) => {
             const selected = mode === "recommended" ? recommendationOn : !recommendationOn && selectedTypes.length === 0;
-            return <button key={mode} type="button" aria-pressed={selected} onClick={() => { onFilterChange(mode, []); setOpen(false); trigger.current?.focus(); }} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-left text-sm text-fg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            return <button key={mode} type="button" aria-pressed={selected} onClick={() => { onFilterChange({ kind: mode }); setOpen(false); trigger.current?.focus(); }} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-left text-sm text-fg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <Icon aria-hidden className="size-5 text-primary" /><span className="flex-1">{option}</span>{selected && <Check aria-hidden className="size-4 text-primary" />}
             </button>;
           })}
@@ -292,7 +288,7 @@ export function BrowsePanel({
             <label key={category} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm text-fg hover:bg-muted focus-within:ring-2 focus-within:ring-ring">
               <Icon aria-hidden className={`size-5 ${iconClass}`} />
               <span className="flex-1">{CATEGORY_LABEL[category]}</span>
-              <input type="checkbox" checked={!recommendationOn && selectedTypes.includes(category)} onChange={() => toggleCategory(category)} className="size-4 accent-primary" />
+              <input type="checkbox" checked={!recommendationOn && selectedTypes.includes(category)} onChange={() => onFilterChange({ kind: "category", category })} className="size-4 accent-primary" />
             </label>
           ))}
           <p id="browse-sort-label" className="border-t border-border px-3 pt-2 text-xs text-fg-muted">Sort by</p>

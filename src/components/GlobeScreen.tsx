@@ -23,7 +23,7 @@ import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
 import { formatEur } from "@/lib/format";
 import { scopeLayers, toGlobeLayers } from "@/lib/globe-layers";
 import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
-import { browse, type BrowseSort, type BrowseView } from "@/lib/browse";
+import { browse, chooseFilter, type BrowseSort, type BrowseView } from "@/lib/browse";
 import { toOrganizationTiles } from "@/lib/organization-row";
 import { toProjectTiles } from "@/lib/project-row";
 import { recommend } from "@/lib/recommendation";
@@ -462,9 +462,10 @@ function DonateLayer({
             onViewChange={setView}
             selectedTypes={categories}
             recommendationOn={recommendationOn}
-            onFilterChange={(mode, next) => {
-              setCategories(next);
-              onRecommendationChange(mode === "recommended");
+            onFilterChange={(choice) => {
+              const next = chooseFilter({ recommendationOn, categories }, choice);
+              setCategories(next.categories);
+              onRecommendationChange(next.recommendationOn);
             }}
             sort={sort}
             onSortChange={setSort}

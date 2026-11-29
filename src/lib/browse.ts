@@ -17,6 +17,26 @@ export type BrowseOptions = {
   sort: BrowseSort;
 };
 
+/** What the donor picked in the filter popover. */
+export type FilterChoice = { kind: "all" } | { kind: "recommended" } | { kind: "category"; category: Category };
+export type FilterState = { recommendationOn: boolean; categories: Category[] };
+
+/**
+ * The filter after a choice (ADR 0005). Chosen categories replace the recommendation filter while any
+ * is chosen; unchecking the last one goes back to Recommended. Only the All button shows everything,
+ * because the twist promises "your utopia" and an empty selection is no request to leave it.
+ */
+export function chooseFilter(state: Readonly<FilterState>, choice: FilterChoice): FilterState {
+  if (choice.kind === "all") return { recommendationOn: false, categories: [] };
+  if (choice.kind === "recommended") return { recommendationOn: true, categories: [] };
+  // With Recommended on no category is checked, so a click starts a fresh selection.
+  const current = state.recommendationOn ? [] : state.categories;
+  const categories = current.includes(choice.category)
+    ? current.filter((c) => c !== choice.category)
+    : [...current, choice.category];
+  return categories.length ? { recommendationOn: false, categories } : { recommendationOn: true, categories: [] };
+}
+
 /** Keeps projects in `categories` and the organizations that still have one of them. */
 export function filterByCategories(data: GlobeData, categories: readonly Category[]): GlobeData {
   if (categories.length === 0) return data;
