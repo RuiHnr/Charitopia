@@ -77,7 +77,7 @@ function StackCoin({
     // The outer layer places the coin in the stack: a refill lifts the coins already there one step
     // while the new one fades in at the bottom. The inner layer is what the donor drags.
     <motion.div
-      className={`absolute bottom-0 ${dragging ? "z-20" : top ? "z-10" : ""}`}
+      className={`absolute bottom-0 ${dragging ? "z-50" : top ? "z-10" : ""}`}
       initial={{ y: STACK_STEP_PX, opacity: 0 }}
       animate={{ y: -slot * STACK_STEP_PX, opacity: 1 }}
       transition={{ duration: 0.24, ease: EASE_OUT }}

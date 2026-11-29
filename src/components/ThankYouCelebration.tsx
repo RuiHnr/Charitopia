@@ -81,8 +81,6 @@ function useCountUp(target: number, enabled: boolean): number {
 
 type ThankYouCelebrationProps = {
   paidEur: number;
-  /** "That's about 2.8 × tree …", or null when nothing has an impact unit. */
-  impact: string | null;
   categories: Category[];
   archetype: ArchetypeId | null;
   onClose: () => void;
@@ -90,11 +88,11 @@ type ThankYouCelebrationProps = {
 
 /**
  * The reward once the money has landed: a dimmed screen, a burst of coins and hearts, a checkmark
- * that draws itself, the amount counting up, what it buys and the donor's archetype. One short
+ * that draws itself, the amount counting up, a closing line and the donor's archetype. One short
  * burst, then calm. Closes with its button, Escape or a click beside it. Reduced motion: no burst,
  * no counting; everything simply appears.
  */
-export function ThankYouCelebration({ paidEur, impact, categories, archetype, onClose }: ThankYouCelebrationProps) {
+export function ThankYouCelebration({ paidEur, categories, archetype, onClose }: ThankYouCelebrationProps) {
   const reduceMotion = useReducedMotion() ?? false;
   const shownEur = useCountUp(paidEur, !reduceMotion);
   const copy = archetype ? ARCHETYPE_COPY[archetype] : null;
@@ -167,7 +165,7 @@ export function ThankYouCelebration({ paidEur, impact, categories, archetype, on
           </p>
         </div>
 
-        {impact && <p className="text-sm text-fg-muted">{impact}</p>}
+        <p className="text-sm text-fg-muted">One step closer to utopia!</p>
 
         {copy && (
           <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm font-medium text-fg">
@@ -177,7 +175,7 @@ export function ThankYouCelebration({ paidEur, impact, categories, archetype, on
         )}
 
         <Button variant="solid" size="lg" ringOffset="surface" onClick={onClose} autoFocus className="mt-2 w-full">
-          See where it went
+          Continue
         </Button>
       </motion.section>
     </motion.div>

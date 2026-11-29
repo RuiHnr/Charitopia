@@ -90,7 +90,7 @@ export function GivingPanel({
     <section
       ref={panelRef}
       aria-label="Wallet"
-      className="pointer-events-auto absolute inset-x-4 bottom-4 flex max-h-1/2 flex-col gap-4 overflow-hidden rounded-xl bg-surface p-4 shadow-md sm:inset-x-auto sm:top-24 sm:bottom-4 sm:left-4 sm:max-h-none sm:w-90 sm:p-5"
+      className="pointer-events-auto absolute inset-x-4 bottom-4 flex max-h-1/2 flex-col gap-4 rounded-xl bg-surface p-4 shadow-md sm:inset-x-auto sm:top-24 sm:bottom-4 sm:left-4 sm:max-h-none sm:w-90 sm:p-5"
     >
       {/* Phones: the card would eat the sheet, so the gift total shows in the button instead. */}
       <div className="hidden sm:block">
