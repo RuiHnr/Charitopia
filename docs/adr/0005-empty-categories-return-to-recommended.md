@@ -5,3 +5,5 @@
 We rejected treating an empty selection as All, which was the old behavior: the donor unchecked a box and lost the recommendation without pressing anything that said All.
 
 **Starting point.** Every flight starts in Munich (`MUNICH` in `src/lib/flow.ts`, 48.137° N, 11.575° E). The intro camera looks at Europe near Munich (`INTRO_CENTER`), and the real globe starts (after the twist, a skip or a reload) on Munich's meridian at 30° N (`OVERVIEW`), so Munich sits just above the center. We rejected centering exactly on Munich: at the overview altitude it pushes the projects in Malawi, Mozambique and Bangladesh to the edge of the globe.
+
+_Update:_ the starting point now follows the donor origin, which is Munich only until the browser shares a location ([ADR 0006](0006-donor-origin-live-location-munich-fallback.md)). For Munich, the start view stays as described here.

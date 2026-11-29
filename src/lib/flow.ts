@@ -1,17 +1,17 @@
 import type { Review, ReviewRow } from "./review.ts";
 import type { GlobeData } from "./types.ts";
 
-// The money flow after "Send" (GLOSSARY: Flight): golden rivers from Munich to each headquarters,
+// The money flow after "Send" (GLOSSARY: Flight): golden rivers from the donor origin to each headquarters,
 // where the admin share drops off, then on to the projects. Pure data, so it is tested in node.
 
 export type LatLng = { lat: number; lng: number };
 export type View = LatLng & { altitude: number };
 
-/** Every donation starts here (concept.md › Globe: the arc start is fixed in Munich). */
+/** The default donor origin: flights start here unless the browser shares a live location (ADR 0006). */
 export const MUNICH: LatLng = { lat: 48.137, lng: 11.575 };
 /** Milliseconds for each step of the flow, in order: brisk, about four seconds once it flows. */
 export const FLOW_TIMING = {
-  /** Only if Munich isn't clearly on screen: the camera first brings the source into view. */
+  /** Only if the origin isn't clearly on screen: the camera first brings the source into view. */
   approachMs: 900,
   toHeadquartersMs: 1000,
   /** At the headquarters: the admin share drops off. */
@@ -66,6 +66,8 @@ export type AuraPin = { projectId: string; at: LatLng; angleDeg: number };
 export type Aura = { organizationId: string; at: LatLng; pins: AuraPin[] };
 
 export type FlowPlan = {
+  /** Where the money starts: the donor origin when Send was pressed. */
+  origin: LatLng;
   legs: RiverLeg[];
   chips: AdminChip[];
   landings: Landing[];
@@ -84,7 +86,8 @@ const toVec = ({ lat, lng }: LatLng): Vec => [
 const toLatLng = ([x, y, z]: Vec): LatLng => ({ lat: Math.atan2(z, Math.hypot(x, y)) / RAD, lng: Math.atan2(y, x) / RAD });
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** Angle between two places, in degrees. */
-const angleBetween = (a: LatLng, b: LatLng) => Math.acos(Math.min(1, Math.max(-1, dot(toVec(a), toVec(b))))) / RAD;
+/** Great-circle angle between two places, in degrees. */
+export const angleBetween = (a: LatLng, b: LatLng) => Math.acos(Math.min(1, Math.max(-1, dot(toVec(a), toVec(b))))) / RAD;
 
 /** Points along the shortest path on the globe, about every 2°, so the river hugs the surface. */
 export function greatCircle(from: LatLng, to: LatLng, minSteps = 8): LatLng[] {
@@ -238,7 +241,7 @@ export function riverCourse(from: LatLng, to: LatLng, seed: string): LatLng[] {
 
 /** Every river is equally wide, whatever the amount: the receipt carries the numbers. */
 const RIVER_WIDTH_PX = 3;
-/** Below this a headquarters counts as "in Munich": no first river, the money is already there. */
+/** Below this a headquarters counts as "at the origin": no first river, the money is already there. */
 const SAME_PLACE_DEG = 0.5;
 
 const cents = (eur: number) => Math.round(eur * 100) / 100;
@@ -325,7 +328,7 @@ export function pointAlong(points: LatLng[], t: number): LatLng {
 }
 
 /** Turns the review the donor just sent into rivers, admin chips, landings and the receipt. */
-export function planFlow(review: Review, data: GlobeData): FlowPlan {
+export function planFlow(review: Review, data: GlobeData, origin: LatLng = MUNICH): FlowPlan {
   const projects = new Map(data.projects.map((p) => [p.id, p]));
   const organizations = new Map(data.organizations.map((o) => [o.id, o]));
   const hqOf = (id: string): LatLng | null => {
@@ -335,7 +338,7 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
   const organizationIdOf = (row: ReviewRow) =>
     row.target.kind === "project" ? projects.get(row.target.id)?.organizationId : row.target.id;
 
-  // One river per headquarters from Munich (donations through it merge), one chip per organization.
+  // One river per headquarters from the origin (donations through it merge), one chip per organization.
   const perOrganization = new Map<string, { amountEur: number; adminEur: number; adminSharePct: number }>();
   for (const row of review.rows) {
     const id = organizationIdOf(row);
@@ -353,9 +356,9 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
     if (!hq) continue;
     chips.push({ organizationId: id, at: hq, adminEur, adminSharePct });
     const widthPx = RIVER_WIDTH_PX;
-    if (angleBetween(MUNICH, hq) < SAME_PLACE_DEG) continue;
-    const shape = riverShape(MUNICH, hq, `hq:${id}`);
-    legs.push({ id: `hq:${id}`, stage: "toHeadquarters", from: MUNICH, to: hq, amountEur, widthPx, shape, points: riverAt(shape, 0) });
+    if (angleBetween(origin, hq) < SAME_PLACE_DEG) continue;
+    const shape = riverShape(origin, hq, `hq:${id}`);
+    legs.push({ id: `hq:${id}`, stage: "toHeadquarters", from: origin, to: hq, amountEur, widthPx, shape, points: riverAt(shape, 0) });
   }
 
   const landings: Landing[] = [];
@@ -402,5 +405,5 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
     auras.push({ organizationId: landing.id, at, pins });
   }
 
-  return { legs, chips, landings, auras, receipt: { rows, total: review.total } };
+  return { origin, legs, chips, landings, auras, receipt: { rows, total: review.total } };
 }

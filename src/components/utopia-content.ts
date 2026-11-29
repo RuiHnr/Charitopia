@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 // Relative with .ts, not "@/": node --test (utopia-content.test.ts) loads this file and has no alias.
 import { MUNICH } from "../lib/flow.ts";
+import { overviewFor } from "../lib/origin.ts";
 import type { ArchetypeId, Category } from "@/lib/types";
 
 // Tailwind only ships classes it can see written out in full, so category classes are spelled out here.
@@ -40,11 +41,11 @@ export function introAltitude(width: number, height: number): number {
   return 1 / Math.sin(Math.atan(tanTheta)) - 1;
 }
 /**
- * Where the real globe starts (after the twist, a skip or a reload): on Munich's meridian, where every
- * donation's flight starts, pulled back and a little south so the demo projects in Africa and the
- * Middle East stay in view and Munich sits just above the center (ADR 0005).
+ * Where the real globe starts (after the twist, a skip or a reload) for the default origin, Munich:
+ * on its meridian, pulled back and a little south so the demo projects in Africa and the Middle East
+ * stay in view (ADR 0005). A live origin moves it with `overviewFor` (ADR 0006).
  */
-export const OVERVIEW = { lat: 30, lng: MUNICH.lng, altitude: 2.3 };
+export const OVERVIEW = overviewFor(MUNICH);
 
 export type Building = {
   category: Category;

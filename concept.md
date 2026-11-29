@@ -78,7 +78,7 @@ As simple as possible: archetypes only, no axes or scores.
   - the admin share with its source
   - a link to the real project page
 - **Search** (top right) finds organizations and projects. Picking a result flies the camera to it.
-- The arc start is fixed in Munich. The camera auto-fits to all destinations. With reduced motion, pins fade in and the globe doesn't auto-rotate.
+- The arc starts at the donor origin: the browser's location if the donor shares it, otherwise Munich ([ADR 0006](docs/adr/0006-donor-origin-live-location-munich-fallback.md)). The camera auto-fits to all destinations. With reduced motion, pins fade in and the globe doesn't auto-rotate.
 
 ### Donating
 
