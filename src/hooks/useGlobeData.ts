@@ -14,11 +14,19 @@ type GlobeDataState =
   | { status: "error" }
   | { status: "ready"; data: GlobeData };
 
+/**
+ * The projects and organizations, kept for the whole page visit: they don't change while the app is
+ * open, so switching back from My Impact shows the globe at once instead of loading it again.
+ */
+let cached: GlobeData | null = null;
+
 export function useGlobeData(): GlobeDataState & { retry: () => void } {
-  const [state, setState] = useState<GlobeDataState>({ status: "loading" });
+  const [state, setState] = useState<GlobeDataState>(() => (cached ? { status: "ready", data: cached } : { status: "loading" }));
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    // Already loaded this visit (a retry always loads again).
+    if (cached && attempt === 0) return;
     // Set on unmount/retry so a stale request never overwrites newer state.
     let cancelled = false;
     const controller = new AbortController();
@@ -29,6 +37,7 @@ export function useGlobeData(): GlobeDataState & { retry: () => void } {
       .then(async (res) => {
         if (!res.ok) throw new Error(`GET /api/globe returned ${res.status}`);
         const { data } = responseSchema.parse(await res.json());
+        cached = data;
         if (!cancelled) setState({ status: "ready", data });
       })
       .catch((err: unknown) => {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
-import type { DonationRequest } from "@/lib/donations";
+import { TOP_UP_EUR, type DonationRequest } from "@/lib/donations";
 import type { DonorState } from "@/lib/types";
 
 const TIMEOUT_MS = 8000;
@@ -34,29 +34,46 @@ async function call(url: string, init: RequestInit = {}): Promise<DonorState | {
   }
 }
 
+/**
+ * The last known donor state, kept for the whole page visit: returning to the globe shows the wallet
+ * at once (no skeleton) while a fresh copy loads quietly in the background.
+ */
+let cached: DonorState | null = null;
+
 /** The anonymous donor's wallet and funded projects, plus the actions that change them. */
 export function useDonor() {
-  const [state, setState] = useState<DonorStatus>({ status: "loading" });
+  const [state, setState] = useState<DonorStatus>(() => (cached ? { status: "ready", donor: cached } : { status: "loading" }));
   const [attempt, setAttempt] = useState(0);
+
+  const settle = useCallback((donor: DonorState) => {
+    cached = donor;
+    setState({ status: "ready", donor });
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
-    setState({ status: "loading" });
+    // With a cached copy on screen, refresh quietly instead of flashing the skeleton.
+    if (!cached) setState({ status: "loading" });
     void call("/api/donor").then((result) => {
       if (cancelled) return;
-      setState("message" in result ? { status: "error" } : { status: "ready", donor: result });
+      if ("message" in result) {
+        if (!cached) setState({ status: "error" });
+      } else settle(result);
     });
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, settle]);
 
-  const run = useCallback(async (url: string, init: RequestInit): Promise<ActionResult> => {
-    const result = await call(url, init);
-    if ("message" in result) return { ok: false, message: result.message };
-    setState({ status: "ready", donor: result });
-    return { ok: true };
-  }, []);
+  const run = useCallback(
+    async (url: string, init: RequestInit): Promise<ActionResult> => {
+      const result = await call(url, init);
+      if ("message" in result) return { ok: false, message: result.message };
+      settle(result);
+      return { ok: true };
+    },
+    [settle],
+  );
 
   const send = useCallback(
     (request: DonationRequest) =>
@@ -67,7 +84,15 @@ export function useDonor() {
       }),
     [run],
   );
-  const topUp = useCallback(() => run("/api/donor/top-up", { method: "POST" }), [run]);
+  // Optimistic: the demo money is in the wallet the moment the button is pressed; the server's answer
+  // replaces it, and a failure puts the old balance back.
+  const topUp = useCallback(async () => {
+    const before = cached;
+    if (before) settle({ ...before, walletEur: before.walletEur + TOP_UP_EUR });
+    const result = await run("/api/donor/top-up", { method: "POST" });
+    if (!result.ok && before) settle(before);
+    return result;
+  }, [run, settle]);
   const reset = useCallback(() => run("/api/donor", { method: "DELETE" }), [run]);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 

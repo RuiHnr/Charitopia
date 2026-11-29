@@ -29,7 +29,7 @@ import { toProjectTiles } from "@/lib/project-row";
 import { recommend } from "@/lib/recommendation";
 import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
 import type { SearchResult } from "@/lib/search";
-import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, Organization, PlacedHand } from "@/lib/types";
+import type { ArchetypeId, Category, DonorProfile, DonorState, GlobeData, GlobeLayers, Organization, PlacedHand } from "@/lib/types";
 import { BrowsePanel } from "./BrowsePanel";
 import { CoinWallet } from "./CoinWallet";
 import { FlowReceipt } from "./FlowReceipt";
@@ -177,7 +177,20 @@ function DonateLayer({
   }, [message]);
 
   const walletEur = donor.status === "ready" ? donor.donor.walletEur : 0;
-  const given = donor.status === "ready" ? donor.donor : undefined;
+  // Only the euros given shape the globe. Keyed by content: a top-up (or a background refresh) brings
+  // a new donor object with the same amounts, which must not rebuild every pin and headquarters.
+  const givenKey =
+    donor.status === "ready"
+      ? JSON.stringify([donor.donor.givenByProjectEur, donor.donor.givenByOrganizationEur])
+      : null;
+  const given = useMemo(
+    (): Pick<DonorState, "givenByProjectEur" | "givenByOrganizationEur"> | undefined => {
+      if (!givenKey) return undefined;
+      const [givenByProjectEur, givenByOrganizationEur] = JSON.parse(givenKey) as [Record<string, number>, Record<string, number>];
+      return { givenByProjectEur, givenByOrganizationEur };
+    },
+    [givenKey],
+  );
   // What the globe and the side panel show, so pins, headquarters and tiles always agree. Review,
   // names and search keep the full `data`, so coins on a target the filter hides still count and
   // search still finds everything.

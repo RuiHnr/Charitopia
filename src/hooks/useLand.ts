@@ -16,10 +16,14 @@ const landSchema = z.object({
 export type LandFeature = z.infer<typeof landSchema>["features"][number];
 
 /** Land polygons for the globe; an empty list (plain ocean) when the file is missing or broken. */
+/** The parsed shapes, kept for the whole page visit: returning to the globe doesn't parse ~0.5 MB again. */
+let cached: LandFeature[] | null = null;
+
 export function useLand(): LandFeature[] {
-  const [land, setLand] = useState<LandFeature[]>([]);
+  const [land, setLand] = useState<LandFeature[]>(() => cached ?? []);
 
   useEffect(() => {
+    if (cached) return;
     let cancelled = false;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -29,6 +33,7 @@ export function useLand(): LandFeature[] {
         if (res.status === 404) return; // file missing: plain ocean is the fallback
         if (!res.ok) throw new Error(`GET ${LAND_GEOJSON_URL} returned ${res.status}`);
         const { features } = landSchema.parse(await res.json());
+        cached = features;
         if (!cancelled) setLand(features);
       })
       .catch((err: unknown) => {
