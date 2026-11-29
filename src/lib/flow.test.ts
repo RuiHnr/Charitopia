@@ -261,3 +261,17 @@ test("a headquarters at the live origin has no first river", () => {
   assert.equal(flow.legs.filter((l) => l.stage === "toHeadquarters").length, 0);
   assert.equal(flow.chips.length, 1);
 });
+
+test("an organization donation sends an aura from its headquarters over its own projects, nearest first", () => {
+  const { auras } = plan([["organization", "bonn", 20]]);
+  assert.equal(auras.length, 1);
+  assert.deepEqual(auras[0]?.at, { lat: 50.7, lng: 7.1 });
+  // Kenya is closer to Bonn than Malawi; Munich's projects never pulse.
+  assert.deepEqual(auras[0]?.pins.map((p) => p.projectId), ["kenya", "malawi"]);
+});
+
+test("only organization donations send an aura, one per organization", () => {
+  assert.deepEqual(plan([["project", "malawi", 20]]).auras, []);
+  const { auras } = plan([["organization", "bonn", 10], ["project", "peru", 5], ["organization", "munich", 5], ["organization", "bonn", 5]]);
+  assert.deepEqual(auras.map((a) => a.organizationId), ["bonn", "munich"]);
+});

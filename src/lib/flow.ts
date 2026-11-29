@@ -56,12 +56,22 @@ export type ReceiptRow = {
   impact: string | null;
 };
 
+/** One of the organization's projects the aura passes, `angleDeg` from the headquarters. */
+export type AuraPin = { projectId: string; at: LatLng; angleDeg: number };
+
+/**
+ * After an organization donation lands at the headquarters, a wave spreads from it across the globe
+ * and each of the organization's projects pulses as the front passes (nearest first).
+ */
+export type Aura = { organizationId: string; at: LatLng; pins: AuraPin[] };
+
 export type FlowPlan = {
   /** Where the money starts: the donor origin when Send was pressed. */
   origin: LatLng;
   legs: RiverLeg[];
   chips: AdminChip[];
   landings: Landing[];
+  auras: Aura[];
   receipt: { rows: ReceiptRow[]; total: Review["total"] };
 };
 
@@ -254,15 +264,24 @@ function middleOf(points: LatLng[]): LatLng {
  * Where the camera looks to follow the rivers: the middle of their heads, pulled back just far enough
  * to keep them in view, but never past FOLLOW_MAX_ALTITUDE (heads far apart may leave the view).
  */
-export function followView(heads: LatLng[]): View {
+export function followView(heads: LatLng[], middle?: LatLng): View {
   const points = heads.length ? heads : [MUNICH];
-  const middle = middleOf(points);
+  middle ??= middleOf(points);
   const spread = Math.max(...points.map((p) => angleBetween(middle, p)));
   // The horizon of a camera at altitude a sits at acos(1 / (1 + a)). Heads near the horizon sit at the
   // globe's rim, so keep the farthest one at about half the horizon angle: comfortably in view.
   const horizon = Math.min(80, spread * 2 + 10) * RAD;
   const altitude = Math.min(FOLLOW_MAX_ALTITUDE, Math.max(FOLLOW_MIN_ALTITUDE, 1 / Math.cos(horizon) - 1));
   return { ...middle, altitude };
+}
+
+/**
+ * Where the camera looks while auras spread: halfway between each headquarters and its projects (so
+ * a headquarters isn't outvoted by many projects on another continent), zoomed out to show them.
+ */
+export function auraView(auras: Aura[]): View {
+  const middles = auras.map((a) => (a.pins.length ? middleOf([a.at, middleOf(a.pins.map((p) => p.at))]) : a.at));
+  return followView(auras.flatMap((a) => [a.at, ...a.pins.map((p) => p.at)]), middleOf(middles));
 }
 
 /** One step of a smooth camera glide: `k` of the way from `current` to `target`, the short way round. */
@@ -279,6 +298,27 @@ export function stepView(current: View, target: View, k: number): View {
     lng,
     altitude: current.altitude + (target.altitude - current.altitude) * k,
   };
+}
+
+/**
+ * The aura's wave front: the circle `angleDeg` from `center` on the globe, as `n` points plus the
+ * first again to close the loop.
+ */
+export function auraFront(center: LatLng, angleDeg: number, n = 128): LatLng[] {
+  const c = toVec(center);
+  // Any two directions at right angles to the centre span the circle's plane.
+  const helper: Vec = Math.abs(c[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  const e1Raw: Vec = [helper[1] * c[2] - helper[2] * c[1], helper[2] * c[0] - helper[0] * c[2], helper[0] * c[1] - helper[1] * c[0]];
+  const e1Length = Math.hypot(...e1Raw);
+  const e1: Vec = [e1Raw[0] / e1Length, e1Raw[1] / e1Length, e1Raw[2] / e1Length];
+  const e2: Vec = [c[1] * e1[2] - c[2] * e1[1], c[2] * e1[0] - c[0] * e1[2], c[0] * e1[1] - c[1] * e1[0]];
+  const cos = Math.cos(angleDeg * RAD);
+  const sin = Math.sin(angleDeg * RAD);
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const phi = ((i % n) / n) * Math.PI * 2;
+    const [kc, k1, k2] = [cos, Math.cos(phi) * sin, Math.sin(phi) * sin];
+    return toLatLng([c[0] * kc + e1[0] * k1 + e2[0] * k2, c[1] * kc + e1[1] * k1 + e2[1] * k2, c[2] * kc + e1[2] * k1 + e2[2] * k2]);
+  });
 }
 
 /** The point `t` (0..1) of the way along a river's points: where its head is. */
@@ -353,5 +393,17 @@ export function planFlow(review: Review, data: GlobeData, origin: LatLng = MUNIC
     });
   }
 
-  return { origin, legs, chips, landings, receipt: { rows, total: review.total } };
+  const auras: Aura[] = [];
+  for (const landing of landings) {
+    if (landing.kind !== "organization" || auras.some((a) => a.organizationId === landing.id)) continue;
+    const at = hqOf(landing.id);
+    if (!at) continue;
+    const pins = data.projects
+      .filter((p) => p.organizationId === landing.id)
+      .map((p) => ({ projectId: p.id, at: { lat: p.lat, lng: p.lng }, angleDeg: angleBetween(at, p) }))
+      .sort((a, b) => a.angleDeg - b.angleDeg);
+    auras.push({ organizationId: landing.id, at, pins });
+  }
+
+  return { origin, legs, chips, landings, auras, receipt: { rows, total: review.total } };
 }
