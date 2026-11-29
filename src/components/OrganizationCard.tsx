@@ -7,6 +7,7 @@ import { usePinAnchor, useCardFocus } from "@/hooks/useDetailCard";
 import { organizationInitials } from "@/lib/organization-row";
 import { organizationProfiles } from "@/lib/organization-profiles";
 import { projectSharePct } from "@/lib/format";
+import { DETAIL_CARD_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { Organization, Project } from "@/lib/types";
 import { OrganizationLogo } from "./OrganizationLogo";
 import { ProjectSharePill } from "./ProjectSharePill";
@@ -37,7 +38,9 @@ export function OrganizationCard({ organization, projects, avoidRef, sideAvoidRe
     <div
       ref={positionerRef}
       data-hidden=""
-      className="absolute top-0 left-0 z-10 w-72 transition-opacity duration-200 ease-out data-hidden:pointer-events-none data-hidden:opacity-0 sm:w-96"
+      // A coin drop target like its pin and tile: the coin sets data-active while it hovers (see CoinTray).
+      {...{ [ORGANIZATION_DROP_ATTRIBUTE]: organization.id, [DETAIL_CARD_ATTRIBUTE]: "" }}
+      className="group absolute top-0 left-0 z-10 w-72 transition-opacity duration-200 ease-out data-hidden:pointer-events-none data-hidden:opacity-0 sm:w-96"
     >
       <motion.div
         initial={{ opacity: 0, y: 6 }}
@@ -52,7 +55,7 @@ export function OrganizationCard({ organization, projects, avoidRef, sideAvoidRe
           role="dialog"
           aria-labelledby={titleId}
           tabIndex={-1}
-          className="relative overflow-y-auto overscroll-contain rounded-xl bg-surface p-4 text-fg shadow-md outline-none sm:p-6"
+          className="relative transition-[scale,box-shadow] duration-200 ease-out group-data-active:scale-[1.03] group-data-active:ring-2 group-data-active:ring-accent overflow-y-auto overscroll-contain rounded-xl bg-surface p-4 text-fg shadow-md outline-none sm:p-6"
         >
           <Button variant="raised" size="icon" ringOffset="surface" onClick={onClose} aria-label="Close organization card" className="absolute top-2 right-2">
             <X className="size-5" aria-hidden />

@@ -7,6 +7,7 @@ import { useRef, type RefObject } from "react";
 import { useProjectDetails, type ProjectDetailsResult } from "@/hooks/useProjectDetails";
 import { usePinAnchor, useCardFocus } from "@/hooks/useDetailCard";
 import { formatEur, projectSharePct } from "@/lib/format";
+import { DETAIL_CARD_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { Organization, Project, ProjectDetails } from "@/lib/types";
 import { Button } from "./ui/Button";
 import { buttonClasses } from "./ui/button-classes";
@@ -154,7 +155,9 @@ export function ProjectCard({ project, organization, funded, avoidRef, sideAvoid
     <div
       ref={positionerRef}
       data-hidden=""
-      className="absolute top-0 left-0 z-10 w-72 transition-opacity duration-200 ease-out data-hidden:pointer-events-none data-hidden:opacity-0 sm:w-96"
+      // A coin drop target like its pin and tile: the coin sets data-active while it hovers (see CoinTray).
+      {...{ [PROJECT_DROP_ATTRIBUTE]: project.id, [DETAIL_CARD_ATTRIBUTE]: "" }}
+      className="group absolute top-0 left-0 z-10 w-72 transition-opacity duration-200 ease-out data-hidden:pointer-events-none data-hidden:opacity-0 sm:w-96"
     >
       <motion.div
         initial={{ opacity: 0, y: 6 }}
@@ -168,7 +171,7 @@ export function ProjectCard({ project, organization, funded, avoidRef, sideAvoid
           role="dialog"
           aria-labelledby={titleId}
           tabIndex={-1}
-          className="relative overflow-y-auto overscroll-contain rounded-xl bg-surface text-fg shadow-md outline-none"
+          className="relative transition-[scale,box-shadow] duration-200 ease-out group-data-active:scale-[1.03] group-data-active:ring-2 group-data-active:ring-accent overflow-y-auto overscroll-contain rounded-xl bg-surface text-fg shadow-md outline-none"
         >
           {/* Phone uses the compact form: a thumbnail instead of the photo strip, so it fits above the pin. */}
           <div className="hidden sm:block">
