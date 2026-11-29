@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { donationRequestSchema, planDonations, walletBalance } from "./donations.ts";
+import { donationRequestSchema, MAX_ITEM_EUR, planDonations } from "./donations.ts";
 
 const projects = [
   { id: "proj-a", organizationId: "org-a" },
@@ -11,17 +11,15 @@ const organizations = [
   { id: "org-b", adminSharePct: 12.5 },
 ];
 
-test("the wallet starts at €50, grows with top-ups and shrinks with donations", () => {
-  assert.equal(walletBalance({ topUpEur: 0, donatedEur: 0 }), 50);
-  assert.equal(walletBalance({ topUpEur: 50, donatedEur: 35 }), 65);
-});
-
-test("the request body accepts project donations in whole coin multiples", () => {
-  assert.equal(
-    donationRequestSchema.safeParse({ items: [{ projectId: "proj-a", amountEur: 15 }] }).success,
-    true,
-  );
-  for (const amountEur of [0, -5, 7, 2.5]) {
+test("the request body accepts any whole-euro amount (custom coins), but no zero, negative or cents", () => {
+  for (const amountEur of [1, 7, 15, 500, MAX_ITEM_EUR]) {
+    assert.equal(
+      donationRequestSchema.safeParse({ items: [{ projectId: "proj-a", amountEur }] }).success,
+      true,
+      `amount ${amountEur} should be accepted`,
+    );
+  }
+  for (const amountEur of [0, -5, 2.5, MAX_ITEM_EUR + 1]) {
     assert.equal(
       donationRequestSchema.safeParse({ items: [{ projectId: "proj-a", amountEur }] }).success,
       false,
@@ -39,7 +37,7 @@ test("a valid request becomes one donation per item with the admin share snapsho
         { projectId: "proj-b", amountEur: 10 },
       ],
     },
-    { balanceEur: 50, projects, organizations },
+    { projects, organizations },
   );
 
   assert.deepEqual(result, {
@@ -51,19 +49,15 @@ test("a valid request becomes one donation per item with the admin share snapsho
   });
 });
 
-test("a request over the wallet balance is refused", () => {
-  const result = planDonations(
-    { items: [{ projectId: "proj-a", amountEur: 40 }, { projectId: "proj-b", amountEur: 20 }] },
-    { balanceEur: 50, projects, organizations },
-  );
-
-  assert.deepEqual(result, { ok: false, code: "insufficient_balance" });
+test("there is no balance: a large request is planned (the donor pays at send)", () => {
+  const result = planDonations({ items: [{ projectId: "proj-a", amountEur: 400 }, { projectId: "proj-b", amountEur: 300 }] }, { projects, organizations });
+  assert.equal(result.ok, true);
 });
 
 test("a request for an unknown project is refused", () => {
   const result = planDonations(
     { items: [{ projectId: "proj-x", amountEur: 5 }] },
-    { balanceEur: 50, projects, organizations },
+    { projects, organizations },
   );
 
   assert.deepEqual(result, { ok: false, code: "unknown_target" });
@@ -80,7 +74,7 @@ test("the request body accepts organization donations, but not an item with both
 test("an organization donation is stored without a project, with that organization's admin share", () => {
   const result = planDonations(
     { items: [{ organizationId: "org-b", amountEur: 20 }, { projectId: "proj-a", amountEur: 5 }] },
-    { balanceEur: 50, projects, organizations },
+    { projects, organizations },
   );
 
   assert.deepEqual(result, {
@@ -95,7 +89,7 @@ test("an organization donation is stored without a project, with that organizati
 test("a request for an unknown organization is refused", () => {
   const result = planDonations(
     { items: [{ organizationId: "org-x", amountEur: 5 }] },
-    { balanceEur: 50, projects, organizations },
+    { projects, organizations },
   );
 
   assert.deepEqual(result, { ok: false, code: "unknown_target" });

@@ -1,10 +1,16 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion, type PanInfo } from "motion/react";
-import { useRef, useState } from "react";
-import { COIN_AMOUNTS, stackHeight, type CoinAmount, type DonationTarget } from "@/lib/allocation";
-import { TOP_UP_EUR } from "@/lib/donations";
+import { useId, useRef, useState, type FormEvent } from "react";
+import {
+  COIN_AMOUNTS,
+  MAX_COIN_EUR,
+  MAX_STACK_HEIGHT,
+  MIN_COIN_EUR,
+  parseCoinAmount,
+  type CoinAmount,
+  type DonationTarget,
+} from "@/lib/allocation";
 import { formatEur } from "@/lib/format";
 import { dropTargetAt } from "@/lib/drop-target";
 import { Button } from "./ui/Button";
@@ -12,28 +18,29 @@ import { Button } from "./ui/Button";
 // Motion reports page coordinates; elementsFromPoint wants viewport ones.
 const targetUnder = (info: PanInfo) => dropTargetAt(info.point.x - window.scrollX, info.point.y - window.scrollY);
 
-// Size tells values apart before you read them (ADR 0003). All five fit one row of the 320px wallet.
-const COIN_SIZE: Record<CoinAmount, string> = {
+// Size tells values apart before you read them (ADR 0003). A custom coin is mid-sized.
+const COIN_SIZE: Record<number, string> = {
   5: "size-11",
   10: "size-11.5",
   20: "size-12",
   50: "size-13",
   100: "size-14",
 };
+const coinSize = (amountEur: CoinAmount) => COIN_SIZE[amountEur] ?? "size-12.5";
 // Each coin in a stack sits this far above the one below it. The stack's mt-2 reserves the offset of
 // the tallest stack (MAX_STACK_HEIGHT coins) so every stack shares a baseline.
 const STACK_STEP_PX = 4;
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 const coinClass = (amountEur: CoinAmount) =>
-  `${COIN_SIZE[amountEur]} relative flex items-center justify-center rounded-full shadow-depth-coin bg-coin-face`;
+  `${coinSize(amountEur)} relative flex items-center justify-center rounded-full shadow-depth-coin bg-coin-face`;
 
 /** The gold face's contents: an engraved inner ring and the value. */
 function CoinFace({ amountEur }: { amountEur: CoinAmount }) {
   return (
     <>
       <span aria-hidden className="absolute inset-1 rounded-full border border-coin-ring" />
-      <span aria-hidden className="text-base font-bold text-accent-fg tabular-nums text-shadow-coin">
+      <span aria-hidden className={`font-bold text-accent-fg tabular-nums text-shadow-coin ${amountEur >= 100 ? "text-sm" : "text-base"}`}>
         {formatEur(amountEur)}
       </span>
     </>
@@ -52,6 +59,7 @@ function StackCoin({
   /** 0 is the bottom of the stack. */
   slot: number;
   top: boolean;
+  /** While the donor pays or the money flows, coins don't drag. */
   disabled: boolean;
   onDropped: (target: DonationTarget) => void;
 }) {
@@ -77,11 +85,7 @@ function StackCoin({
       {top ? (
         <motion.div
           role="img"
-          aria-label={
-            disabled
-              ? `${formatEur(amountEur)} coin, more than is left in your wallet. Top up to use it.`
-              : `${formatEur(amountEur)} coin. Drag it onto a project pin or an organization.`
-          }
+          aria-label={`${formatEur(amountEur)} coin. Drag it onto a project pin or an organization.`}
           drag={!disabled}
           // Only a drop away from any target snaps back; a dropped coin unmounts where it landed.
           dragSnapToOrigin
@@ -95,8 +99,6 @@ function StackCoin({
             const target = targetUnder(info)?.target;
             if (target) onDropped(target);
           }}
-          // Sighted donors get the reason too (DESIGN.md §States: disabled needs a tooltip).
-          title={disabled ? "Top up to use this coin" : undefined}
           // touch-none: on phones the drag must move the coin, not scroll or rotate the globe.
           className={[
             coinClass(amountEur),
@@ -116,19 +118,19 @@ function StackCoin({
 }
 
 /**
- * A coin stack (GLOSSARY): the top coin drags, the coins below stay, and the height shows how many
- * of this coin the wallet still covers. None covered: one dimmed coin that doesn't drag.
+ * A coin stack (GLOSSARY): the top coin drags, the coins below stay, and a new one refills from the
+ * bottom. There's no wallet limit (the donor pays at send), so a stack is always full.
  */
 function CoinStack({
   amountEur,
-  availableEur,
+  disabled,
   onDrop,
 }: {
   amountEur: CoinAmount;
-  availableEur: number;
+  disabled: boolean;
   onDrop: (target: DonationTarget, amountEur: CoinAmount) => void;
 }) {
-  const height = stackHeight(amountEur, availableEur);
+  const height = MAX_STACK_HEIGHT;
   // Coins handed out so far. Keys count up from it, top first, so after a drop the dropped coin's key
   // is gone (it vanishes where it landed), the rest keep theirs and slide up a slot, and a new key
   // enters at the bottom when the wallet still covers it.
@@ -139,17 +141,14 @@ function CoinStack({
   };
 
   // Drawn bottom first so the top coin paints last.
-  const coins =
-    height === 0
-      ? [{ key: "empty", slot: 0, top: true }]
-      : Array.from({ length: height }, (_, i) => ({
-          key: String(taken + i),
-          slot: height - 1 - i,
-          top: i === 0,
-        })).reverse();
+  const coins = Array.from({ length: height }, (_, i) => ({
+    key: String(taken + i),
+    slot: height - 1 - i,
+    top: i === 0,
+  })).reverse();
 
   return (
-    <div className={`relative mt-2 flex justify-center ${COIN_SIZE[amountEur]}`}>
+    <div className={`relative mt-2 flex justify-center ${coinSize(amountEur)}`}>
       {/* initial={false}: coins there on first paint don't fade in; only refills do. */}
       <AnimatePresence initial={false}>
         {coins.map((coin) => (
@@ -158,7 +157,7 @@ function CoinStack({
             amountEur={amountEur}
             slot={coin.slot}
             top={coin.top}
-            disabled={height === 0}
+            disabled={disabled}
             onDropped={onDropped}
           />
         ))}
@@ -167,63 +166,74 @@ function CoinStack({
   );
 }
 
-type CoinWalletProps = {
-  /** Wallet balance minus what is already allocated: what the coins can still cover. */
-  availableEur: number;
-  allocatedEur: number;
-  /** What the review holds, e.g. "2 projects and 1 organization". */
-  targetSummary: string;
-  message: { tone: "success" | "danger"; text: string } | null;
-  toppingUp: boolean;
+type CoinTrayProps = {
+  /** While the donor pays or the money flows, the coins rest. */
+  disabled: boolean;
   onDrop: (target: DonationTarget, amountEur: CoinAmount) => void;
-  onTopUp: () => void;
-  onReview: () => void;
 };
 
-export function CoinWallet({
-  availableEur,
-  allocatedEur,
-  targetSummary,
-  message,
-  toppingUp,
-  onDrop,
-  onTopUp,
-  onReview,
-}: CoinWalletProps) {
-  return (
-    <section
-      aria-label="Wallet"
-      className="flex w-80 max-w-full flex-col gap-4 rounded-lg border border-border bg-surface p-6 shadow-md"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm text-fg-muted">Demo wallet</p>
-          <p className="text-3xl font-bold tabular-nums">{formatEur(availableEur)}</p>
-        </div>
-        <Button variant="raised" size="sm" ringOffset="surface" onClick={onTopUp} disabled={toppingUp}>
-          <Plus className="size-4" aria-hidden />
-          Top up {formatEur(TOP_UP_EUR)}
-        </Button>
-      </div>
+/**
+ * The coins (GLOSSARY: Coin): five standard stacks plus a custom coin the donor makes by typing an
+ * amount. Coins are dragged onto pins, headquarters and organization tiles; they cost nothing until
+ * the donor pays at send.
+ */
+export function CoinTray({ disabled, onDrop }: CoinTrayProps) {
+  const inputId = useId();
+  const [text, setText] = useState("");
+  const [custom, setCustom] = useState<number | null>(null);
+  const [invalid, setInvalid] = useState(false);
 
-      <MotionConfig reducedMotion="user">
-        <div className="flex items-end justify-between">
+  const makeCoin = (e: FormEvent) => {
+    e.preventDefault();
+    const amount = parseCoinAmount(text);
+    setInvalid(amount === null);
+    if (amount !== null) setCustom(amount);
+  };
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-end justify-between gap-1">
           {COIN_AMOUNTS.map((amount) => (
-            <CoinStack key={amount} amountEur={amount} availableEur={availableEur} onDrop={onDrop} />
+            <CoinStack key={amount} amountEur={amount} disabled={disabled} onDrop={onDrop} />
           ))}
         </div>
-      </MotionConfig>
-      <p className="text-sm text-fg-muted">Drag a coin onto a project pin or an organization.</p>
-
-      <p aria-live="polite" className={message?.tone === "danger" ? "text-sm text-danger" : "text-sm text-success"}>
-        {message?.text}
-      </p>
-
-      {allocatedEur > 0 && (
-        <Button variant="solid" size="lg" ringOffset="surface" onClick={onReview}>
-          Review {formatEur(allocatedEur)} for {targetSummary}
-        </Button>
-      )}
-    </section>
+        <form onSubmit={makeCoin} className="flex items-end gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <label htmlFor={inputId} className="text-xs font-medium text-fg-muted">
+              Your own amount
+            </label>
+            <div className="flex gap-2">
+              <input
+                id={inputId}
+                inputMode="numeric"
+                placeholder={`€${MIN_COIN_EUR}–${MAX_COIN_EUR}`}
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setInvalid(false);
+                }}
+                aria-invalid={invalid}
+                aria-describedby={invalid ? `${inputId}-error` : undefined}
+                disabled={disabled}
+                className="h-10 w-full min-w-0 rounded-md bg-surface px-3 text-fg tabular-nums shadow-sm placeholder:text-fg-subtle focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+              />
+              <Button variant="soft" size="md" ringOffset="surface" type="submit" disabled={disabled}>
+                Make coin
+              </Button>
+            </div>
+          </div>
+          {/* The custom coin drags like the others, as often as wanted, until a new amount replaces it. */}
+          {custom !== null && (
+            <CoinStack key={custom} amountEur={custom} disabled={disabled} onDrop={onDrop} />
+          )}
+        </form>
+        {invalid && (
+          <p id={`${inputId}-error`} className="text-sm text-danger">
+            Whole euros from €{MIN_COIN_EUR} to €{MAX_COIN_EUR}.
+          </p>
+        )}
+      </div>
+    </MotionConfig>
   );
 }

@@ -1,18 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { givenFromKey, givenKey, toppedUp } from "./given.ts";
-import { TOP_UP_EUR } from "./donations.ts";
+import { givenFromKey, givenKey } from "./given.ts";
 import type { DonorState } from "./types.ts";
 
 const donor = (over: Partial<DonorState> = {}): DonorState => ({
-  walletEur: 50,
+  givenTotalEur: 35,
   givenByProjectEur: { chikwawa: 20, cusco: 10 },
   givenByOrganizationEur: { bonn: 5 },
   ...over,
 });
 
-test("a top-up changes the wallet but not the key: the globe isn't rebuilt", () => {
-  assert.equal(givenKey(donor({ walletEur: 100 })), givenKey(donor()));
+test("a refresh with the same amounts keeps the key: the globe isn't rebuilt", () => {
+  assert.equal(givenKey(donor({ givenTotalEur: 35 })), givenKey(donor()));
 });
 
 test("a donation changes the key: the pins grow", () => {
@@ -44,12 +43,4 @@ test("the amounts come back from the key unchanged", () => {
 
 test("a broken key gives nothing rather than throwing", () => {
   assert.deepEqual(givenFromKey("not json"), { givenByProjectEur: {}, givenByOrganizationEur: {} });
-});
-
-test("the optimistic top-up adds the demo money and nothing else", () => {
-  const before = donor();
-  const after = toppedUp(before);
-  assert.equal(after.walletEur, before.walletEur + TOP_UP_EUR);
-  assert.deepEqual(after.givenByProjectEur, before.givenByProjectEur);
-  assert.equal(before.walletEur, 50, "the original state is left untouched for a rollback");
 });

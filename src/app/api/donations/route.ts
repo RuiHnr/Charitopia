@@ -5,7 +5,6 @@ import { donorIdFromCookie } from "@/lib/donor-cookie";
 
 const MESSAGES = {
   invalid_request: "That donation doesn't look right.",
-  insufficient_balance: "Your wallet doesn't cover this donation.",
   unknown_target: "One of these projects or organizations is no longer available.",
 } as const;
 
@@ -18,7 +17,7 @@ export async function POST(request: Request) {
 
   try {
     const result = await sendDonations(await donorIdFromCookie(), body.data);
-    if (!result.ok) return fail(result.code, result.code === "insufficient_balance" ? 409 : 422);
+    if (!result.ok) return fail(result.code, 422);
     return NextResponse.json({ data: result.state }, { status: 201 });
   } catch (err) {
     console.error("POST /api/donations failed", err);

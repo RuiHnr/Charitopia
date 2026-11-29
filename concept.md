@@ -15,7 +15,7 @@
 1. **Build your utopia (intro).** The globe is blurred and featureless. The user drops 5 helping hands onto 6 buildings. No coins and no money appear.
 2. **Archetype.** The user gets a charity archetype, e.g. "Bookworm".
 3. **Twist.** "Your utopia actually exists." The blur clears, continents appear, and the buildings turn into the real projects that build exactly that. The recommendation filter is on.
-4. **Donate.** The user drags coins from a €50 demo wallet onto project pins or organization tiles, checks the review summary and presses "Send".
+4. **Donate.** The user drags coins from the wallet onto project pins or organization tiles, checks the gift in the wallet and pays (a demo payment: no real money moves).
 5. **Money flight (wow moment).** All arcs fly at the same time: Munich → the organization's headquarters (where the admin share drops off) → the project. Pins light up, and a flow receipt shows the breakdown.
 6. **My Impact.** A separate tab shows a simple dashboard of everything given so far.
 
@@ -82,16 +82,18 @@ As simple as possible: archetypes only, no axes or scores.
 
 ### Donating
 
-- **Wallet:** €50 demo credit, coins of €5 / €10 / €20 / €50 / €100 in stacks, and a fake "Top up" button. The coins are polished gold with real depth, but stay calm: no spinning or sparkle, so they don't look like game coins (ADR 0003). €100 needs a top-up first.
+- **Wallet:** the left column of the globe screen, opposite the browse panel (a bottom sheet on phones). Top: a demo payment card in soft gold with the gift about to be paid and "Given so far". Middle, one area that changes: "Your gift" (every target, its coins and admin share) → paying → the flow receipt, so nothing floats over the globe and no space waits empty. Bottom: the coins.
+- **No balance, pay at send:** like real donation sites, the donor doesn't load money first. Coins are unlimited and cost nothing until "Review & pay": pick a demo payment method (card, mobile wallet, bank transfer), "Pay €X", a short "Processing…", then the money flows. No real money moves and no card data is collected.
+- **Coins:** €5 / €10 / €20 / €50 / €100 in stacks, plus a **custom coin** (type €1–€500, it becomes a coin with that label). The coins are polished gold with real depth, but stay calm: no spinning or sparkle, so they don't look like game coins (ADR 0003).
 - **Drop targets:**
   - drop on a **project pin**: the money goes to that project
   - drop on an **organization tile** (bottom row) or a **headquarters marker**: the money goes to the whole organization
 - **Bottom row:** the top 6–8 recommended organizations (featured ones when the filter is off), followed by "All organizations", which opens search.
-- **Review step:** one row per target (a project or "whole organization"), the admin share, the total, then "Send".
+- **Review step:** the wallet's "Your gift": one row per target (a project or "whole organization"), the admin share, the total, then "Review & pay".
 - **Flight:** all arcs fly at the same time.
   - **Project donation:** you → headquarters (the admin share drops off, labelled with its real percentage) → project, whose pin lights up.
   - **Whole-organization donation:** you → headquarters. A large aura wave then spreads from the headquarters across the globe, and each of the organization's project pins pulses as the wave passes it.
-- **Flow receipt:** after each donation, a short card breaks down that one transaction. Example: "€20 → Schools for Tomorrow: €1.60 admin (8%), €18.40 → Chikwawa classrooms ≈ 0.7 school desks." For a whole-organization donation it reads "distributed across N projects by the organization".
+- **Flow receipt:** after each donation, the wallet's middle breaks down that one transaction. Example: "€20 → Schools for Tomorrow: €1.60 admin (8%), €18.40 → Chikwawa classrooms ≈ 0.7 school desks." For a whole-organization donation it reads "distributed across N projects by the organization".
 
 ### My Impact tab
 

@@ -69,19 +69,23 @@ _Avoid_: user (in UI text), customer, account
 ## Donating
 
 **Wallet**:
-The donor's demo balance, which starts at €50 and is never real money.
-_Avoid_: balance, account, credit
+The left column of the globe screen: a demo payment card (the gift about to be paid and the total given so far), the donor's gift, and the coins. There is no balance: the donor pays for the gift at send, with a demo payment that moves no real money.
+_Avoid_: balance, account, credit, top-up
 
 **Coin**:
-A draggable amount from the wallet (€5, €10, €20, €50 or €100) that the donor drops onto a project or organization. Every value is a coin, even the amounts that are banknotes in real euros.
+A draggable amount (€5, €10, €20, €50, €100, or a custom coin) that the donor drops onto a project or organization. Coins are unlimited; they cost nothing until the donor pays. Every value is a coin, even the amounts that are banknotes in real euros.
 _Avoid_: token, chip, note, banknote
 
+**Custom coin**:
+A coin the donor makes by typing an amount (whole euros, €1 to €500). It drags like the others, as often as wanted, until a new amount replaces it.
+_Avoid_: free amount, own coin
+
 **Coin stack**:
-The pile of one coin value in the wallet. The donor drags the top coin off it, and its height shows how many of that coin the wallet can still cover.
+The pile of one coin value in the wallet. The donor drags the top coin off it and a new one refills from the bottom.
 _Avoid_: pile, tray, denomination
 
 **Allocation**:
-The set of coins the donor has dropped but not yet sent.
+The set of coins the donor has dropped but not yet paid for. The wallet shows it as "Your gift".
 _Avoid_: cart, basket, pending donations
 
 **Donation**:

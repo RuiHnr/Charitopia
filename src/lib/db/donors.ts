@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import { planDonations, TOP_UP_EUR, walletBalance, type DonationRequest, type PlanResult } from "../donations.ts";
+import { planDonations, type DonationRequest, type PlanResult } from "../donations.ts";
 import type { DonorState } from "../types.ts";
 import { db } from "./client.ts";
 import { donations, donors, organizations, projects } from "./schema.ts";
@@ -16,7 +16,6 @@ async function ensureDonor(ex: Executor, donorId: string) {
 }
 
 async function readDonorState(ex: Executor, donorId: string): Promise<DonorState> {
-  const [donor] = await ex.select({ topUpEur: donors.topUpEur }).from(donors).where(eq(donors.id, donorId));
   const rows = await ex
     .select({ projectId: donations.projectId, organizationId: donations.organizationId, amountEur: donations.amountEur })
     .from(donations)
@@ -31,7 +30,7 @@ async function readDonorState(ex: Executor, donorId: string): Promise<DonorState
     givenByOrganizationEur[r.organizationId] = (givenByOrganizationEur[r.organizationId] ?? 0) + r.amountEur;
   }
   return {
-    walletEur: walletBalance({ topUpEur: donor?.topUpEur ?? 0, donatedEur }),
+    givenTotalEur: donatedEur,
     givenByProjectEur,
     givenByOrganizationEur,
   };
@@ -42,16 +41,7 @@ export async function getDonorState(donorId: string): Promise<DonorState> {
   return readDonorState(db, donorId);
 }
 
-export async function topUpWallet(donorId: string): Promise<DonorState> {
-  await ensureDonor(db, donorId);
-  await db
-    .update(donors)
-    .set({ topUpEur: sql`${donors.topUpEur} + ${TOP_UP_EUR}` })
-    .where(eq(donors.id, donorId));
-  return readDonorState(db, donorId);
-}
-
-/** Balance check and insert run in one transaction, so a double-click can't overspend. */
+/** Checks the targets and inserts in one transaction, so a half-valid gift is never half sent. */
 export async function sendDonations(
   donorId: string,
   request: DonationRequest,
@@ -59,13 +49,11 @@ export async function sendDonations(
   return db.transaction(async (tx) => {
     await ensureDonor(tx, donorId);
     // Sequential: a libSQL transaction is one connection, so parallel statements gain nothing.
-    const { walletEur } = await readDonorState(tx, donorId);
     const projectRows = await tx.select({ id: projects.id, organizationId: projects.organizationId }).from(projects);
     const organizationRows = await tx
       .select({ id: organizations.id, adminSharePct: organizations.adminSharePct })
       .from(organizations);
     const plan = planDonations(request, {
-      balanceEur: walletEur,
       projects: projectRows,
       organizations: organizationRows,
     });

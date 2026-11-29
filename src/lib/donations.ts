@@ -1,15 +1,11 @@
 import { z } from "zod";
 
-/** Every donor's wallet starts here (GLOSSARY: Wallet); "Top up" adds the same again. */
-export const STARTING_WALLET_EUR = 50;
-export const TOP_UP_EUR = 50;
+/** The most one row (all coins on one target) can carry: well above any demo gift, a guard against typos. */
+export const MAX_ITEM_EUR = 100_000;
 
-export function walletBalance({ topUpEur, donatedEur }: { topUpEur: number; donatedEur: number }): number {
-  return STARTING_WALLET_EUR + topUpEur - donatedEur;
-}
-
-// Amounts are sums of €5/€10/€20 coins, so any positive multiple of 5 is a valid item.
-const amountEur = z.number().int().positive().multipleOf(5);
+// Amounts are sums of coins, standard or custom, so any whole euro amount is a valid item. There's no
+// wallet balance: the donor pays for the gift at send (GLOSSARY: Wallet).
+const amountEur = z.number().int().positive().max(MAX_ITEM_EUR);
 
 /** Body of POST /api/donations: one item per review row, each for a project or a whole organization. */
 export const donationRequestSchema = z.object({
@@ -37,13 +33,12 @@ export type PlannedDonation = {
 
 export type PlanResult =
   | { ok: true; donations: PlannedDonation[] }
-  | { ok: false; code: "insufficient_balance" | "unknown_target" };
+  | { ok: false; code: "unknown_target" };
 
-/** Checks a request against the wallet and the DB's projects; `sendDonations` then inserts the result. */
+/** Checks a request against the DB's projects and organizations; `sendDonations` then inserts the result. */
 export function planDonations(
   request: DonationRequest,
   context: {
-    balanceEur: number;
     projects: { id: string; organizationId: string }[];
     organizations: { id: string; adminSharePct: number }[];
   },
@@ -60,7 +55,5 @@ export function planDonations(
     donations.push({ projectId: project?.id ?? null, organizationId, amountEur: item.amountEur, adminSharePct });
   }
 
-  const total = donations.reduce((s, d) => s + d.amountEur, 0);
-  if (total > context.balanceEur) return { ok: false, code: "insufficient_balance" };
   return { ok: true, donations };
 }

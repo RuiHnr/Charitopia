@@ -11,14 +11,12 @@ import { useGlobeData } from "@/hooks/useGlobeData";
 import { useRecommendationFilter } from "@/hooks/useRecommendationFilter";
 import {
   addCoin,
-  allocationTotal,
   emptyAllocation,
   removeCoin,
   targetKey,
   type CoinAmount,
   type DonationTarget,
 } from "@/lib/allocation";
-import { TOP_UP_EUR } from "@/lib/donations";
 import { planFlow, type FlowPlan, type Landing } from "@/lib/flow";
 import { givenFromKey, givenKey } from "@/lib/given";
 import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
@@ -29,17 +27,16 @@ import { browse, chooseFilter, type BrowseSort, type BrowseView } from "@/lib/br
 import { toOrganizationTiles } from "@/lib/organization-row";
 import { toProjectTiles } from "@/lib/project-row";
 import { recommend } from "@/lib/recommendation";
-import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
+import { buildReview, toDonationItems } from "@/lib/review";
+import type { Checkout } from "@/lib/wallet-view";
 import type { SearchResult } from "@/lib/search";
 import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, Organization, PlacedHand } from "@/lib/types";
 import { BrowsePanel } from "./BrowsePanel";
-import { CoinWallet } from "./CoinWallet";
-import { FlowReceipt } from "./FlowReceipt";
 import type { GlobeFocus, GlobeStage } from "./Globe";
+import { GivingPanel } from "./GivingPanel";
 import { GlobeSearch } from "./GlobeSearch";
 import { OrganizationCard } from "./OrganizationCard";
 import { ProjectCard } from "./ProjectCard";
-import { ReviewDialog } from "./ReviewDialog";
 import { TopBar } from "./TopBar";
 import { ImpactDashboard } from "./ImpactDashboard";
 import { Button } from "./ui/Button";
@@ -90,12 +87,18 @@ function GlobeMessage({ text, tone, onRetry }: { text: string; tone: "danger" | 
 }
 
 const MESSAGE_MS = 4000;
+/** The demo payment's "Processing…": long enough to read as a real payment, short enough not to wait. */
+const PROCESSING_MS = 900;
 
 type Message = { tone: "success" | "danger"; text: string };
 
+// Shaped like the wallet column (GivingPanel), so nothing jumps when it arrives.
+const walletColumn =
+  "pointer-events-auto absolute inset-x-4 bottom-4 rounded-xl sm:inset-x-auto sm:top-24 sm:bottom-4 sm:left-4 sm:w-90";
+
 function WalletSkeleton() {
   return (
-    <div className="h-48 w-80 max-w-full animate-pulse rounded-lg bg-muted" aria-busy="true">
+    <div className={`${walletColumn} h-48 animate-pulse bg-muted sm:h-auto`} aria-busy="true">
       <span className="sr-only">Loading your wallet…</span>
     </div>
   );
@@ -103,7 +106,7 @@ function WalletSkeleton() {
 
 function WalletError({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="flex w-80 max-w-full flex-col gap-4 rounded-lg border border-border bg-surface p-6 shadow-md">
+    <div className={`${walletColumn} flex flex-col justify-center gap-4 bg-surface p-6 shadow-md`}>
       <p className="text-danger">We couldn&apos;t load your wallet.</p>
       <Button variant="solid" ringOffset="surface" onClick={onRetry}>
         Try again
@@ -151,13 +154,13 @@ function DonateLayer({
   // Munich until the browser shares a location; asked once the donor reaches the real globe (ADR 0006).
   const origin = useDonorOrigin(real);
   const [allocation, setAllocation] = useState(emptyAllocation);
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
-  const [toppingUp, setToppingUp] = useState(false);
+  // The wallet's middle: building the gift, or paying for it (demo payment at send).
+  const [checkout, setCheckout] = useState<Checkout>("gift");
+  const [payError, setPayError] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [selected, setSelected] = useState<DonationTarget | null>(null);
-  const bottomUiRef = useRef<HTMLDivElement>(null);
+  // The wallet column: cards keep clear of it (left on desktop, the bottom sheet on phones).
+  const bottomUiRef = useRef<HTMLElement>(null);
   const organizationRailRef = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<GlobeFocus | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -189,7 +192,7 @@ function DonateLayer({
     return () => clearTimeout(timeout);
   }, [message]);
 
-  const walletEur = donor.status === "ready" ? donor.donor.walletEur : 0;
+  const givenTotalEur = donor.status === "ready" ? donor.donor.givenTotalEur : 0;
   // Only the euros given shape the globe. Keyed by content: a top-up (or a background refresh) brings
   // a new donor object with the same amounts, which must not rebuild every pin and headquarters.
   const givenContent = donor.status === "ready" ? givenKey(donor.donor) : null;
@@ -265,7 +268,6 @@ function DonateLayer({
     return toOrganizationTiles({ ...shown, organizations: ordered });
   }, [shown, focus]);
   const review = useMemo(() => buildReview(allocation, data), [allocation, data]);
-  const allocatedEur = allocationTotal(allocation);
 
   const names = useMemo(
     () =>
@@ -279,45 +281,45 @@ function DonateLayer({
   );
   const onDrop = useCallback(
     (target: DonationTarget, amountEur: CoinAmount) => {
-      const result = addCoin(allocation, target, amountEur, walletEur);
-      setAllocation(result.allocation);
-      setMessage(
-        result.added
-          ? { tone: "success", text: `${formatEur(amountEur)} for ${names.get(targetKey(target)) ?? "this donation"}.` }
-          : { tone: "danger", text: "Your wallet doesn't cover that coin." },
-      );
+      setAllocation(addCoin(allocation, target, amountEur));
+      setMessage({ tone: "success", text: `${formatEur(amountEur)} for ${names.get(targetKey(target)) ?? "this donation"}.` });
     },
-    [allocation, walletEur, names],
+    [allocation, names],
   );
 
   const onRemoveCoin = (coinId: string) => {
     const next = removeCoin(allocation, coinId);
     setAllocation(next);
-    if (next.coins.length === 0) setReviewOpen(false);
+    if (next.coins.length === 0) setCheckout("gift");
   };
 
-  const onSend = async () => {
-    setSending(true);
-    setSendError(null);
-    // Planned from the review being sent, before the allocation is cleared.
+  // The demo payment: a short "Processing…" (no real money moves), the server records the gift, then
+  // the rivers flow. The flow is planned from the gift being paid, before the allocation is cleared.
+  const onPay = async () => {
+    setCheckout("processing");
+    setPayError(null);
     const plan = planFlow(review, data, origin);
-    const result = await donor.send({ items: toDonationItems(review) });
-    setSending(false);
-    if (!result.ok) return setSendError(result.message);
+    const [result] = await Promise.all([
+      donor.send({ items: toDonationItems(review) }),
+      new Promise((resolve) => setTimeout(resolve, reduceMotion ? 0 : PROCESSING_MS)),
+    ]);
+    if (!result.ok) {
+      setCheckout("choose");
+      return setPayError(result.message);
+    }
     setAllocation(emptyAllocation());
-    setReviewOpen(false);
+    setCheckout("paid");
     setSelected(null);
-    // The wow moment: golden rivers, then the flow receipt replaces a "sent" toast.
     setLanded(false);
     setArrived(false);
     setFlow(plan);
   };
 
-  const onTopUp = async () => {
-    setToppingUp(true);
-    const result = await donor.topUp();
-    setToppingUp(false);
-    setMessage(result.ok ? { tone: "success", text: `Added ${formatEur(TOP_UP_EUR)} demo money.` } : { tone: "danger", text: result.message });
+  const onReceiptDone = () => {
+    setFlow(null);
+    setLanded(false);
+    setArrived(false);
+    setCheckout("gift");
   };
 
   // Hidden demo reset: a triple-click on the logo forgets this donor and starts over.
@@ -325,7 +327,8 @@ function DonateLayer({
     const result = await donor.reset();
     if (!result.ok) return setMessage({ tone: "danger", text: result.message });
     setAllocation(emptyAllocation());
-    setReviewOpen(false);
+    setCheckout("gift");
+    setPayError(null);
     setFlow(null);
     setLanded(false);
     setArrived(false);
@@ -387,7 +390,7 @@ function DonateLayer({
       {real && (
         <TopBar
           active={activeView}
-          impactDisabled={flow !== null || reviewOpen}
+          impactDisabled={flow !== null || checkout !== "gift"}
           onViewChange={(view) => {
             setActiveView(view);
             if (view === "impact") {
@@ -458,50 +461,33 @@ function DonateLayer({
           )}
         </AnimatePresence>
         </div>
-        {/* Its own presence: the receipt can stay open next to a card (the cards swap with mode="wait"). */}
-        <AnimatePresence>
-          {flow && landed && (
-            <FlowReceipt
-              key="receipt"
-              receipt={flow.receipt}
-              onDone={() => {
-                setFlow(null);
-                setLanded(false);
-                setArrived(false);
-              }}
-            />
-          )}
-        </AnimatePresence>
       </MotionConfig>
 
-      {/* The wallet stays below the globe; the side panel has its own scroll area. */}
-      <div
-        ref={bottomUiRef}
-        className={`pointer-events-none absolute inset-x-4 bottom-20 flex-col gap-4 sm:bottom-4 sm:flex-row sm:items-end ${
-          // Hidden while the money flows; back next to the receipt (on phones the receipt needs the space).
-          !real || (flow && !landed) ? "hidden" : flow ? "hidden sm:flex" : "flex"
-        }`}
-      >
-        <div className="pointer-events-auto shrink-0">
-          {donor.status === "loading" && <WalletSkeleton />}
-          {donor.status === "error" && <WalletError onRetry={donor.retry} />}
-          {donor.status === "ready" && (
-            <CoinWallet
-              availableEur={walletEur - allocatedEur}
-              allocatedEur={allocatedEur}
-              targetSummary={describeTargets(review)}
-              message={message}
-              toppingUp={toppingUp}
-              onDrop={onDrop}
-              onTopUp={onTopUp}
-              onReview={() => {
-                setSendError(null);
-                setReviewOpen(true);
-              }}
-            />
-          )}
-        </div>
-      </div>
+      {/* The wallet: the left column, opposite the browse panel (a bottom sheet on phones). */}
+      {real && donor.status === "loading" && <WalletSkeleton />}
+      {real && donor.status === "error" && <WalletError onRetry={donor.retry} />}
+      {real && donor.status === "ready" && (
+        <MotionConfig reducedMotion="user">
+          <GivingPanel
+            panelRef={bottomUiRef}
+            givenTotalEur={givenTotalEur}
+            review={review}
+            checkout={checkout}
+            payError={payError}
+            receipt={flow && landed ? flow.receipt : null}
+            message={message}
+            onDrop={onDrop}
+            onRemoveCoin={onRemoveCoin}
+            onCheckout={() => {
+              setPayError(null);
+              setCheckout("choose");
+            }}
+            onPay={onPay}
+            onBack={() => setCheckout("gift")}
+            onDone={onReceiptDone}
+          />
+        </MotionConfig>
+      )}
       {real && (
         <div ref={organizationRailRef} className={`pointer-events-auto absolute right-4 top-24 bottom-1/2 max-w-full flex-col items-end sm:bottom-4 ${sidebarOpen ? "flex" : "hidden"}`}>
           <BrowsePanel
@@ -526,16 +512,7 @@ function DonateLayer({
       )}
 
       </motion.div>
-      {impactVisited && <ImpactDashboard archetype={archetype} refreshKey={walletEur} visible={impact} />}
-      <ReviewDialog
-        open={reviewOpen}
-        review={review}
-        sending={sending}
-        error={sendError}
-        onRemoveCoin={onRemoveCoin}
-        onSend={onSend}
-        onClose={() => setReviewOpen(false)}
-      />
+      {impactVisited && <ImpactDashboard archetype={archetype} refreshKey={givenTotalEur} visible={impact} />}
     </div>
     </MotionConfig>
   );
