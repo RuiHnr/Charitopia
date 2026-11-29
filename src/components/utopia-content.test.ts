@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ARCHETYPE_COPY, BUILDINGS, INTRO_CENTER, introAltitude, OVERVIEW } from "./utopia-content.ts";
+import { ARCHETYPE_COPY, BUILDINGS, INTRO_CENTER, introAltitude, OVERVIEW, placementAnnouncement } from "./utopia-content.ts";
 import { MUNICH } from "../lib/flow.ts";
 import { ARCHETYPES, CATEGORIES } from "../lib/types.ts";
 
@@ -84,4 +84,13 @@ test("the intro camera looks at Europe near Munich", () => {
 
 test("Munich is the flight origin at 48.137° N, 11.575° E", () => {
   assert.deepEqual(MUNICH, { lat: 48.137, lng: 11.575 });
+});
+
+test("placement announcement: names the building and counts the places still to build", () => {
+  assert.equal(placementAnnouncement("School", 1), "School placed. 4 of 5 left.");
+  assert.equal(placementAnnouncement("Forest", 4), "Forest placed. 1 of 5 left.");
+});
+
+test("placement announcement: after the fifth, it points to the archetype instead of a count", () => {
+  assert.equal(placementAnnouncement("Hospital", 5), "Hospital placed. All 5 placed: see who you are.");
 });

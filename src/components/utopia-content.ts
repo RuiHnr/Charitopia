@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 // Relative with .ts, not "@/": node --test (utopia-content.test.ts) loads this file and has no alias.
+import { BUILDINGS_PER_INTRO } from "../lib/archetype.ts";
 import { MUNICH } from "../lib/flow.ts";
 import { CAMERA_FOV_DEG } from "../lib/globe-intro.ts";
 import { overviewFor } from "../lib/origin.ts";
@@ -95,6 +96,14 @@ export const BUILDINGS: Building[] = [
   { category: "community", label: "Community center", icon: Users, iconClass: "text-cat-community", borderClass: "border-cat-community" },
   { category: "emergency", label: "Aid station", icon: Tent, iconClass: "text-cat-emergency", borderClass: "border-cat-emergency" },
 ];
+
+/** What screen readers hear when a building is placed; the hearts that rise from it are silent. */
+export function placementAnnouncement(label: string, placedCount: number): string {
+  const left = BUILDINGS_PER_INTRO - placedCount;
+  return left > 0
+    ? `${label} placed. ${left} of ${BUILDINGS_PER_INTRO} left.`
+    : `${label} placed. All ${BUILDINGS_PER_INTRO} placed: see who you are.`;
+}
 
 /**
  * A building the donor dropped on the utopia globe, as an item on the globe's HTML layer. `element` is
