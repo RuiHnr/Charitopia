@@ -9,10 +9,16 @@ export type OrganizationTile = {
   logo?: Organization["logo"];
   /** Used when a logo is missing or fails to load. */
   initials: string;
-  adminSharePct: number;
-  /** The category most of its projects belong to, for the tile's ring. Null without projects. */
+  /** What reaches projects after the admin share (GLOSSARY: Project share). */
+  projectSharePct: number;
+  /** The category most of its projects belong to, for the tile's category pill. Null without projects. */
   category: Category | null;
 };
+
+/** 100 − admin share, rounded to the 2 decimals the published figures have, so 87.03999999999999 reads 87.04. */
+export function projectSharePct(adminSharePct: number): number {
+  return Number((100 - adminSharePct).toFixed(2));
+}
 
 /** "Deutsche Welthungerhilfe e.V." → "DW": first letters of the first two real words. */
 export function organizationInitials(name: string): string {
@@ -35,8 +41,8 @@ export function toOrganizationTiles(data: GlobeData, limit = ORGANIZATION_ROW_LI
       name: o.name,
       ...(o.logo ? { logo: o.logo } : {}),
       initials: organizationInitials(o.name),
-      adminSharePct: o.adminSharePct,
-      // indexOf picks the first category on a tie, so the ring is stable across loads.
+      projectSharePct: projectSharePct(o.adminSharePct),
+      // indexOf picks the first category on a tie, so the pill is stable across loads.
       category: max > 0 ? CATEGORIES[counts.indexOf(max)]! : null,
     };
   });

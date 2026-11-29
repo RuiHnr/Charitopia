@@ -10,35 +10,15 @@ import type { OrganizationTile } from "@/lib/organization-row";
 import type { ProjectTile } from "@/lib/project-row";
 import { type Category } from "@/lib/types";
 import { BUILDINGS } from "./utopia-content";
+import { CATEGORY } from "./category-icons";
+import { CategoryPill } from "./CategoryPill";
 import { OrganizationLogo } from "./OrganizationLogo";
-
-// Full class names (not built from the category) so Tailwind sees them in the source.
-const CATEGORY_RING: Record<Category, string> = {
-  education: "ring-cat-education",
-  environment: "ring-cat-environment",
-  animals: "ring-cat-animals",
-  health: "ring-cat-health",
-  community: "ring-cat-community",
-  emergency: "ring-cat-emergency",
-};
-
-// The ring is never the only signal (DESIGN.md), so the tile also names the category. Short forms
-// so they fit a narrow tile; the full names are in GLOSSARY.md.
-const CATEGORY_LABEL: Record<Category, string> = {
-  education: "Education",
-  environment: "Climate",
-  animals: "Animals",
-  health: "Health",
-  community: "Community",
-  emergency: "Emergency aid",
-};
-
-const CATEGORY_ICON = new Map(BUILDINGS.map((b) => [b.category, b]));
 
 const SORT_OPTIONS: { sort: BrowseSort; label: string; icon: typeof Hand }[] = [
   { sort: "recommended", label: "Your hands first", icon: Hand },
   { sort: "name", label: "Name A–Z", icon: ArrowDownAZ },
-  { sort: "admin-share", label: "Lowest admin share", icon: Percent },
+  // Lowest admin share first is the same order as most to projects (GLOSSARY: Project share).
+  { sort: "admin-share", label: "Most to projects", icon: Percent },
 ];
 
 // Projects first: it is the default tab, the one the twist lands on.
@@ -65,30 +45,19 @@ function markClass(selected: boolean, allocated: boolean): string {
 }
 
 function OrganizationTileItem({ tile, allocated }: { tile: OrganizationTile; allocated: boolean }) {
-  const categoryLabel = tile.category && CATEGORY_LABEL[tile.category];
-  const category = categoryLabel ? `, mostly ${categoryLabel}` : "";
+  const category = tile.category ? `, mostly ${CATEGORY[tile.category].label}` : "";
   return (
     <li
       {...{ [ORGANIZATION_DROP_ATTRIBUTE]: tile.id }}
-      aria-label={`${tile.name}${category}, ${formatPct(tile.adminSharePct)} admin share. Drop a coin here to give to the whole organization.`}
+      aria-label={`${tile.name}${category}, ${formatPct(tile.projectSharePct)} to projects. Drop a coin here to give to the whole organization.`}
       title={`${tile.name}: drop a coin to give to the whole organization`}
       className={[tileClass, dropTargetClass, markClass(false, allocated)].join(" ")}
     >
       <button type="button" aria-label={`Open ${tile.name}`} className={tileButtonClass}>
-        <span
-          aria-hidden
-          className={[
-            "flex size-10 items-center justify-center rounded-md bg-surface font-semibold text-fg",
-            tile.category ? `ring-2 ${CATEGORY_RING[tile.category]}` : "",
-          ].join(" ")}
-        >
-          <OrganizationLogo logo={tile.logo} initials={tile.initials} />
-        </span>
+        <OrganizationLogo logo={tile.logo} initials={tile.initials} />
         <span className="line-clamp-2 text-sm font-semibold text-fg">{tile.name}</span>
-        <span className="text-xs text-fg-muted tabular-nums">
-          {categoryLabel && `${categoryLabel} · `}
-          {formatPct(tile.adminSharePct)} admin
-        </span>
+        {tile.category && <CategoryPill category={tile.category} />}
+        <span className="text-xs text-fg-muted tabular-nums">{formatPct(tile.projectSharePct)} to projects</span>
       </button>
     </li>
   );
@@ -100,26 +69,21 @@ function ProjectTileItem({ tile, allocated, selected }: { tile: ProjectTile; all
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: "nearest" });
   }, [selected]);
-  const building = CATEGORY_ICON.get(tile.category);
-  const Icon = building?.icon ?? MapPin;
   return (
     <li
       ref={ref}
       {...{ [PROJECT_DROP_ATTRIBUTE]: tile.id }}
-      aria-label={`${tile.title} by ${tile.organizationName}, ${CATEGORY_LABEL[tile.category]}, ${tile.country}, ${formatPct(tile.adminSharePct)} admin share${tile.funded ? ", funded by you" : ""}. Drop a coin here to give to this project.`}
+      // The country is only spoken: the pin already shows where the project is.
+      aria-label={`${tile.title} by ${tile.organizationName}, ${CATEGORY[tile.category].label}, ${tile.country}, ${formatPct(tile.projectSharePct)} to projects${tile.funded ? ", funded by you" : ""}. Drop a coin here to give to this project.`}
       title={`${tile.title} · ${tile.organizationName}: drop a coin to give to this project`}
       className={[tileClass, "relative", dropTargetClass, markClass(selected, allocated)].join(" ")}
     >
       {tile.funded && <CircleCheck aria-hidden className="absolute right-2 top-2 size-4 text-success" />}
       <button type="button" aria-label={`Open ${tile.title}`} aria-current={selected || undefined} className={tileButtonClass}>
-        {/* Round, like the project's pin, so a tile reads as a project and not an organization. */}
-        <span aria-hidden className={`flex size-10 items-center justify-center rounded-full bg-surface ring-2 ${CATEGORY_RING[tile.category]}`}>
-          <Icon className={`size-5 ${building?.iconClass ?? "text-fg-muted"}`} />
-        </span>
+        <OrganizationLogo logo={tile.logo} initials={tile.initials} />
         <span className="line-clamp-2 text-sm font-semibold text-fg">{tile.title}</span>
-        <span className="line-clamp-1 text-xs text-fg-muted tabular-nums">
-          {tile.country} · {formatPct(tile.adminSharePct)} admin
-        </span>
+        <CategoryPill category={tile.category} />
+        <span className="line-clamp-1 text-xs text-fg-muted tabular-nums">{formatPct(tile.projectSharePct)} to projects</span>
       </button>
     </li>
   );
@@ -189,7 +153,7 @@ export function BrowsePanel({
     document.addEventListener("pointerdown", dismiss);
     return () => document.removeEventListener("pointerdown", dismiss);
   }, [open]);
-  const label = recommendationOn ? "Recommended" : selectedTypes.length ? selectedTypes.map((category) => CATEGORY_LABEL[category]).join(", ") : "All";
+  const label = recommendationOn ? "Recommended" : selectedTypes.length ? selectedTypes.map((category) => CATEGORY[category].label).join(", ") : "All";
   const sortLabel = SORT_OPTIONS.find((option) => option.sort === sort)?.label ?? "";
   const projects = view === "projects";
   const empty = projects ? projectTiles.length === 0 : organizationTiles.length === 0;
@@ -287,7 +251,7 @@ export function BrowsePanel({
           {BUILDINGS.map(({category, icon: Icon, iconClass}) => (
             <label key={category} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm text-fg hover:bg-muted focus-within:ring-2 focus-within:ring-ring">
               <Icon aria-hidden className={`size-5 ${iconClass}`} />
-              <span className="flex-1">{CATEGORY_LABEL[category]}</span>
+              <span className="flex-1">{CATEGORY[category].label}</span>
               <input type="checkbox" checked={!recommendationOn && selectedTypes.includes(category)} onChange={() => onFilterChange({ kind: "category", category })} className="size-4 accent-primary" />
             </label>
           ))}

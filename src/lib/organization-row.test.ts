@@ -30,9 +30,9 @@ test("initials skip legal suffixes and split on hyphens", () => {
   assert.equal(organizationInitials("PRIMAKLIMA e.V."), "P");
 });
 
-test("each tile carries the organization's main category", () => {
+test("each tile carries the organization's main category and project share", () => {
   const data: GlobeData = {
-    organizations: [organization("org-a", "Schools for Tomorrow", 8), organization("org-b", "Forest Friends")],
+    organizations: [organization("org-a", "Schools for Tomorrow", 12.96), organization("org-b", "Forest Friends")],
     projects: [
       project("p1", "org-a", "health"),
       project("p2", "org-a", "education"),
@@ -43,9 +43,10 @@ test("each tile carries the organization's main category", () => {
   };
 
   assert.deepEqual(toOrganizationTiles(data), [
-    { id: "org-a", name: "Schools for Tomorrow", initials: "SF", adminSharePct: 8, category: "health" },
+    // 100 − 12.96 is 87.03999999999999 in floating point (APOPO's real figure); the tile must not carry that noise.
+    { id: "org-a", name: "Schools for Tomorrow", initials: "SF", projectSharePct: 87.04, category: "health" },
     // A tie goes to the category listed first, so the ring doesn't change between loads.
-    { id: "org-b", name: "Forest Friends", initials: "FF", adminSharePct: 10, category: "environment" },
+    { id: "org-b", name: "Forest Friends", initials: "FF", projectSharePct: 90, category: "environment" },
   ]);
 });
 
