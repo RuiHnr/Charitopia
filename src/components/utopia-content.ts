@@ -13,6 +13,7 @@ import {
 // Relative with .ts, not "@/": node --test (utopia-content.test.ts) loads this file and has no alias.
 import { MUNICH } from "../lib/flow.ts";
 import { overviewFor } from "../lib/origin.ts";
+import type { CSSProperties } from "react";
 import type { ArchetypeId, Category } from "@/lib/types";
 
 // Tailwind only ships classes it can see written out in full, so category classes are spelled out here.
@@ -39,10 +40,33 @@ export function introAltitude(width: number, height: number): number {
   const tanTheta = (radiusPx / (height / 2)) * Math.tan(((CAMERA_FOV_DEG / 2) * Math.PI) / 180);
   return 1 / Math.sin(Math.atan(tanTheta)) - 1;
 }
+
 /** The globe's on-screen radius in the intro; the walkthrough box hugs this outline. */
 export function introGlobeRadiusPx(width: number, height: number): number {
   // On phones the height allows a globe wider than the screen; a little side overflow is fine.
   return Math.max(80, Math.min(height / 2 - INTRO_CHROME_PX, width * 0.6));
+}
+
+/** Gap between the utopia box's arrow and the globe's outline. */
+const BOX_GAP_PX = 24;
+/** CoachMark's width from sm up (its sm:w-80 class); change both together. */
+const COACH_MARK_WIDTH_PX = 320;
+const SCREEN_MARGIN_PX = 16;
+
+/**
+ * Where the utopia box goes: left of the globe's outline, vertically centered, when there's room;
+ * otherwise (phones) at the top, above it. Null until the screen has a size.
+ */
+export function utopiaBoxPlacement(width: number, height: number): { pointing: "right" | "down"; style: CSSProperties } | null {
+  if (width <= 0 || height <= 0) return null;
+  const radius = introGlobeRadiusPx(width, height);
+  const leftOfGlobe = width / 2 - radius - BOX_GAP_PX;
+  if (leftOfGlobe >= COACH_MARK_WIDTH_PX + SCREEN_MARGIN_PX) {
+    return { pointing: "right", style: { right: width - leftOfGlobe, top: "50%", translate: "0 -50%" } };
+  }
+  // On phones the header and the globe leave no gap tall enough, so it sits at the top, over the
+  // header it stands in for, pointing down at the globe.
+  return { pointing: "down", style: { top: SCREEN_MARGIN_PX, left: "50%", translate: "-50% 0" } };
 }
 
 /**

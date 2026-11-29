@@ -1,9 +1,9 @@
 "use client";
 
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { useElementSize } from "@/hooks/useElementSize";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useElementSize } from "@/hooks/useElementSize";
 import { deriveArchetype, HANDS_PER_INTRO } from "@/lib/archetype";
 import { chatLine, CLOSING_LINE } from "@/lib/intro-chat";
 import type { Category, DonorProfile } from "@/lib/types";
@@ -15,31 +15,12 @@ import { IntroChat, type ChatMessage } from "./IntroChat";
 import { ProjectDisc } from "./ProjectDisc";
 import { Button } from "./ui/Button";
 import { buttonClasses } from "./ui/button-classes";
-import { BUILDINGS, introGlobeRadiusPx, type IntroBuilding } from "./utopia-content";
+import { BUILDINGS, utopiaBoxPlacement, type IntroBuilding } from "./utopia-content";
 import { WelcomeScreen } from "./WelcomeScreen";
 
 type Hand = { id: number; category: Category; placedAt: number };
 
 const HAND_IDS = Array.from({ length: HANDS_PER_INTRO }, (_, i) => i);
-
-/** Gap between the utopia box's arrow and the globe's outline. */
-const BOX_GAP_PX = 24;
-/** The utopia box's width at sm and up (CoachMark's sm:w-80), plus a margin to the screen edge. */
-const BOX_SPACE_PX = 320 + 16;
-
-/**
- * The utopia box hugs the globe: left of its outline, vertically centered, when there's room;
- * otherwise (phones) just above it. Null until the overlay has a size.
- */
-function utopiaBoxPlacement(width: number, height: number): { pointing: "right" | "down"; style: CSSProperties } | null {
-  if (width <= 0 || height <= 0) return null;
-  const radius = introGlobeRadiusPx(width, height);
-  const leftOfGlobe = width / 2 - radius - BOX_GAP_PX;
-  if (leftOfGlobe >= BOX_SPACE_PX) {
-    return { pointing: "right", style: { right: width - leftOfGlobe, top: "50%", translate: "0 -50%" } };
-  }
-  return { pointing: "down", style: { bottom: height / 2 + radius + BOX_GAP_PX / 2, left: "50%", translate: "-50% 0" } };
-}
 
 /**
  * The walkthrough: the welcome card, then a box pointing at the globe, then one pointing at the
@@ -48,6 +29,8 @@ function utopiaBoxPlacement(width: number, height: number): { pointing: "right" 
  */
 type GuideStep = "welcome" | "globe" | "hands" | "done";
 let guidedThisLoad = false;
+/** Where Next (or a click anywhere) takes the walkthrough. The welcome card has its own button. */
+const NEXT_GUIDE: Record<GuideStep, GuideStep> = { welcome: "welcome", globe: "hands", hands: "done", done: "done" };
 
 /**
  * `play`: the game. `clouds`: the twist's clouds are up; the game's chrome steps aside.
@@ -82,7 +65,7 @@ export function UtopiaIntro({ buildings, step, onComplete, onSkip }: Props) {
 
   // A click (or tap) anywhere moves the walkthrough on: the globe box goes to the hands box, the
   // hands box closes. Next frame, so the click that opened a box doesn't close it straight away.
-  const advanceGuide = () => setGuide((step) => (step === "globe" ? "hands" : step === "hands" ? "done" : step));
+  const advanceGuide = () => setGuide((current) => NEXT_GUIDE[current]);
   useEffect(() => {
     if (guide !== "globe" && guide !== "hands") return;
     let frame = requestAnimationFrame(() => {
@@ -142,7 +125,10 @@ export function UtopiaIntro({ buildings, step, onComplete, onSkip }: Props) {
         );
       })}
 
-      <div ref={overlayRef} className="pointer-events-none absolute inset-0 flex flex-col items-center justify-between p-4 sm:p-6 lg:p-8">
+      {/* Unpadded, so it measures the same box the globe sizes itself to. */}
+      <div ref={overlayRef} aria-hidden className="pointer-events-none absolute inset-0" />
+
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-between p-4 sm:p-6 lg:p-8">
         {/* The twist line shows on the clouds (CloudTransition), so the game's header leaves with the game. */}
         {step === "play" ? (
           <header className="rounded-xl bg-surface px-6 py-3 text-center shadow-md">
@@ -187,11 +173,13 @@ export function UtopiaIntro({ buildings, step, onComplete, onSkip }: Props) {
             <motion.button
               key="reveal"
               type="button"
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ type: "spring", duration: 0.45, bounce: 0.35 }}
+              // DESIGN.md: enters fade + a small translate, at most 320ms.
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
               onClick={() => setShowArchetype(true)}
+              autoFocus
               className={`pointer-events-auto ${buttonClasses("game", "xl")}`}
             >
               See my archetype

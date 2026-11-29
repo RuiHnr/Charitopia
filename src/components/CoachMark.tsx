@@ -33,6 +33,7 @@ export function CoachMark({ children, pointing, className = "", style, onNext }:
       exit={{ opacity: 0 }}
       transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
       style={style}
+      // UtopiaIntro's placement assumes the sm:w-80 width (COACH_MARK_WIDTH_PX); change both together.
       className={`pointer-events-auto absolute w-72 rounded-xl bg-surface p-4 text-sm text-fg shadow-lg sm:w-80 ${className}`}
     >
       <span
@@ -48,6 +49,8 @@ export function CoachMark({ children, pointing, className = "", style, onNext }:
             ringOffset="surface"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={onNext}
+            // Keyboard donors land on it when the welcome card (and its focused button) goes.
+            autoFocus
             className="self-end px-4"
           >
             Next
