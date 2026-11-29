@@ -12,8 +12,8 @@ test("every pin the donor gave to has the same, somewhat bigger size, whatever t
   assert.equal(pinSizePx(1000), 36);
 });
 
-test("a headquarters marker is 12px, and 16px once the donor sent anything through it", () => {
-  assert.equal(headquartersSizePx(0), 12);
-  assert.equal(headquartersSizePx(5), 16);
-  assert.equal(headquartersSizePx(1000), 16);
+test("a headquarters marker is 20px, and 24px once the donor sent anything through it", () => {
+  assert.equal(headquartersSizePx(0), 20);
+  assert.equal(headquartersSizePx(5), 24);
+  assert.equal(headquartersSizePx(1000), 24);
 });

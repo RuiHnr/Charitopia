@@ -1,6 +1,6 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
+import { Building2, type LucideIcon } from "lucide-react";
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "motion/react";
 import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -30,6 +30,9 @@ function readToken(name: string): string {
 const iconSvg = (icon: LucideIcon) => renderToStaticMarkup(createElement(icon, { className: "size-full", "aria-hidden": true }));
 
 // Full class names (not built from the category) so Tailwind sees them in the source.
+// The same building the Browse panel's Organizations tab shows.
+const HEADQUARTERS_SVG = iconSvg(Building2);
+
 const PIN_CATEGORY: Record<ProjectPin["colorToken"], { border: string; text: string; svg: string }> = {
   "--cat-education": { border: "border-cat-education", text: "text-cat-education", svg: iconSvg(CATEGORY_ICON.education) },
   "--cat-environment": { border: "border-cat-environment", text: "text-cat-environment", svg: iconSvg(CATEGORY_ICON.environment) },
@@ -109,9 +112,10 @@ function headquartersElement(hq: HeadquartersMarker, allocated: boolean, selecte
   wrapper.title = hq.label;
   const square = document.createElement("div");
   // Bigger once the donor sent anything through this organization (headquartersSizePx).
-  square.style.width = square.style.height = `${headquartersSizePx(hq.givenEur)}px`;
+  const sizePx = headquartersSizePx(hq.givenEur);
+  square.style.width = square.style.height = `${sizePx}px`;
   square.className = [
-    "relative rounded-sm border-2 border-surface bg-fg group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring transition-transform duration-200 ease-out group-data-active:scale-150",
+    "relative flex items-center justify-center rounded-sm border-2 border-surface bg-fg text-surface group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring transition-transform duration-200 ease-out group-data-active:scale-150",
     // Selected (picked in search) wins over allocated, as on pins. Otherwise the gold ring while a
     // coin hovers is the DESIGN.md drop-target cue: money goes here, it isn't a click.
     selected
@@ -120,6 +124,12 @@ function headquartersElement(hq: HeadquartersMarker, allocated: boolean, selecte
         ? "ring-2 ring-accent ring-offset-1 ring-offset-surface"
         : "group-data-active:ring-2 group-data-active:ring-accent group-data-active:ring-offset-1 group-data-active:ring-offset-surface",
   ].join(" ");
+  const icon = document.createElement("span");
+  icon.className = "flex";
+  // Same 4/7 share as the pin icons: 12px in the 20px base marker.
+  icon.style.width = icon.style.height = `${Math.round((sizePx * 4) / 7)}px`;
+  icon.innerHTML = HEADQUARTERS_SVG;
+  square.append(icon);
   if (landed) square.append(landedPulse());
   wrapper.append(square);
   return wrapper;
