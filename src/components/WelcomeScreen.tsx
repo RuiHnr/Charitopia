@@ -81,7 +81,7 @@ export function WelcomeScreen({ onStart }: { onStart: () => void }) {
           Find the charity project that fits you, and see exactly where every euro goes: from you, through the
           charity, to the people it helps.
         </p>
-        <Button variant="game" size="lg" onClick={onStart} autoFocus className="mt-4 px-10 text-lg">
+        <Button variant="solid" size="lg" onClick={onStart} autoFocus className="mt-4 px-10 text-lg">
           Let&apos;s start
         </Button>
       </motion.div>

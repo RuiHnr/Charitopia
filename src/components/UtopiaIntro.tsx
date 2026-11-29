@@ -8,13 +8,13 @@ import { deriveArchetype, HANDS_PER_INTRO } from "@/lib/archetype";
 import { chatLine, CLOSING_LINE } from "@/lib/intro-chat";
 import type { Category, DonorProfile } from "@/lib/types";
 import { ArchetypeCard } from "./ArchetypeCard";
+import { ArchetypeReveal } from "./ArchetypeReveal";
 import { BuildingMarker } from "./BuildingMarker";
 import { CoachMark } from "./CoachMark";
 import { HandTray } from "./HandTray";
 import { IntroChat, type ChatMessage } from "./IntroChat";
 import { ProjectDisc } from "./ProjectDisc";
 import { Button } from "./ui/Button";
-import { buttonClasses } from "./ui/button-classes";
 import { BUILDINGS, utopiaBoxPlacement, type IntroBuilding } from "./utopia-content";
 import { WelcomeScreen } from "./WelcomeScreen";
 
@@ -165,25 +165,12 @@ export function UtopiaIntro({ buildings, step, onComplete, onSkip }: Props) {
         </div>
       </div>
 
-      {/* Center stage once every hand is placed, in the game's pink so it stands out from the sky and
-          the globe (ADR 0007). Taking a hand back hides it and the tray returns. */}
+      {/* Once every hand is placed, a popup over the globe opens the archetype. Taking a hand back
+          hides it and the tray returns. */}
       <AnimatePresence>
         {!locked && allPlaced && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <motion.button
-              key="reveal"
-              type="button"
-              // DESIGN.md: enters fade + a small translate, at most 320ms.
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-              onClick={() => setShowArchetype(true)}
-              autoFocus
-              className={`pointer-events-auto ${buttonClasses("game", "xl")}`}
-            >
-              See my archetype
-            </motion.button>
+          <div key="reveal" className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
+            <ArchetypeReveal onReveal={() => setShowArchetype(true)} />
           </div>
         )}
       </AnimatePresence>

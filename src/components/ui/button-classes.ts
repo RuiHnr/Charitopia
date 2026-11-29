@@ -25,13 +25,12 @@ const variants: Record<ButtonVariant, string> = {
   danger: "bg-danger text-danger-fg hover:opacity-90",
 };
 
-export type ButtonSize = "sm" | "md" | "lg" | "xl" | "icon";
+export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const sizes: Record<ButtonSize, string> = {
   sm: "h-8 gap-1 px-3 text-sm",
   md: "h-10 gap-2 px-4",
   lg: "h-12 gap-2 px-6",
-  xl: "h-16 gap-3 px-10 text-xl",
   icon: "size-11",
 };
 
