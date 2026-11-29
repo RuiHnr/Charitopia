@@ -1,14 +1,19 @@
-import type { Category, GlobeData } from "./types.ts";
+import { projectSharePct } from "./format.ts";
+import { organizationInitials } from "./organization-row.ts";
+import type { Category, GlobeData, Organization } from "./types.ts";
 
 /** One project in the side panel (GLOSSARY: Project tile). */
 export type ProjectTile = {
   id: string;
   title: string;
   organizationName: string;
+  /** The tile shows its organization's logo, or these initials when the logo is missing or fails. */
+  logo?: Organization["logo"];
+  initials: string;
   country: string;
   category: Category;
-  /** The organization's admin share: every project donation passes its headquarters. */
-  adminSharePct: number;
+  /** The organization's project share: every project donation passes its headquarters first. */
+  projectSharePct: number;
   funded: boolean;
 };
 
@@ -23,9 +28,11 @@ export function toProjectTiles(data: GlobeData, fundedProjectIds: ReadonlySet<st
       id: p.id,
       title: p.title,
       organizationName: organization.name,
+      ...(organization.logo ? { logo: organization.logo } : {}),
+      initials: organizationInitials(organization.name),
       country: p.country,
       category: p.category,
-      adminSharePct: organization.adminSharePct,
+      projectSharePct: projectSharePct(organization.adminSharePct),
       funded: fundedProjectIds.has(p.id),
     }];
   });
