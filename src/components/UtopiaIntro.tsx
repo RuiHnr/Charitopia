@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useElementSize } from "@/hooks/useElementSize";
 import { BUILDINGS_PER_INTRO, deriveArchetype } from "@/lib/archetype";
-import { chatLine, CLOSING_LINE } from "@/lib/intro-chat";
 import { buildingsLeft } from "@/lib/utopia-buildings";
 import type { Category, DonorProfile } from "@/lib/types";
 import { ArchetypeCard } from "./ArchetypeCard";
@@ -13,11 +12,12 @@ import { ArchetypeReveal } from "./ArchetypeReveal";
 import { BuildingMarker, type BuildingDropResult } from "./BuildingMarker";
 import { BuildingTray } from "./BuildingTray";
 import { CoachMark } from "./CoachMark";
-import { IntroChat, type ChatMessage } from "./IntroChat";
+import { HeartBurst, type Burst } from "./HeartBurst";
 import { Button } from "./ui/Button";
 import {
   BUILDINGS,
   isOverBuildingTray,
+  placementAnnouncement,
   utopiaBoxPlacement,
   type IntroBuilding,
   type LatLng,
@@ -67,8 +67,9 @@ export function UtopiaIntro({ buildings, onBuildingsChange, spotAt, step, onComp
   const twisting = step === "glide";
   const [showArchetype, setShowArchetype] = useState(false);
   const [guide, setGuide] = useState<GuideStep>(() => (guidedThisLoad ? "done" : "welcome"));
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const nextMessageId = useRef(0);
+  const [bursts, setBursts] = useState<Burst[]>([]);
+  const nextBurstId = useRef(0);
+  const [announcement, setAnnouncement] = useState("");
   const [overlayRef, overlaySize] = useElementSize<HTMLDivElement>();
   const boxPlacement = utopiaBoxPlacement(overlaySize.width, overlaySize.height);
 
@@ -96,10 +97,6 @@ export function UtopiaIntro({ buildings, onBuildingsChange, spotAt, step, onComp
     setGuide("globe");
   }
 
-  function say(...texts: string[]) {
-    setMessages((prev) => [...prev, ...texts.map((text) => ({ id: nextMessageId.current++, text }))]);
-  }
-
   function place(category: Category, clientX: number, clientY: number): boolean {
     if (locked || buildingsLeft(buildings, category) === 0 || isOverBuildingTray(clientX, clientY)) return false;
     const home = spotAt(clientX, clientY);
@@ -116,9 +113,13 @@ export function UtopiaIntro({ buildings, onBuildingsChange, spotAt, step, onComp
     onBuildingsChange([...buildings, building]);
     // The tray box has done its job once the donor places one.
     if (guide === "tray") setGuide("done");
-    // A comment on the choice; after the fifth building, the closing line as well.
-    const ofType = buildings.filter((b) => b.category === category).length + 1;
-    say(chatLine(category, ofType), ...(buildings.length + 1 === BUILDINGS_PER_INTRO ? [CLOSING_LINE] : []));
+    // The reward: hearts rise from where it landed, in its category color. Only for new buildings,
+    // not moves or removals. Screen readers get the same moment as a sentence.
+    const look = BUILDINGS.find((b) => b.category === category);
+    if (look) {
+      setBursts((prev) => [...prev, { id: nextBurstId.current++, x: clientX, y: clientY, colorClass: look.iconClass }]);
+      setAnnouncement(placementAnnouncement(look.label, buildings.length + 1));
+    }
     return true;
   }
 
@@ -218,7 +219,12 @@ export function UtopiaIntro({ buildings, onBuildingsChange, spotAt, step, onComp
         )}
       </AnimatePresence>
 
-      {step === "play" && <IntroChat messages={messages} />}
+      {bursts.map((burst) => (
+        <HeartBurst key={burst.id} burst={burst} onDone={() => setBursts((prev) => prev.filter((b) => b.id !== burst.id))} />
+      ))}
+      <p role="status" aria-live="polite" className="sr-only">
+        {step === "play" ? announcement : ""}
+      </p>
 
       <AnimatePresence>{guide === "welcome" && <WelcomeScreen key="welcome" onStart={startGame} />}</AnimatePresence>
 
