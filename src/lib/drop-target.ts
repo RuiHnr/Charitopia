@@ -2,9 +2,9 @@
 // Kept out of Globe.tsx so importing it doesn't pull react-globe.gl out of its lazy, browser-only chunk.
 import type { DonationTarget } from "./allocation.ts";
 
-/** On a project pin's element: its project ID. */
+/** On a project pin's element, project tile or project card: its project ID. */
 export const PROJECT_DROP_ATTRIBUTE = "data-project-id";
-/** On a headquarters marker or organization tile: the organization ID (an organization donation). */
+/** On a headquarters marker, organization tile or organization card: the organization ID (an organization donation). */
 export const ORGANIZATION_DROP_ATTRIBUTE = "data-organization-id";
 
 /** The drop target under a viewport point, if any. Markers on the far side are hidden, so never match. */
@@ -24,6 +24,12 @@ export function dropTargetAt(clientX: number, clientY: number): { element: HTMLE
   }
   return null;
 }
+
+/**
+ * On the project and organization cards. They are coin drop targets too, but a click inside one must
+ * not pick its target again: the globe's click delegation skips them (the close button would reopen it).
+ */
+export const DETAIL_CARD_ATTRIBUTE = "data-detail-card";
 
 /** Only on globe pins: project tiles in the side panel carry the same drop attribute. */
 export const PIN_ATTRIBUTE = "data-pin-id";

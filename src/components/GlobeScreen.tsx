@@ -24,7 +24,7 @@ import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
 import { layerMarkers, placeData, placeLayers, spreadMarkers, type SpreadView } from "@/lib/marker-spread";
 import { formatEur } from "@/lib/format";
 import { scopeLayers, toGlobeLayers } from "@/lib/globe-layers";
-import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
+import { DETAIL_CARD_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import { browse, chooseFilter, type BrowseSort, type BrowseView } from "@/lib/browse";
 import { toOrganizationTiles } from "@/lib/organization-row";
 import { toProjectTiles } from "@/lib/project-row";
@@ -411,7 +411,7 @@ function DonateLayer({
 
   // Globe markers and side-panel tiles share delegation; tiles retain their coin drop areas.
   const pickFromEvent = (target: EventTarget) => {
-    if (!(target instanceof Element)) return;
+    if (!(target instanceof Element) || target.closest(`[${DETAIL_CARD_ATTRIBUTE}]`)) return;
     const element = target.closest(`[${PROJECT_DROP_ATTRIBUTE}], [${ORGANIZATION_DROP_ATTRIBUTE}]`);
     const projectId = element?.getAttribute(PROJECT_DROP_ATTRIBUTE);
     const organizationId = element?.getAttribute(ORGANIZATION_DROP_ATTRIBUTE);
