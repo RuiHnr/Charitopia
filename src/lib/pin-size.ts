@@ -12,7 +12,10 @@ export function pinSizePx(givenEur: number): number {
   return size(givenEur, 28, 36);
 }
 
-/** A headquarters marker: 12px with nothing given, 16px once the donor sent anything through it. */
+/**
+ * A headquarters marker: 20px with nothing given, 24px once the donor sent anything through it. Big
+ * enough to hold a legible building icon, still clearly smaller than a project pin.
+ */
 export function headquartersSizePx(givenEur: number): number {
-  return size(givenEur, 12, 16);
+  return size(givenEur, 20, 24);
 }
