@@ -5,7 +5,7 @@ import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "
 import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
-import { MeshLambertMaterial, MeshPhongMaterial, PerspectiveCamera, type Texture } from "three";
+import { Color, MeshLambertMaterial, MeshPhongMaterial, PerspectiveCamera, type Texture } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useGlobeFlow, type OverlayItem } from "@/hooks/useGlobeFlow";
 import { useLand, type LandFeature } from "@/hooks/useLand";
@@ -446,15 +446,20 @@ export const Globe = memo(function Globe({
   const appliedMap = useRef<Texture | null>(null);
   useEffect(() => {
     if (!ready || !showTexture) return;
-    // globe.gl never clears the old map: after a retake it is still there until the new one loads.
-    const stale = globeMaterial.map;
+    // globe.gl never clears the old map, so the intro look takes it off (globe-intro-look.ts): any map
+    // here is the real one. No "wait for a different map" check: a cached texture can land before
+    // this runs, and that check would then wait forever and leave the globe unlit.
     let frame = 0;
     const apply = () => {
       const map = globeMaterial.map;
-      if (!map || map === stale) {
+      if (!map) {
         frame = requestAnimationFrame(apply);
         return;
       }
+      // White shows the texture's own colors. globe.gl leaves the color null instead, but then three.js
+      // stops updating it and the shader can keep an older color (the ocean blue after a demo reset),
+      // which tints and darkens the whole map.
+      globeMaterial.color = new Color("#ffffff");
       globeMaterial.emissiveMap = map;
       globeMaterial.emissive.set("#ffffff");
       globeMaterial.emissiveIntensity = TEXTURE_SELF_LIGHT;
