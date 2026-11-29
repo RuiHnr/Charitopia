@@ -30,14 +30,16 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 type GuideStep = "welcome" | "globe" | "hands" | "done";
 let guidedThisLoad = false;
 
+/**
+ * `play`: the game. `clouds`: the twist's clouds are up; the game's chrome steps aside.
+ * `glide`: the clouds have parted; the project discs glide to their real projects.
+ */
+export type IntroStep = "play" | "clouds" | "glide";
+
 type Props = {
   /** The globe's intro elements (buildings and their project discs); React renders into them. */
   buildings: readonly IntroBuilding[];
-  /**
-   * `play`: the game. `clouds`: the twist's clouds are up; the game's chrome steps aside.
-   * `glide`: the clouds have parted; the project discs glide to their real projects.
-   */
-  step: "play" | "clouds" | "glide";
+  step: IntroStep;
   onComplete: (profile: DonorProfile) => void;
   /** Only for donors who already have an archetype: straight to the globe, no twist. */
   onSkip?: () => void;

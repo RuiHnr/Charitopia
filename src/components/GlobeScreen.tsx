@@ -32,7 +32,6 @@ import { buildReview, describeTargets, toDonationItems } from "@/lib/review";
 import type { SearchResult } from "@/lib/search";
 import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, Organization, PlacedHand } from "@/lib/types";
 import { BrowsePanel } from "./BrowsePanel";
-import { CloudTransition, CLOUDS_IN_MS, CLOUDS_OUT_MS } from "./CloudTransition";
 import { CoinWallet } from "./CoinWallet";
 import { FlowReceipt } from "./FlowReceipt";
 import type { GlobeFocus, GlobeStage } from "./Globe";
@@ -43,7 +42,8 @@ import { ReviewDialog } from "./ReviewDialog";
 import { TopBar } from "./TopBar";
 import { ImpactDashboard } from "./ImpactDashboard";
 import { Button } from "./ui/Button";
-import { UtopiaIntro } from "./UtopiaIntro";
+import { TwistClouds, CLOUDS_COVERED_MS, CLOUDS_GONE_MS } from "./TwistClouds";
+import { UtopiaIntro, type IntroStep } from "./UtopiaIntro";
 import { BUILDINGS, GLIDE_MS, type IntroBuilding } from "./utopia-content";
 
 // react-globe.gl touches `window` on import, so it only runs in the browser.
@@ -584,13 +584,14 @@ export function GlobeScreen() {
  */
 type Phase = "intro" | "cover" | "hold" | "part" | "glide" | "globe";
 
-const GLOBE_STAGE: Record<Phase, GlobeStage> = {
-  intro: "intro",
-  cover: "intro",
-  hold: "covered",
-  part: "covered",
-  glide: "twist",
-  globe: "real",
+/** What each phase shows: the globe's stage, whether the clouds are up, and the intro's step. */
+const PHASES: Record<Phase, { stage: GlobeStage; clouds: "none" | "closed" | "parting"; intro: IntroStep }> = {
+  intro: { stage: "intro", clouds: "none", intro: "play" },
+  cover: { stage: "intro", clouds: "closed", intro: "clouds" },
+  hold: { stage: "covered", clouds: "closed", intro: "clouds" },
+  part: { stage: "covered", clouds: "parting", intro: "clouds" },
+  glide: { stage: "twist", clouds: "none", intro: "glide" },
+  globe: { stage: "real", clouds: "none", intro: "glide" },
 };
 
 /** The clouds stay at least this long, so the twist line can be read, */
@@ -602,9 +603,9 @@ const GLIDE_END_MS = GLIDE_MS + 200;
 
 /** Each twist phase's successor and how long until it; `hold` may end early (see IntroAndGlobe). */
 const TWIST_STEPS: Partial<Record<Phase, readonly [Phase, number]>> = {
-  cover: ["hold", CLOUDS_IN_MS],
+  cover: ["hold", CLOUDS_COVERED_MS],
   hold: ["part", HOLD_MAX_MS],
-  part: ["glide", CLOUDS_OUT_MS],
+  part: ["glide", CLOUDS_GONE_MS],
   glide: ["globe", GLIDE_END_MS],
 };
 
@@ -710,14 +711,11 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
 
   if (phase === "loading") return <IntroLoading />;
 
-  const stage = GLOBE_STAGE[phase];
+  const { stage, clouds, intro } = PHASES[phase];
   // The twist lands on the recommended view, so only the discs that stay as pins glide out. Filtering
   // (not rebuilding) keeps each item's identity, which globe.gl needs to tween it.
   const globeBuildings =
-    stage === "covered" || stage === "twist"
-      ? buildings.filter((b) => b.role === "building" || twistCategories.has(b.category))
-      : buildings;
-  const clouds = phase === "cover" || phase === "hold" || phase === "part";
+    stage === "intro" ? buildings : buildings.filter((b) => b.role === "building" || twistCategories.has(b.category));
   const archetype = profile.status === "ready" ? (profile.profile?.archetype ?? null) : null;
 
   return (
@@ -745,7 +743,7 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
           >
             <UtopiaIntro
               buildings={buildings}
-              step={phase === "intro" ? "play" : phase === "glide" ? "glide" : "clouds"}
+              step={intro}
               onComplete={completeIntro}
               onSkip={
                 profile.status === "ready" && profile.profile
@@ -761,11 +759,12 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
         )}
       </AnimatePresence>
 
-      {clouds && (
-        <CloudTransition covered={phase !== "part"}>
-          <h2 className="font-display text-4xl font-bold text-fg sm:text-5xl">Your utopia actually exists.</h2>
-          <p className="mt-3 text-lg text-fg-muted sm:text-xl">These are real projects building exactly that.</p>
-        </CloudTransition>
+      {clouds !== "none" && (
+        <TwistClouds covered={clouds === "closed"}>
+          {/* The only heading on screen while the clouds are up, so it takes the h1 size. */}
+          <h2 className="font-display text-3xl font-bold text-fg">Your utopia actually exists.</h2>
+          <p className="mt-2 text-base text-fg-muted">These are real projects building exactly that.</p>
+        </TwistClouds>
       )}
     </div>
   );

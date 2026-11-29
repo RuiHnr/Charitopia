@@ -5,7 +5,7 @@ import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "
 import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
-import { MeshLambertMaterial, MeshPhongMaterial, PerspectiveCamera } from "three";
+import { MeshLambertMaterial, MeshPhongMaterial, PerspectiveCamera, type Texture } from "three";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useGlobeFlow, type OverlayItem } from "@/hooks/useGlobeFlow";
 import { useLand, type LandFeature } from "@/hooks/useLand";
@@ -417,12 +417,16 @@ export const Globe = memo(function Globe({
 
   // The default scene lights grey a texture out, so it also lights itself a little. globe.gl puts the
   // texture on the material asynchronously after the URL arrives, so wait for it frame by frame.
+  // `appliedMap` is the texture that is on and lit right now; the clouds wait for it (below).
+  const appliedMap = useRef<Texture | null>(null);
   useEffect(() => {
     if (!ready || !showTexture) return;
+    // globe.gl never clears the old map: after a retake it is still there until the new one loads.
+    const stale = globeMaterial.map;
     let frame = 0;
     const apply = () => {
       const map = globeMaterial.map;
-      if (!map) {
+      if (!map || map === stale) {
         frame = requestAnimationFrame(apply);
         return;
       }
@@ -430,9 +434,13 @@ export const Globe = memo(function Globe({
       globeMaterial.emissive.set("#ffffff");
       globeMaterial.emissiveIntensity = TEXTURE_SELF_LIGHT;
       globeMaterial.needsUpdate = true;
+      appliedMap.current = map;
     };
     apply();
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      appliedMap.current = null;
+    };
   }, [ready, showTexture, globeMaterial]);
 
   // Behind the clouds: tell the screen once the real globe has actually been drawn, so the clouds
@@ -445,7 +453,7 @@ export const Globe = memo(function Globe({
     if (stage !== "covered" || !ready || texture === "loading") return;
     let frame = 0;
     const check = () => {
-      if (texture === "ok" && !globeMaterial.emissiveMap) {
+      if (texture === "ok" && !appliedMap.current) {
         frame = requestAnimationFrame(check);
         return;
       }
