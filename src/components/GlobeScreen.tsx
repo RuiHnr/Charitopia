@@ -20,6 +20,7 @@ import {
 } from "@/lib/allocation";
 import { TOP_UP_EUR } from "@/lib/donations";
 import { planFlow, type FlowPlan, type Landing } from "@/lib/flow";
+import { givenFromKey, givenKey } from "@/lib/given";
 import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
 import { formatEur } from "@/lib/format";
 import { scopeLayers, toGlobeLayers } from "@/lib/globe-layers";
@@ -189,7 +190,10 @@ function DonateLayer({
   }, [message]);
 
   const walletEur = donor.status === "ready" ? donor.donor.walletEur : 0;
-  const given = donor.status === "ready" ? donor.donor : undefined;
+  // Only the euros given shape the globe. Keyed by content: a top-up (or a background refresh) brings
+  // a new donor object with the same amounts, which must not rebuild every pin and headquarters.
+  const givenContent = donor.status === "ready" ? givenKey(donor.donor) : null;
+  const given = useMemo(() => (givenContent ? givenFromKey(givenContent) : undefined), [givenContent]);
   // What the globe and the side panel show, so pins, headquarters and tiles always agree. Review,
   // names and search keep the full `data`, so coins on a target the filter hides still count and
   // search still finds everything.

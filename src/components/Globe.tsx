@@ -235,6 +235,9 @@ type HtmlItem =
 
 // react-globe.gl types layer accessors as `(obj: object) => …`; this narrows to our data.
 const item = (d: object) => d as HtmlItem;
+type TextureStatus = "loading" | "ok" | "missing";
+/** Whether the globe texture loaded, remembered for the page visit. */
+let textureStatus: Exclude<TextureStatus, "loading"> | null = null;
 // The flow's overlays (admin chips, arrival rings) sit a hair above the markers they belong to:
 // globe.gl stacks its HTML by distance to the camera, so the ring is drawn over the pin, not under
 // it. Only a hair: any real height shows as parallax, the ring sliding off the pin's centre.
@@ -392,14 +395,16 @@ export const Globe = memo(function Globe({
   // The real globe wears a painted texture; the intro keeps its land shapes and toy look. Never in
   // the intro: when globe.gl puts a texture on the material it drops the material's color, which the
   // intro look blends. Until it loads (or if it never does) the plain ocean shows.
-  const [texture, setTexture] = useState<"loading" | "ok" | "missing">("loading");
+  const [texture, setTexture] = useState<TextureStatus>(() => textureStatus ?? "loading");
   useEffect(() => {
+    if (textureStatus) return; // checked earlier this visit: a return to the globe doesn't wait again
     let settled = false;
     const settle = (result: "ok" | "missing", reason?: string) => {
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
       if (reason) console.error(`Globe texture ${GLOBE_TEXTURE_URL}: ${reason}; showing the plain ocean`);
+      textureStatus = result;
       setTexture(result);
     };
     const timeout = setTimeout(() => settle("missing", `no response after ${TEXTURE_TIMEOUT_MS} ms`), TEXTURE_TIMEOUT_MS);
