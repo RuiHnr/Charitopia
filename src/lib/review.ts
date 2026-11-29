@@ -1,5 +1,4 @@
 import { targetKey, type AllocatedCoin, type Allocation, type DonationTarget } from "./allocation.ts";
-import { plural } from "./format.ts";
 import type { GlobeData } from "./types.ts";
 
 export type ReviewRow = {
@@ -82,13 +81,4 @@ export function toDonationItems(review: Review) {
       ? { projectId: r.target.id, amountEur: r.amountEur }
       : { organizationId: r.target.id, amountEur: r.amountEur },
   );
-}
-
-/** "2 projects and 1 organization": what the review holds, for the review button. */
-export function describeTargets(review: Review): string {
-  const projects = review.rows.filter((r) => r.target.kind === "project").length;
-  const organizations = review.rows.length - projects;
-  return [projects && plural(projects, "project"), organizations && plural(organizations, "organization")]
-    .filter(Boolean)
-    .join(" and ");
 }

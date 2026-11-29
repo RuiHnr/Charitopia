@@ -33,7 +33,7 @@ const WIDTH_STEP = 16;
 
 const tileClass =
   "flex h-32 w-full shrink-0 snap-start justify-center flex-col items-center gap-1 rounded-lg bg-surface px-3 py-1 text-center shadow-sm transition-transform duration-200 ease-out";
-// The coin finds a tile by attribute and sets data-active while it hovers (see CoinWallet).
+// The coin finds a tile by attribute and sets data-active while it hovers (see CoinTray).
 const dropTargetClass = "data-active:scale-105 data-active:ring-2 data-active:ring-accent";
 const tileButtonClass =
   "flex w-full flex-col items-center gap-1 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";

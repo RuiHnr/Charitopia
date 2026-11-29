@@ -49,6 +49,7 @@ export const ingestionRecords = sqliteTable("ingestion_records", {
 // the intro result.
 export const donors = sqliteTable("donors", {
   id: text("id").primaryKey(),
+  // Unused since the wallet has no balance (#70: the donor pays at send); kept so no migration is needed.
   topUpEur: real("top_up_eur").notNull().default(0),
   // Set by the utopia intro; null until the donor has finished it. Hands are kept so the
   // recommendation filter can order categories by hand count.

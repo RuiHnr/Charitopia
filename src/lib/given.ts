@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { TOP_UP_EUR } from "./donations.ts";
 import type { DonorState } from "./types.ts";
 
 /** The part of the donor state the globe draws: euros given per project and per organization. */
@@ -31,9 +30,4 @@ export function givenFromKey(key: string): Given {
   } catch {
     return NOTHING;
   }
-}
-
-/** The wallet right after "Top up", before the server answers (the optimistic update). */
-export function toppedUp(donor: DonorState): DonorState {
-  return { ...donor, walletEur: donor.walletEur + TOP_UP_EUR };
 }

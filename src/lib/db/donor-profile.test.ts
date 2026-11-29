@@ -1,13 +1,14 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import type { PlacedHand } from "../types.ts";
-import { createTestDatabase } from "./test-db.ts";
+import { createTestDatabase, schoolsCandidate, seedCandidates } from "./test-db.ts";
 
 // donor-profile.ts reads DATABASE_URL when it first loads, so point it at a temp DB before importing.
 const testDb = await createTestDatabase();
 process.env.DATABASE_URL = testDb.url;
 const { getDonorProfile, saveDonorProfile } = await import("./donor-profile.ts");
-const { getDonorState, topUpWallet } = await import("./donors.ts");
+const { getDonorState, sendDonations } = await import("./donors.ts");
+await seedCandidates(testDb.db, schoolsCandidate());
 after(() => testDb.cleanup());
 
 const educatorHands: PlacedHand[] = [
@@ -31,7 +32,7 @@ test("a first-time donor has no profile", async () => {
   assert.equal(await getDonorProfile("first-time-donor"), null);
 });
 
-test("a donor who opened the wallet but skipped the intro has no profile", async () => {
+test("a donor who opened the globe but skipped the intro has no profile", async () => {
   await getDonorState("wallet-only-donor");
   assert.equal(await getDonorProfile("wallet-only-donor"), null);
 });
@@ -41,10 +42,10 @@ test("saving the helping hands derives and stores the archetype", async () => {
   assert.deepEqual(await getDonorProfile("bookish-donor"), { archetype: "educator", hands: educatorHands });
 });
 
-test("retaking the intro overwrites the archetype and hands but keeps the wallet", async () => {
-  await topUpWallet("retaking-donor");
+test("retaking the intro overwrites the archetype and hands but keeps what was given", async () => {
+  await sendDonations("retaking-donor", { items: [{ projectId: "schools-for-all-chikwawa", amountEur: 10 }] });
   await saveDonorProfile("retaking-donor", educatorHands);
   assert.deepEqual(await saveDonorProfile("retaking-donor", guardianHands), { archetype: "guardian", hands: guardianHands });
   assert.deepEqual(await getDonorProfile("retaking-donor"), { archetype: "guardian", hands: guardianHands });
-  assert.deepEqual(await getDonorState("retaking-donor"), { walletEur: 100, givenByProjectEur: {}, givenByOrganizationEur: {} });
+  assert.equal((await getDonorState("retaking-donor")).givenTotalEur, 10);
 });

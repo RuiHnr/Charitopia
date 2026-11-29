@@ -1,9 +1,12 @@
 "use client";
 
-import { Coins } from "lucide-react";
+import { ArrowLeft, Coins, Download, LoaderCircle } from "lucide-react";
 import { motion } from "motion/react";
+import { useState } from "react";
 import type { FlowPlan, ReceiptRow } from "@/lib/flow";
 import { formatEur, formatEurCents, formatPct, plural } from "@/lib/format";
+import { downloadReceiptPdf } from "./download-receipt";
+import { Button } from "./ui/Button";
 
 /** One donation: where it went, what the organization kept, what reached the project, and what that buys. */
 function Row({ row }: { row: ReceiptRow }) {
@@ -33,66 +36,123 @@ function Row({ row }: { row: ReceiptRow }) {
   );
 }
 
-/** After the flow: exactly where every euro went (GLOSSARY: Flow receipt). */
-export function FlowReceipt({ receipt, onDone }: { receipt: FlowPlan["receipt"]; onDone: () => void }) {
+type FlowReceiptProps = {
+  receipt: FlowPlan["receipt"];
+  /** When it was paid: the PDF's date and file name. */
+  date: Date;
+  /** Under the title: "Every euro, traced." for a fresh one, the payment date for a past one. */
+  subtitle: string;
+  /** A past receipt opened from the history gets a way back to the list. */
+  onBack?: () => void;
+  onDone: () => void;
+  /** Bumped when the thank-you pop-up closes: the receipt glows once to draw the eye. */
+  glowKey: number;
+};
+
+/**
+ * Exactly where every euro went (GLOSSARY: Flow receipt). It takes the wallet's middle after a
+ * payment, or when a past one is opened from the Receipts tab, with "Download PDF" beside Done.
+ */
+export function FlowReceipt({ receipt, date, subtitle, onBack, onDone, glowKey }: FlowReceiptProps) {
   const { total } = receipt;
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState(false);
+
+  const download = async () => {
+    setDownloading(true);
+    setDownloadError(false);
+    try {
+      await downloadReceiptPdf(receipt, date);
+    } catch (err) {
+      console.error("Creating the receipt PDF failed", err);
+      setDownloadError(true);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
-    // The box: on desktop the free left side, between the top bar and the wallet (the organization
-    // panel takes the right side); a bottom sheet on phones. The receipt grows with its rows up to
-    // the box and then scrolls, so it never runs under the wallet or the panel.
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
+    <motion.section
+      aria-labelledby="flow-receipt-title"
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 16 }}
+      exit={{ opacity: 0 }}
       transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      className="pointer-events-none absolute inset-x-4 top-24 bottom-20 flex items-end sm:inset-x-auto sm:left-6 sm:bottom-72 sm:w-96 sm:items-start"
+      className="relative flex min-h-0 flex-1 flex-col rounded-lg"
     >
-      <section
-        aria-labelledby="flow-receipt-title"
-        className="pointer-events-auto flex max-h-full w-full flex-col rounded-xl bg-surface p-6 shadow-lg"
-      >
-        <div className="flex items-center gap-3">
+      {glowKey > 0 && (
+        // A gold ring that pulses twice and fades: "your receipt is here".
+        <motion.span
+          key={glowKey}
+          aria-hidden
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 0.2, 1, 0] }}
+          transition={{ duration: 1.6, ease: "easeInOut" }}
+          className="pointer-events-none absolute -inset-2 rounded-xl ring-4 ring-accent"
+        />
+      )}
+
+      <div className="flex items-center gap-3">
+        {onBack ? (
+          <Button variant="raised" size="icon" ringOffset="surface" onClick={onBack} aria-label="Back to receipts" className="size-10 shrink-0">
+            <ArrowLeft className="size-5" aria-hidden />
+          </Button>
+        ) : (
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-fg">
             <Coins className="size-5" aria-hidden />
           </span>
-          <div>
-            <h2 id="flow-receipt-title" className="text-lg font-semibold text-fg">
-              Where your {formatEur(total.amountEur)} went
-            </h2>
-            <p className="text-sm text-fg-muted">Thank you! Every euro, traced.</p>
-          </div>
+        )}
+        <div className="min-w-0">
+          <h2 id="flow-receipt-title" className="text-lg font-semibold text-fg">
+            Where your {formatEur(total.amountEur)} went
+          </h2>
+          <p className="text-sm text-fg-muted">{subtitle}</p>
         </div>
+      </div>
 
-        <ul className="mt-2 min-h-0 flex-1 divide-y divide-border overflow-y-auto">
-          {receipt.rows.map((row) => (
-            <Row key={row.key} row={row} />
-          ))}
-        </ul>
+      <ul className="mt-2 min-h-0 flex-1 divide-y divide-border overflow-y-auto">
+        {receipt.rows.map((row) => (
+          <Row key={row.key} row={row} />
+        ))}
+      </ul>
 
-        <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-border pt-3 text-center text-sm">
-          <div>
-            <dt className="text-xs text-fg-muted">Given</dt>
-            <dd className="font-semibold text-fg tabular-nums">{formatEur(total.amountEur)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-fg-muted">Admin</dt>
-            <dd className="font-semibold text-fg tabular-nums">{formatEurCents(total.adminEur)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-fg-muted">To projects</dt>
-            <dd className="font-semibold text-success tabular-nums">{formatEur(total.projectEur)}</dd>
-          </div>
-        </dl>
+      <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-border pt-3 text-center text-sm">
+        <div>
+          <dt className="text-xs text-fg-muted">Given</dt>
+          <dd className="font-semibold text-fg tabular-nums">{formatEur(total.amountEur)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-fg-muted">Admin</dt>
+          <dd className="font-semibold text-fg tabular-nums">{formatEurCents(total.adminEur)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-fg-muted">To projects</dt>
+          <dd className="font-semibold text-success tabular-nums">{formatEur(total.projectEur)}</dd>
+        </div>
+      </dl>
 
-        <button
-          type="button"
-          onClick={onDone}
-          autoFocus
-          className="mt-4 h-12 rounded-full bg-primary-soft px-6 font-medium text-primary transition-colors duration-200 ease-out hover:bg-primary hover:text-primary-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none"
+      {downloadError && (
+        <p role="alert" className="mt-3 text-sm text-danger">
+          The PDF couldn&apos;t be created. Try again.
+        </p>
+      )}
+      <div className="mt-4 flex gap-3">
+        <Button
+          variant="soft"
+          size="lg"
+          ringOffset="surface"
+          onClick={download}
+          disabled={downloading}
+          aria-label="Download PDF"
+          className="flex-1 whitespace-nowrap"
         >
+          {downloading ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <Download className="size-5" aria-hidden />}
+          PDF
+        </Button>
+        <Button variant="solid" size="lg" ringOffset="surface" onClick={onDone} className="flex-1">
           Done
-        </button>
-      </section>
-    </motion.div>
+        </Button>
+      </div>
+    </motion.section>
   );
 }

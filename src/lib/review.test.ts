@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addCoin, emptyAllocation, type DonationTarget } from "./allocation.ts";
-import { buildReview, describeTargets, splitAdminShare, toDonationItems } from "./review.ts";
+import { buildReview, splitAdminShare, toDonationItems } from "./review.ts";
 import type { GlobeData } from "./types.ts";
 
 const project = (id: string): DonationTarget => ({ kind: "project", id });
@@ -59,9 +59,9 @@ test("the admin share is split off in euros, rounded to cents", () => {
 
 test("the review has one row per project with its admin share, in drop order", () => {
   let a = emptyAllocation();
-  a = addCoin(a, project("proj-amazon"), 5, 50).allocation;
-  a = addCoin(a, project("proj-chikwawa"), 10, 50).allocation;
-  a = addCoin(a, project("proj-amazon"), 20, 50).allocation;
+  a = addCoin(a, project("proj-amazon"), 5);
+  a = addCoin(a, project("proj-chikwawa"), 10);
+  a = addCoin(a, project("proj-amazon"), 20);
 
   const review = buildReview(a, data);
 
@@ -98,7 +98,7 @@ test("the review has one row per project with its admin share, in drop order", (
 });
 
 test("coins for a project that is no longer on the globe are left out", () => {
-  const a = addCoin(emptyAllocation(), project("proj-gone"), 5, 50).allocation;
+  const a = addCoin(emptyAllocation(), project("proj-gone"), 5);
 
   const review = buildReview(a, data);
 
@@ -108,9 +108,9 @@ test("coins for a project that is no longer on the globe are left out", () => {
 
 test("an organization donation gets its own row, apart from that organization's project rows", () => {
   let a = emptyAllocation();
-  a = addCoin(a, project("proj-chikwawa"), 10, 50).allocation;
-  a = addCoin(a, organization("org-schools"), 20, 50).allocation;
-  a = addCoin(a, organization("org-schools"), 5, 50).allocation;
+  a = addCoin(a, project("proj-chikwawa"), 10);
+  a = addCoin(a, organization("org-schools"), 20);
+  a = addCoin(a, organization("org-schools"), 5);
 
   const review = buildReview(a, data);
 
@@ -149,24 +149,16 @@ test("an organization donation gets its own row, apart from that organization's 
 });
 
 test("coins for an organization that is no longer on the globe are left out", () => {
-  const a = addCoin(emptyAllocation(), organization("org-gone"), 5, 50).allocation;
+  const a = addCoin(emptyAllocation(), organization("org-gone"), 5);
 
   assert.deepEqual(buildReview(a, data).rows, []);
 });
 
-test("the targets are summed up in words, projects first", () => {
-  let a = emptyAllocation();
-  a = addCoin(a, organization("org-schools"), 5, 50).allocation;
-  assert.equal(describeTargets(buildReview(a, data)), "1 organization");
-  a = addCoin(a, project("proj-chikwawa"), 5, 50).allocation;
-  a = addCoin(a, project("proj-amazon"), 5, 50).allocation;
-  assert.equal(describeTargets(buildReview(a, data)), "2 projects and 1 organization");
-});
 
 test("the review becomes one request item per row, keyed by its kind of target", () => {
   let a = emptyAllocation();
-  a = addCoin(a, project("proj-chikwawa"), 10, 50).allocation;
-  a = addCoin(a, organization("org-forest"), 20, 50).allocation;
+  a = addCoin(a, project("proj-chikwawa"), 10);
+  a = addCoin(a, organization("org-forest"), 20);
 
   assert.deepEqual(toDonationItems(buildReview(a, data)), [
     { projectId: "proj-chikwawa", amountEur: 10 },
