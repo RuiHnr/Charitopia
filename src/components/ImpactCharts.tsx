@@ -2,26 +2,28 @@
 
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartPie } from "lucide-react";
-import type { Category, ImpactData } from "@/lib/types";
+import type { ImpactData } from "@/lib/types";
 import { formatEur, formatEurCents } from "@/lib/format";
+import { CATEGORY } from "./category-icons";
 
-const labels: Record<Category, string> = {
-  education: "Education", environment: "Environment", animals: "Animals",
-  health: "Health", community: "Community", emergency: "Emergency aid",
-};
 const charts = [
   { id: "category", label: "By category" },
   { id: "organization", label: "By organization" },
   { id: "time", label: "Over time" },
   { id: "allocation", label: "Projects vs admin" },
 ];
-const receiptColors = ["var(--success)", "var(--accent)", "var(--primary)", "var(--fg-muted)", "var(--primary-start)", "var(--success-soft)", "var(--accent-soft)"];
 const euroTooltip = (value: unknown) => formatEurCents(Number(value));
 
 export type ImpactChart = "category" | "organization" | "time" | "allocation";
 
 export function ImpactCharts({ data, chart: selected }: { data: ImpactData; chart: ImpactChart }) {
-  const categories = data.byCategory.map((row, index) => ({ name: row.category ? labels[row.category] : "Whole organization", amountEur: row.amountEur, color: receiptColors[index % receiptColors.length] }));
+  // Each category in its own colour, as on the pills, so it reads the same whatever else was given to.
+  // Organization donations have no category: primary blue.
+  const categories = data.byCategory.map((row) => ({
+    name: row.category ? CATEGORY[row.category].label : "Organization donations",
+    amountEur: row.amountEur,
+    color: row.category ? CATEGORY[row.category].fill : "var(--primary)",
+  }));
   const rows = selected === "category" ? categories
     : selected === "organization" ? data.byOrganization
     : selected === "time" ? data.overTime.map((row) => ({ name: row.date, amountEur: row.amountEur }))
