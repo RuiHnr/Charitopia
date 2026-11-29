@@ -42,7 +42,8 @@ import { ReviewDialog } from "./ReviewDialog";
 import { TopBar } from "./TopBar";
 import { ImpactDashboard } from "./ImpactDashboard";
 import { Button } from "./ui/Button";
-import { UtopiaIntro } from "./UtopiaIntro";
+import { TwistClouds, CLOUDS_COVERED_MS, CLOUDS_GONE_MS } from "./TwistClouds";
+import { UtopiaIntro, type IntroStep } from "./UtopiaIntro";
 import { BUILDINGS, GLIDE_MS, type IntroBuilding } from "./utopia-content";
 
 // react-globe.gl touches `window` on import, so it only runs in the browser.
@@ -123,6 +124,8 @@ type DonateLayerProps = {
   /** The hidden demo reset also forgets the archetype, so the intro starts over. */
   onReset: () => void;
   onRetake: () => void;
+  /** Behind the twist's clouds: the real globe is drawn. */
+  onRealLookReady?: () => void;
 };
 
 /** Wallet, coins, review and send: everything between "I have €50" and "the pins are filled". */
@@ -136,6 +139,7 @@ function DonateLayer({
   onRecommendationChange,
   onReset: onDonorReset,
   onRetake,
+  onRealLookReady,
 }: DonateLayerProps) {
   const real = stage === "real";
   const [activeView, setActiveView] = useState<"globe" | "impact">("globe");
@@ -413,6 +417,7 @@ function DonateLayer({
           markerSizeOf={markerSizeOf}
           landedKeys={landedKeys}
           origin={origin}
+          onRealLookReady={onRealLookReady}
         />
       </div>
       <motion.div id="globe-panel" role="tabpanel" aria-labelledby="globe-tab" inert={impact} aria-hidden={impact} initial={false} animate={{ x: impact ? "-100%" : "0%", opacity: impact ? 0 : 1 }} transition={{ duration: reduceMotion ? 0 : 0.26, delay: reduceMotion || impact ? 0 : 0.12, ease: [0.4, 0, 0.2, 1] }} className="pointer-events-none absolute inset-0">
@@ -572,11 +577,37 @@ export function GlobeScreen() {
   );
 }
 
-/** `intro` → `twist` → `globe`. Until the donor acts, the phase follows the stored profile. */
-type Phase = "intro" | "twist" | "globe";
+/**
+ * `intro` → the twist (`cover` → `hold` → `part` → `glide`) → `globe`. The clouds close in `cover`,
+ * hide the switch to the real globe in `hold`, open in `part`; then the buildings glide to their
+ * projects. Until the donor acts, the phase follows the stored profile.
+ */
+type Phase = "intro" | "cover" | "hold" | "part" | "glide" | "globe";
 
-/** The twist line stays up a moment after the buildings land, then the intro fades away. */
-const TWIST_MS = GLIDE_MS + 600;
+/** What each phase shows: the globe's stage, whether the clouds are up, and the intro's step. */
+const PHASES: Record<Phase, { stage: GlobeStage; clouds: "none" | "closed" | "parting"; intro: IntroStep }> = {
+  intro: { stage: "intro", clouds: "none", intro: "play" },
+  cover: { stage: "intro", clouds: "closed", intro: "clouds" },
+  hold: { stage: "covered", clouds: "closed", intro: "clouds" },
+  part: { stage: "covered", clouds: "parting", intro: "clouds" },
+  glide: { stage: "twist", clouds: "none", intro: "glide" },
+  globe: { stage: "real", clouds: "none", intro: "glide" },
+};
+
+/** The clouds stay at least this long, so the twist line can be read, */
+const HOLD_MIN_MS = 1500;
+/** and at most this long, so a slow texture can't stall the demo (the plain ocean shows instead). */
+const HOLD_MAX_MS = 3000;
+/** A beat after the buildings land, then the intro fades away. */
+const GLIDE_END_MS = GLIDE_MS + 200;
+
+/** Each twist phase's successor and how long until it; `hold` may end early (see IntroAndGlobe). */
+const TWIST_STEPS: Partial<Record<Phase, readonly [Phase, number]>> = {
+  cover: ["hold", CLOUDS_COVERED_MS],
+  hold: ["part", HOLD_MAX_MS],
+  part: ["glide", CLOUDS_GONE_MS],
+  glide: ["globe", GLIDE_END_MS],
+};
 
 function buildingElement(category: string): HTMLElement {
   // globe.gl's HTML layer ignores the pointer by default; the buildings are drop targets, so re-enable it.
@@ -640,17 +671,33 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
     if (phase === "globe") introDoneThisLoad = true;
   }, [phase]);
 
+  // The twist runs on timers rather than animation callbacks: an interrupted animation never
+  // skips its callback and strands the donor under the clouds.
+  const [realLookReady, setRealLookReady] = useState(false);
+  const [holdMinDone, setHoldMinDone] = useState(false);
   useEffect(() => {
-    if (phase !== "twist") return;
-    const done = setTimeout(() => setChosenPhase("globe"), TWIST_MS);
-    return () => clearTimeout(done);
+    const step = phase === "loading" ? undefined : TWIST_STEPS[phase];
+    if (!step) return;
+    const timer = setTimeout(() => setChosenPhase(step[0]), step[1]);
+    const minTimer = phase === "hold" ? setTimeout(() => setHoldMinDone(true), HOLD_MIN_MS) : undefined;
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(minTimer);
+    };
   }, [phase]);
+  // Part early, as soon as the real globe is drawn and the twist line had its moment.
+  useEffect(() => {
+    if (phase === "hold" && holdMinDone && realLookReady) setChosenPhase("part");
+  }, [phase, holdMinDone, realLookReady]);
+  const onRealLookReady = useCallback(() => setRealLookReady(true), []);
 
   const completeIntro = (result: DonorProfile) => {
     profile.save(result);
     // The twist promises "your utopia": always land on the recommended view (concept.md › Twist).
     recommendation.set(true);
-    setChosenPhase("twist");
+    setRealLookReady(false);
+    setHoldMinDone(false);
+    setChosenPhase("cover");
   };
   const restartIntro = useCallback(() => {
     profile.forget();
@@ -664,11 +711,11 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
 
   if (phase === "loading") return <IntroLoading />;
 
-  const stage: GlobeStage = phase === "globe" ? "real" : phase;
+  const { stage, clouds, intro } = PHASES[phase];
   // The twist lands on the recommended view, so only the discs that stay as pins glide out. Filtering
   // (not rebuilding) keeps each item's identity, which globe.gl needs to tween it.
   const globeBuildings =
-    phase === "twist" ? buildings.filter((b) => b.role === "building" || twistCategories.has(b.category)) : buildings;
+    stage === "intro" ? buildings : buildings.filter((b) => b.role === "building" || twistCategories.has(b.category));
   const archetype = profile.status === "ready" ? (profile.profile?.archetype ?? null) : null;
 
   return (
@@ -683,6 +730,7 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
         onRecommendationChange={recommendation.set}
         onReset={restartIntro}
         onRetake={retakeIntro}
+        onRealLookReady={onRealLookReady}
       />
 
       <AnimatePresence>
@@ -695,7 +743,7 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
           >
             <UtopiaIntro
               buildings={buildings}
-              twisting={phase === "twist"}
+              step={intro}
               onComplete={completeIntro}
               onSkip={
                 profile.status === "ready" && profile.profile
@@ -710,6 +758,14 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {clouds !== "none" && (
+        <TwistClouds covered={clouds === "closed"}>
+          {/* The only heading on screen while the clouds are up, so it takes the h1 size. */}
+          <h2 className="font-display text-3xl font-bold text-fg">Your utopia actually exists.</h2>
+          <p className="mt-2 text-base text-fg-muted">These are real projects building exactly that.</p>
+        </TwistClouds>
+      )}
     </div>
   );
 }

@@ -30,17 +30,23 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 type GuideStep = "welcome" | "globe" | "hands" | "done";
 let guidedThisLoad = false;
 
+/**
+ * `play`: the game. `clouds`: the twist's clouds are up; the game's chrome steps aside.
+ * `glide`: the clouds have parted; the project discs glide to their real projects.
+ */
+export type IntroStep = "play" | "clouds" | "glide";
+
 type Props = {
   /** The globe's intro elements (buildings and their project discs); React renders into them. */
   buildings: readonly IntroBuilding[];
-  /** The twist is running: the project discs glide to their real projects. */
-  twisting: boolean;
+  step: IntroStep;
   onComplete: (profile: DonorProfile) => void;
   /** Only for donors who already have an archetype: straight to the globe, no twist. */
   onSkip?: () => void;
 };
 
-export function UtopiaIntro({ buildings, twisting, onComplete, onSkip }: Props) {
+export function UtopiaIntro({ buildings, step, onComplete, onSkip }: Props) {
+  const twisting = step === "glide";
   const [hands, setHands] = useState<Hand[]>([]);
   const [showArchetype, setShowArchetype] = useState(false);
   const [hovered, setHovered] = useState<Category | null>(null);
@@ -50,7 +56,7 @@ export function UtopiaIntro({ buildings, twisting, onComplete, onSkip }: Props) 
 
   const freeHandIds = HAND_IDS.filter((id) => !hands.some((h) => h.id === id));
   const allPlaced = freeHandIds.length === 0;
-  const locked = showArchetype || twisting;
+  const locked = showArchetype || step !== "play";
   const archetype = deriveArchetype(hands);
 
   // A click (or tap) anywhere moves the walkthrough on: the globe box goes to the hands box, the
@@ -116,26 +122,17 @@ export function UtopiaIntro({ buildings, twisting, onComplete, onSkip }: Props) 
       })}
 
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-between p-4 sm:p-6 lg:p-8">
-        {/* No exit wait: the twist line must appear the moment the donor presses the button. */}
-        {twisting ? (
-          <motion.header
-            key="twist"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: EASE_OUT }}
-            className="rounded-xl bg-surface px-6 py-3 text-center shadow-md"
-            aria-live="polite"
-          >
-            <h2 className="font-display text-2xl font-bold text-fg">Your utopia actually exists.</h2>
-            <p className="text-sm text-fg-muted sm:text-base">These are real projects building exactly that.</p>
-          </motion.header>
-        ) : (
+        {/* The twist line shows on the clouds (CloudTransition), so the game's header leaves with the game. */}
+        {step === "play" ? (
           <header className="rounded-xl bg-surface px-6 py-3 text-center shadow-md">
             <h2 className="font-display text-2xl font-bold text-fg">Build your utopia</h2>
             <p className="text-sm text-fg-muted sm:text-base">
               Place {HANDS_PER_INTRO} helping hands on what matters most to you.
             </p>
           </header>
+        ) : (
+          // Keeps the hand tray at the bottom of the column.
+          <div aria-hidden />
         )}
 
         {/* Fixed height, so swapping the tray for the button doesn't jump. */}
@@ -186,7 +183,7 @@ export function UtopiaIntro({ buildings, twisting, onComplete, onSkip }: Props) 
         )}
       </AnimatePresence>
 
-      {!twisting && <IntroChat messages={messages} />}
+      {step === "play" && <IntroChat messages={messages} />}
 
       <AnimatePresence>{guide === "welcome" && <WelcomeScreen key="welcome" onStart={startGame} />}</AnimatePresence>
 
@@ -197,7 +194,7 @@ export function UtopiaIntro({ buildings, twisting, onComplete, onSkip }: Props) 
       )}
 
       <AnimatePresence>
-        {showArchetype && !twisting && (
+        {showArchetype && step === "play" && (
           <motion.div
             key="archetype"
             initial={{ opacity: 0 }}
