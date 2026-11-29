@@ -12,6 +12,7 @@ import { CATEGORIES, type Category } from "@/lib/types";
 import { CATEGORY } from "./category-icons";
 import { CategoryPill } from "./CategoryPill";
 import { OrganizationLogo } from "./OrganizationLogo";
+import { ProjectSharePill } from "./ProjectSharePill";
 
 const SORT_OPTIONS: { sort: BrowseSort; label: string; icon: typeof Hand }[] = [
   { sort: "recommended", label: "Your places first", icon: Hand },
@@ -48,7 +49,7 @@ function TileFacts({ category, projectSharePct }: { category: Category | null; p
   return (
     <span className="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1">
       {category && <CategoryPill category={category} />}
-      <span className="text-xs whitespace-nowrap text-fg-muted tabular-nums">{formatPct(projectSharePct)} to projects</span>
+      <ProjectSharePill projectSharePct={projectSharePct} />
     </span>
   );
 }

@@ -6,11 +6,12 @@ import Image from "next/image";
 import { useRef, type RefObject } from "react";
 import { useProjectDetails, type ProjectDetailsResult } from "@/hooks/useProjectDetails";
 import { usePinAnchor, useCardFocus } from "@/hooks/useDetailCard";
-import { formatEur, formatPct } from "@/lib/format";
+import { formatEur, projectSharePct } from "@/lib/format";
 import type { Organization, Project, ProjectDetails } from "@/lib/types";
 import { Button } from "./ui/Button";
 import { buttonClasses } from "./ui/button-classes";
 import { CategoryPill } from "./CategoryPill";
+import { ProjectSharePill } from "./ProjectSharePill";
 
 // Offset in surface white, not bg: everything focusable here sits on the white card, where a sky gap would look like a hole.
 const focusRing =
@@ -216,10 +217,8 @@ export function ProjectCard({ project, organization, funded, avoidRef, sideAvoid
             <Funding state={details} />
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-fg tabular-nums">
-                {formatPct(organization.adminSharePct)} admin share
-              </span>
-              <SourceLink href={organization.adminShareSource} label={`Source of ${organization.name}'s admin share`} />
+              <ProjectSharePill projectSharePct={projectSharePct(organization.adminSharePct)} />
+              <SourceLink href={organization.adminShareSource} label={`Source of ${organization.name}'s project share`} />
               {/* Phone: a small pill at the end of the row. Desktop: a full-width button on its own row. */}
               <a
                 href={project.source}
