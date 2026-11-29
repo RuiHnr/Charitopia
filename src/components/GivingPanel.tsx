@@ -11,7 +11,6 @@ import type { GlobeData } from "@/lib/types";
 import { walletView, type Checkout } from "@/lib/wallet-view";
 import { CoinTray } from "./CoinTray";
 import { GiftList } from "./GiftList";
-import { PaymentCard } from "./PaymentCard";
 import { PaymentStep } from "./PaymentStep";
 import { ReceiptHistory } from "./ReceiptHistory";
 import { FlowReceipt } from "./FlowReceipt";
@@ -57,8 +56,8 @@ const TABS: { id: WalletTab; label: string }[] = [
 ];
 
 /**
- * The wallet (GLOSSARY): the left column of the globe screen, opposite the browse panel. Top: the
- * payment card. Middle, one area whose content changes: your gift (or, on its tab, the receipt
+ * The wallet (GLOSSARY): the left column of the globe screen, opposite the browse panel. Top: what the
+ * donor has given so far. Middle, one area whose content changes: your gift (or, on its tab, the receipt
  * history) → paying → the receipt, so no space waits empty. Bottom: the coins. On phones it's a
  * sheet at the bottom.
  */
@@ -92,9 +91,12 @@ export function GivingPanel({
       aria-label="Wallet"
       className="pointer-events-auto absolute inset-x-4 bottom-4 flex max-h-1/2 flex-col gap-4 rounded-xl bg-surface p-4 shadow-md sm:inset-x-auto sm:top-24 sm:bottom-4 sm:left-4 sm:max-h-none sm:w-90 sm:p-5"
     >
-      {/* Phones: the card would eat the sheet, so the gift total shows in the button instead. */}
-      <div className="hidden sm:block">
-        <PaymentCard giftEur={total} givenTotalEur={givenTotalEur} />
+      {/* The gift about to be paid shows in the button below; this is everything sent before. Gold: money. */}
+      <div className="flex shrink-0 items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-bold text-fg">Wallet</h2>
+        <p className="rounded-full bg-accent-soft px-3 py-1 text-sm font-medium text-accent-fg">
+          Given so far <span className="font-bold tabular-nums">{formatEur(givenTotalEur)}</span>
+        </p>
       </div>
 
       {/* Tabs only while building a gift: paying and the receipt take the whole middle. */}
