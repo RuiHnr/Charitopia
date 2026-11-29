@@ -2,7 +2,7 @@
 
 import { MapPinOff } from "lucide-react";
 import dynamic from "next/dynamic";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useDonor } from "@/hooks/useDonor";
 import { useDonorProfile } from "@/hooks/useDonorProfile";
@@ -38,6 +38,7 @@ import { OrganizationCard } from "./OrganizationCard";
 import { ProjectCard } from "./ProjectCard";
 import { ReviewDialog } from "./ReviewDialog";
 import { TopBar } from "./TopBar";
+import { ImpactDashboard } from "./ImpactDashboard";
 import { Button } from "./ui/Button";
 import { UtopiaIntro } from "./UtopiaIntro";
 import { BUILDINGS, GLIDE_MS, type IntroBuilding } from "./utopia-content";
@@ -135,6 +136,10 @@ function DonateLayer({
   onRetake,
 }: DonateLayerProps) {
   const real = stage === "real";
+  const [activeView, setActiveView] = useState<"globe" | "impact">("globe");
+  const [impactVisited, setImpactVisited] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const impact = real && activeView === "impact";
   const donor = useDonor();
   const [allocation, setAllocation] = useState(emptyAllocation);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -285,6 +290,7 @@ function DonateLayer({
     setFlow(null);
     setLanded(false);
     setMessage({ tone: "success", text: "Demo reset." });
+    setActiveView("globe");
     onDonorReset();
   };
 
@@ -336,11 +342,19 @@ function DonateLayer({
   const selectedOrganization = selected?.kind === "organization" ? shown.organizations.find((o) => o.id === selected.id) : undefined;
 
   return (
-    <div className="relative size-full" onClick={onPinClick} onKeyDown={onPinKeyDown}>
+    <MotionConfig reducedMotion="user">
+    <div className="relative size-full overflow-hidden" onClick={onPinClick} onKeyDown={onPinKeyDown}>
       {real && (
         <TopBar
-          impactRefreshKey={walletEur}
-          impactSuspended={flow !== null}
+          active={activeView}
+          impactDisabled={flow !== null || reviewOpen}
+          onViewChange={(view) => {
+            setActiveView(view);
+            if (view === "impact") {
+              setImpactVisited(true);
+              setSearchOpen(false);
+            }
+          }}
           sidebarOpen={sidebarOpen}
           onToggleSidebar={() => {
             if (!sidebarOpen && window.matchMedia("(max-width: 639px)").matches) setSelected(null);
@@ -349,12 +363,13 @@ function DonateLayer({
           onReset={onReset}
           search={<GlobeSearch data={data} onPick={onPick} open={searchOpen} onOpenChange={setSearchOpen} />}
           archetype={archetype}
-          onRetake={onRetake}
+          onRetake={() => { setActiveView("globe"); onRetake(); }}
         />
       )}
       {/* isolate: globe.gl gives every pin its own z-index; contain them so the card stays on top. */}
       <div className="isolate size-full">
         <Globe
+          impactView={impact}
           layers={layers}
           allocatedKeys={allocatedKeys}
           focus={focus}
@@ -365,10 +380,12 @@ function DonateLayer({
           landedKeys={landedKeys}
         />
       </div>
+      <motion.div id="globe-panel" role="tabpanel" aria-labelledby="globe-tab" inert={impact} aria-hidden={impact} initial={false} animate={{ x: impact ? "-100%" : "0%", opacity: impact ? 0 : 1 }} transition={{ duration: reduceMotion ? 0 : 0.26, delay: reduceMotion || impact ? 0 : 0.12, ease: [0.4, 0, 0.2, 1] }} className="pointer-events-none absolute inset-0">
       {real && <SrOnlyLists layers={layers} />}
 
       {/* reducedMotion="user": with the OS setting on, the card fades without sliding. */}
       <MotionConfig reducedMotion="user">
+        <div className="pointer-events-auto">
         <AnimatePresence mode="wait">
           {real && selectedProject && projectOrganization && (
             <ProjectCard
@@ -396,6 +413,7 @@ function DonateLayer({
             />
           )}
         </AnimatePresence>
+        </div>
         {/* Its own presence: the receipt can stay open next to a card (the cards swap with mode="wait"). */}
         <AnimatePresence>
           {flow && landed && (
@@ -461,6 +479,8 @@ function DonateLayer({
         </div>
       )}
 
+      </motion.div>
+      {impactVisited && <ImpactDashboard archetype={archetype} refreshKey={walletEur} visible={impact} />}
       <ReviewDialog
         open={reviewOpen}
         review={review}
@@ -471,6 +491,7 @@ function DonateLayer({
         onClose={() => setReviewOpen(false)}
       />
     </div>
+    </MotionConfig>
   );
 }
 
@@ -497,12 +518,14 @@ function SrOnlyLists({ layers }: { layers: GlobeLayers }) {
 
 export function GlobeScreen() {
   const state = useGlobeData();
+  const [activeView, setActiveView] = useState<"globe" | "impact">("globe");
 
   if (state.status === "ready" && state.data.projects.length > 0) return <IntroAndGlobe data={state.data} />;
   // Impact remains available even when project data cannot load.
   return (
     <div className="relative size-full">
-      {state.status !== "loading" && <TopBar />}
+      {state.status !== "loading" && <TopBar active={activeView} onViewChange={setActiveView} />}
+      {activeView === "impact" && <ImpactDashboard archetype={null} visible />}
       {state.status === "loading" && <IntroLoading />}
       {state.status === "error" && (
         <GlobeMessage tone="danger" text="We couldn't load the projects." onRetry={state.retry} />

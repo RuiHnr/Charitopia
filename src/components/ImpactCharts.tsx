@@ -1,7 +1,6 @@
 "use client";
 
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { useState } from "react";
 import { ChartPie } from "lucide-react";
 import type { Category, ImpactData } from "@/lib/types";
 import { formatEur, formatEurCents } from "@/lib/format";
@@ -19,8 +18,9 @@ const charts = [
 const receiptColors = ["var(--success)", "var(--accent)", "var(--primary)", "var(--fg-muted)", "var(--primary-start)", "var(--success-soft)", "var(--accent-soft)"];
 const euroTooltip = (value: unknown) => formatEurCents(Number(value));
 
-export function ImpactCharts({ data }: { data: ImpactData }) {
-  const [selected, setSelected] = useState("category");
+export type ImpactChart = "category" | "organization" | "time" | "allocation";
+
+export function ImpactCharts({ data, chart: selected }: { data: ImpactData; chart: ImpactChart }) {
   const categories = data.byCategory.map((row, index) => ({ name: row.category ? labels[row.category] : "Whole organization", amountEur: row.amountEur, color: receiptColors[index % receiptColors.length] }));
   const rows = selected === "category" ? categories
     : selected === "organization" ? data.byOrganization
@@ -30,10 +30,7 @@ export function ImpactCharts({ data }: { data: ImpactData }) {
   return (
     <div className="flex h-full min-w-0 flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor="impact-chart" className="sr-only">Impact chart</label>
-        <select id="impact-chart" value={selected} onChange={(event) => setSelected(event.target.value)} className="h-8 max-w-full cursor-pointer rounded-full bg-primary-soft px-3 text-sm font-medium text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
-          {charts.map((chart) => <option key={chart.id} value={chart.id}>{chart.label}</option>)}
-        </select>
+        <h3 className="text-base font-semibold">{charts.find((chart) => chart.id === selected)?.label}</h3>
         <ChartPie className="size-4 shrink-0 text-primary" aria-hidden />
       </div>
       {data.totals.givenEur === 0 ? <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center"><ChartPie className="size-8 text-primary" aria-hidden /><p className="text-sm font-medium">Your impact starts here</p><p className="text-xs text-fg-muted">Send a donation to see your chart.</p></div> : <>
