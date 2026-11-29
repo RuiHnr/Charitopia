@@ -15,5 +15,7 @@ We first tried a rotation-free version: angular distances at the zoom's screen s
 
 - A pin shows roughly where its project is (see Pin and Spread in GLOSSARY.md).
 - Turning the globe a good way, or zooming, makes some markers shift a little. Markers jump rather than glide, because they're rebuilt as new objects whenever the layers change.
+- The spread counts every marker the recommendation filter shows, on both side-panel tabs, even though each tab hides the other kind. A pin can therefore sit a little off to make room for a headquarters that tab doesn't show. We accept that so switching tabs, or a headquarters appearing during a flight, never moves a marker.
+- The camera is read once per frame while the real globe shows. globe.gl reports only the donor's own zooming, not camera flights. Only a snapped change reaches the screen.
 - Very far out (past the last zoom step) the globe is too small to fit every marker, so they may overlap again.
 - If the dataset reaches hundreds of markers in one region, revisit clustering.

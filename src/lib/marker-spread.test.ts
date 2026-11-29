@@ -69,8 +69,10 @@ const EAST_AFRICA = [
   { key: "organization:o1", lat: 1, lng: 38, sizePx: 12 },
 ];
 
-test("an off-centre crowd ends with no two markers overlapping on screen", () => {
+test("an off-centre crowd ends with no two markers overlapping on screen, none drifting far", () => {
   const shown = spreadMarkers(EAST_AFRICA, OVERVIEW);
+  // About one big pin's width: a pin stays next to its true spot, not across the region.
+  for (const m of EAST_AFRICA) assert.ok(gapPx(shown.get(m.key)!, m, OVERVIEW) <= 50, `${m.key} drifted too far`);
   EAST_AFRICA.forEach((a, i) => {
     for (const b of EAST_AFRICA.slice(i + 1)) {
       const gap = gapPx(shown.get(a.key)!, shown.get(b.key)!, OVERVIEW);

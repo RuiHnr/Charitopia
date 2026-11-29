@@ -19,10 +19,9 @@ import {
   type DonationTarget,
 } from "@/lib/allocation";
 import { TOP_UP_EUR } from "@/lib/donations";
-import { planFlow, type FlowPlan, type Landing } from "@/lib/flow";
+import { planFlow, type FlowPlan, type LatLng, type Landing } from "@/lib/flow";
 import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
 import { layerMarkers, placeData, placeLayers, spreadMarkers, type SpreadView } from "@/lib/marker-spread";
-import type { LatLng } from "@/lib/flow";
 import { formatEur } from "@/lib/format";
 import { scopeLayers, toGlobeLayers } from "@/lib/globe-layers";
 import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
@@ -167,7 +166,7 @@ function DonateLayer({
   // The spread (ADR 0007): the snapped camera it lays markers out for, and the shown positions a flight
   // was planned on. While that flight is set they hold, so no marker moves under an arc or its ring.
   const [spreadView, setSpreadView] = useState<SpreadView | null>(null);
-  const [flowShownAt, setFlowShownAt] = useState<ReadonlyMap<string, LatLng> | null>(null);
+  const [shownAtFlightStart, setShownAtFlightStart] = useState<ReadonlyMap<string, LatLng> | null>(null);
   const [landed, setLanded] = useState(false);
   // The rivers have reached their destinations: pins fill and grow then, before the rings close.
   const [arrived, setArrived] = useState(false);
@@ -223,8 +222,8 @@ function DonateLayer({
   // elements it can match by object identity, and the layers are rebuilt as new objects.
   const spreadAt = useMemo(() => spreadMarkers(layerMarkers(allLayers), spreadView), [allLayers, spreadView]);
   const shownAt = useMemo(
-    () => (flow && flowShownAt ? new Map([...spreadAt, ...flowShownAt]) : spreadAt),
-    [flow, flowShownAt, spreadAt],
+    () => (flow && shownAtFlightStart ? new Map([...spreadAt, ...shownAtFlightStart]) : spreadAt),
+    [flow, shownAtFlightStart, spreadAt],
   );
   const fundedSet = useMemo(() => new Set(allLayers.pins.filter((p) => p.funded).map((p) => p.id)), [allLayers]);
   const projectTiles = useMemo(() => toProjectTiles(shown, fundedSet), [shown, fundedSet]);
@@ -321,7 +320,7 @@ function DonateLayer({
     // The wow moment: golden rivers, then the flow receipt replaces a "sent" toast.
     setLanded(false);
     setArrived(false);
-    setFlowShownAt(shownAt);
+    setShownAtFlightStart(shownAt);
     setFlow(plan);
   };
 
