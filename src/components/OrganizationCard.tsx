@@ -6,10 +6,11 @@ import { useRef, type RefObject } from "react";
 import { usePinAnchor, useCardFocus } from "@/hooks/useDetailCard";
 import { organizationInitials } from "@/lib/organization-row";
 import { organizationProfiles } from "@/lib/organization-profiles";
-import { formatPct } from "@/lib/format";
+import { projectSharePct } from "@/lib/format";
 import { DETAIL_CARD_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import type { Organization, Project } from "@/lib/types";
 import { OrganizationLogo } from "./OrganizationLogo";
+import { ProjectSharePill } from "./ProjectSharePill";
 import { Button } from "./ui/Button";
 import { buttonClasses } from "./ui/button-classes";
 
@@ -80,11 +81,9 @@ export function OrganizationCard({ organization, projects, avoidRef, sideAvoidRe
               {profile && <a href={profile.source} target="_blank" rel="noopener noreferrer" aria-label={`Source of ${organization.name}'s description`} className="ml-2 rounded-sm text-xs text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring">Source</a>}
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium tabular-nums">
-                {formatPct(organization.adminSharePct)} admin share
-              </span>
+              <ProjectSharePill projectSharePct={projectSharePct(organization.adminSharePct)} />
               {organization.adminShareSource && (
-                <a href={organization.adminShareSource} target="_blank" rel="noopener noreferrer" className="rounded-sm text-xs text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+                <a href={organization.adminShareSource} aria-label={`Source of ${organization.name}'s project share`} target="_blank" rel="noopener noreferrer" className="rounded-sm text-xs text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring">
                   Source
                 </a>
               )}

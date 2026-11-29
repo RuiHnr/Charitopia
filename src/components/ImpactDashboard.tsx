@@ -30,7 +30,7 @@ export function ImpactDashboard({ archetype, refreshKey, visible }: { archetype:
             <p className="mt-1 text-sm text-fg-muted">Every euro, making a difference.</p>
           </div>
           <div className="rounded-lg bg-accent-soft px-6 py-3">
-            <p className="text-xs font-medium text-fg-muted">Total donated · demo</p>
+            <p className="text-xs font-medium text-fg-muted">Total donated</p>
             {state.status === "loading" ? <div role="status" aria-label="Loading total donated" className="mt-2 h-9 w-32 animate-pulse rounded-md bg-muted" /> : <p className="mt-1 font-display text-3xl font-bold tabular-nums">{state.status === "ready" ? formatEur(state.data.totals.givenEur) : "—"}</p>}
           </div>
           <div className="flex items-center gap-3">

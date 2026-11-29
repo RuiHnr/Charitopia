@@ -3,10 +3,11 @@
 import { ChartPie, Globe as GlobeIcon, PanelRightClose, PanelRightOpen } from "lucide-react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { useRef, type ReactNode } from "react";
+import { useRef, type MouseEvent, type ReactNode } from "react";
 import { useDonorProfile } from "@/hooks/useDonorProfile";
 import type { ArchetypeId } from "@/lib/types";
 import { ArchetypeAvatar } from "./ArchetypeAvatar";
+import { CharitopiaLogo } from "./CharitopiaLogo";
 import { ARCHETYPE_COPY } from "./utopia-content";
 import { Button } from "./ui/Button";
 import { depthLook } from "./ui/button-classes";
@@ -16,23 +17,25 @@ const TRIPLE_CLICK_MS = 800;
 const focusRing =
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none";
 
-const logoClass = `rounded-md px-2 font-display text-xl font-bold sm:text-2xl text-fg select-none ${focusRing}`;
+const logoClass = `inline-flex shrink-0 items-center rounded-md select-none transition-colors ease-out ${focusRing}`;
 
-/** The wordmark. With `onTripleClick` it is the hidden demo reset; otherwise it links home. */
+/**
+ * The logo, always a link home. Globe + wordmark from `sm`, the globe mark alone on phones
+ * (DESIGN.md §Layout: the phone header keeps only the logo and the round buttons).
+ * The link carries the accessible name, so both SVGs are decorative.
+ * With `onTripleClick` (globe screen, already on `/`) a triple-click is the hidden demo reset.
+ */
 function Logo({ onTripleClick, impact = false }: { onTripleClick?: () => void; impact?: boolean }) {
-  const className = `${logoClass} transition-colors ease-out ${impact ? "bg-surface/80" : "bg-transparent"}`;
+  const className = `${logoClass} ${impact ? "bg-surface/80" : "bg-transparent"}`;
   // Clicks are counted by hand: `event.detail` doesn't count taps on many touch browsers.
   const clicks = useRef<number[]>([]);
 
-  if (!onTripleClick) {
-    return (
-      <Link href="/" className={className}>
-        Charitopia
-      </Link>
-    );
-  }
-
-  const onClick = () => {
+  const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!onTripleClick) return;
+    // Modified clicks (new tab, new window) keep normal link behavior.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    // Already on `/`: re-navigating would only disturb the globe, so plain clicks just count.
+    event.preventDefault();
     const now = Date.now();
     clicks.current = [...clicks.current.filter((t) => now - t < TRIPLE_CLICK_MS), now];
     if (clicks.current.length < 3) return;
@@ -41,9 +44,10 @@ function Logo({ onTripleClick, impact = false }: { onTripleClick?: () => void; i
   };
 
   return (
-    <button type="button" onClick={onClick} className={className}>
-      Charitopia
-    </button>
+    <Link href="/" aria-label="Charitopia Startseite" onClick={onClick} className={className}>
+      <CharitopiaLogo decorative className="hidden h-10 w-auto sm:block" />
+      <CharitopiaLogo variant="mark" decorative className="h-10 w-auto sm:hidden" />
+    </Link>
   );
 }
 
