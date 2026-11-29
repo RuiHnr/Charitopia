@@ -110,7 +110,7 @@ docs/adr/       architecture decision records
 
 | Who | Area |
 |---|---|
-| [RuiHnr](https://github.com/RuiHnr) | UI design |
+| [RuiHnr](https://github.com/RuiHnr) | UI design, deploy |
 | Tiffany | UI design |
 | tinytina | Logic and functionality |
-| James | Backend, database, AI data ingestion, deploy |
+| James | Backend, database, AI data ingestion |
