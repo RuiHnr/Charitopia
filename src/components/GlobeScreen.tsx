@@ -2,9 +2,10 @@
 
 import { MapPinOff } from "lucide-react";
 import dynamic from "next/dynamic";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useDonor } from "@/hooks/useDonor";
+import { useDonorOrigin } from "@/hooks/useDonorOrigin";
 import { useDonorProfile } from "@/hooks/useDonorProfile";
 import { useGlobeData } from "@/hooks/useGlobeData";
 import { useRecommendationFilter } from "@/hooks/useRecommendationFilter";
@@ -40,8 +41,10 @@ import { OrganizationCard } from "./OrganizationCard";
 import { ProjectCard } from "./ProjectCard";
 import { ReviewDialog } from "./ReviewDialog";
 import { TopBar } from "./TopBar";
+import { ImpactDashboard } from "./ImpactDashboard";
 import { Button } from "./ui/Button";
-import { UtopiaIntro } from "./UtopiaIntro";
+import { TwistClouds, CLOUDS_COVERED_MS, CLOUDS_GONE_MS } from "./TwistClouds";
+import { UtopiaIntro, type IntroStep } from "./UtopiaIntro";
 import { BUILDINGS, GLIDE_MS, type IntroBuilding } from "./utopia-content";
 
 // react-globe.gl touches `window` on import, so it only runs in the browser.
@@ -122,6 +125,8 @@ type DonateLayerProps = {
   /** The hidden demo reset also forgets the archetype, so the intro starts over. */
   onReset: () => void;
   onRetake: () => void;
+  /** Behind the twist's clouds: the real globe is drawn. */
+  onRealLookReady?: () => void;
 };
 
 /** Wallet, coins, review and send: everything between "I have €50" and "the pins are filled". */
@@ -135,9 +140,16 @@ function DonateLayer({
   onRecommendationChange,
   onReset: onDonorReset,
   onRetake,
+  onRealLookReady,
 }: DonateLayerProps) {
   const real = stage === "real";
+  const [activeView, setActiveView] = useState<"globe" | "impact">("globe");
+  const [impactVisited, setImpactVisited] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const impact = real && activeView === "impact";
   const donor = useDonor();
+  // Munich until the browser shares a location; asked once the donor reaches the real globe (ADR 0006).
+  const origin = useDonorOrigin(real);
   const [allocation, setAllocation] = useState(emptyAllocation);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [sending, setSending] = useState(false);
@@ -186,21 +198,35 @@ function DonateLayer({
   // names and search keep the full `data`, so coins on a target the filter hides still count and
   // search still finds everything.
   const shown = useMemo(
-    () => browse(data, hands, { recommendationOn, categories, sort }),
-    [data, hands, recommendationOn, categories, sort],
+    () => browse(data, hands, { recommendationOn, categories, sort, origin }),
+    [data, hands, recommendationOn, categories, sort, origin],
   );
+  // The projects an organization donation's aura passes (#13): their pins pulse, so they must be on
+  // the globe even when the filter or the tab would hide them, and they light up once it has landed.
+  const auraProjectIds = useMemo(() => new Set(flow?.auras.flatMap((a) => a.pins.map((p) => p.projectId)) ?? []), [flow]);
+  const auraProjectKeys = useMemo(() => [...auraProjectIds].map((id) => targetKey({ kind: "project", id })), [auraProjectIds]);
+  const withAuraProjects = useMemo(() => {
+    const hidden = data.projects.filter((p) => auraProjectIds.has(p.id) && !shown.projects.some((s) => s.id === p.id));
+    return hidden.length ? { ...shown, projects: [...shown.projects, ...hidden] } : shown;
+  }, [data, shown, auraProjectIds]);
   // The server already counts the new donations as funded; the pins wait until the gold arrives.
   const allLayers = useMemo(() => {
     const inFlight = flow && !arrived ? new Set(flow.landings.filter((l) => l.kind === "project").map((l) => l.id)) : null;
-    if (!given || !inFlight) return toGlobeLayers(shown, given);
+    if (!given || !inFlight) return toGlobeLayers(withAuraProjects, given);
     const givenByProjectEur = Object.fromEntries(Object.entries(given.givenByProjectEur).filter(([id]) => !inFlight.has(id)));
-    return toGlobeLayers(shown, { ...given, givenByProjectEur });
-  }, [shown, given, flow, arrived]);
+    return toGlobeLayers(withAuraProjects, { ...given, givenByProjectEur });
+  }, [withAuraProjects, given, flow, arrived]);
   const fundedSet = useMemo(() => new Set(allLayers.pins.filter((p) => p.funded).map((p) => p.id)), [allLayers]);
   const projectTiles = useMemo(() => toProjectTiles(shown, fundedSet), [shown, fundedSet]);
+  // Destinations light up as the rivers reach them; an aura's pins only once the wave has passed
+  // them all (with reduced motion both come at once).
   const landedKeys = useMemo(
-    () => new Set(flow && arrived ? flow.landings.map((l) => targetKey(l)) : []),
-    [flow, arrived],
+    () =>
+      new Set([
+        ...(flow && arrived ? flow.landings.map((l) => targetKey(l)) : []),
+        ...(flow && landed ? auraProjectKeys : []),
+      ]),
+    [flow, arrived, landed, auraProjectKeys],
   );
   const onFlowArrived = useCallback(() => setArrived(true), []);
   const onFlowLanded = useCallback(() => setLanded(true), []);
@@ -223,9 +249,10 @@ function DonateLayer({
             ...allocatedKeys,
             ...flow.landings.map((l) => targetKey(l)),
             ...flow.chips.map((c) => targetKey({ kind: "organization", id: c.organizationId })),
+            ...auraProjectKeys,
           ])
         : allocatedKeys,
-    [flow, allocatedKeys],
+    [flow, allocatedKeys, auraProjectKeys],
   );
   const layers = useMemo(
     () => scopeLayers(allLayers, view, { selected, allocatedKeys: keptKeys }),
@@ -273,7 +300,7 @@ function DonateLayer({
     setSending(true);
     setSendError(null);
     // Planned from the review being sent, before the allocation is cleared.
-    const plan = planFlow(review, data);
+    const plan = planFlow(review, data, origin);
     const result = await donor.send({ items: toDonationItems(review) });
     setSending(false);
     if (!result.ok) return setSendError(result.message);
@@ -303,6 +330,7 @@ function DonateLayer({
     setLanded(false);
     setArrived(false);
     setMessage({ tone: "success", text: "Demo reset." });
+    setActiveView("globe");
     onDonorReset();
   };
 
@@ -354,10 +382,19 @@ function DonateLayer({
   const selectedOrganization = selected?.kind === "organization" ? shown.organizations.find((o) => o.id === selected.id) : undefined;
 
   return (
-    <div className="relative size-full" onClick={onPinClick} onKeyDown={onPinKeyDown}>
+    <MotionConfig reducedMotion="user">
+    <div className="relative size-full overflow-hidden" onClick={onPinClick} onKeyDown={onPinKeyDown}>
       {real && (
         <TopBar
-          active="globe"
+          active={activeView}
+          impactDisabled={flow !== null || reviewOpen}
+          onViewChange={(view) => {
+            setActiveView(view);
+            if (view === "impact") {
+              setImpactVisited(true);
+              setSearchOpen(false);
+            }
+          }}
           sidebarOpen={sidebarOpen}
           onToggleSidebar={() => {
             if (!sidebarOpen && window.matchMedia("(max-width: 639px)").matches) setSelected(null);
@@ -366,12 +403,13 @@ function DonateLayer({
           onReset={onReset}
           search={<GlobeSearch data={data} onPick={onPick} open={searchOpen} onOpenChange={setSearchOpen} />}
           archetype={archetype}
-          onRetake={onRetake}
+          onRetake={() => { setActiveView("globe"); onRetake(); }}
         />
       )}
       {/* isolate: globe.gl gives every pin its own z-index; contain them so the card stays on top. */}
       <div className="isolate size-full">
         <Globe
+          impactView={impact}
           layers={layers}
           allocatedKeys={allocatedKeys}
           focus={focus}
@@ -382,12 +420,16 @@ function DonateLayer({
           onFlowLanded={onFlowLanded}
           markerSizeOf={markerSizeOf}
           landedKeys={landedKeys}
+          origin={origin}
+          onRealLookReady={onRealLookReady}
         />
       </div>
+      <motion.div id="globe-panel" role="tabpanel" aria-labelledby="globe-tab" inert={impact} aria-hidden={impact} initial={false} animate={{ x: impact ? "-100%" : "0%", opacity: impact ? 0 : 1 }} transition={{ duration: reduceMotion ? 0 : 0.26, delay: reduceMotion || impact ? 0 : 0.12, ease: [0.4, 0, 0.2, 1] }} className="pointer-events-none absolute inset-0">
       {real && <SrOnlyLists layers={layers} />}
 
       {/* reducedMotion="user": with the OS setting on, the card fades without sliding. */}
       <MotionConfig reducedMotion="user">
+        <div className="pointer-events-auto">
         <AnimatePresence mode="wait">
           {real && selectedProject && projectOrganization && (
             <ProjectCard
@@ -415,6 +457,7 @@ function DonateLayer({
             />
           )}
         </AnimatePresence>
+        </div>
         {/* Its own presence: the receipt can stay open next to a card (the cards swap with mode="wait"). */}
         <AnimatePresence>
           {flow && landed && (
@@ -482,6 +525,8 @@ function DonateLayer({
         </div>
       )}
 
+      </motion.div>
+      {impactVisited && <ImpactDashboard archetype={archetype} refreshKey={walletEur} visible={impact} />}
       <ReviewDialog
         open={reviewOpen}
         review={review}
@@ -492,6 +537,7 @@ function DonateLayer({
         onClose={() => setReviewOpen(false)}
       />
     </div>
+    </MotionConfig>
   );
 }
 
@@ -518,12 +564,14 @@ function SrOnlyLists({ layers }: { layers: GlobeLayers }) {
 
 export function GlobeScreen() {
   const state = useGlobeData();
+  const [activeView, setActiveView] = useState<"globe" | "impact">("globe");
 
   if (state.status === "ready" && state.data.projects.length > 0) return <IntroAndGlobe data={state.data} />;
-  // Without data there is nothing to search or reset, but the tabs still work.
+  // Impact remains available even when project data cannot load.
   return (
     <div className="relative size-full">
-      {state.status !== "loading" && <TopBar active="globe" />}
+      {state.status !== "loading" && <TopBar active={activeView} onViewChange={setActiveView} />}
+      {activeView === "impact" && <ImpactDashboard archetype={null} visible />}
       {state.status === "loading" && <IntroLoading />}
       {state.status === "error" && (
         <GlobeMessage tone="danger" text="We couldn't load the projects." onRetry={state.retry} />
@@ -533,11 +581,37 @@ export function GlobeScreen() {
   );
 }
 
-/** `intro` → `twist` → `globe`. Until the donor acts, the phase follows the stored profile. */
-type Phase = "intro" | "twist" | "globe";
+/**
+ * `intro` → the twist (`cover` → `hold` → `part` → `glide`) → `globe`. The clouds close in `cover`,
+ * hide the switch to the real globe in `hold`, open in `part`; then the buildings glide to their
+ * projects. Until the donor acts, the phase follows the stored profile.
+ */
+type Phase = "intro" | "cover" | "hold" | "part" | "glide" | "globe";
 
-/** The twist line stays up a moment after the buildings land, then the intro fades away. */
-const TWIST_MS = GLIDE_MS + 600;
+/** What each phase shows: the globe's stage, whether the clouds are up, and the intro's step. */
+const PHASES: Record<Phase, { stage: GlobeStage; clouds: "none" | "closed" | "parting"; intro: IntroStep }> = {
+  intro: { stage: "intro", clouds: "none", intro: "play" },
+  cover: { stage: "intro", clouds: "closed", intro: "clouds" },
+  hold: { stage: "covered", clouds: "closed", intro: "clouds" },
+  part: { stage: "covered", clouds: "parting", intro: "clouds" },
+  glide: { stage: "twist", clouds: "none", intro: "glide" },
+  globe: { stage: "real", clouds: "none", intro: "glide" },
+};
+
+/** The clouds stay at least this long, so the twist line can be read, */
+const HOLD_MIN_MS = 1500;
+/** and at most this long, so a slow texture can't stall the demo (the plain ocean shows instead). */
+const HOLD_MAX_MS = 3000;
+/** A beat after the buildings land, then the intro fades away. */
+const GLIDE_END_MS = GLIDE_MS + 200;
+
+/** Each twist phase's successor and how long until it; `hold` may end early (see IntroAndGlobe). */
+const TWIST_STEPS: Partial<Record<Phase, readonly [Phase, number]>> = {
+  cover: ["hold", CLOUDS_COVERED_MS],
+  hold: ["part", HOLD_MAX_MS],
+  part: ["glide", CLOUDS_GONE_MS],
+  glide: ["globe", GLIDE_END_MS],
+};
 
 function buildingElement(category: string): HTMLElement {
   // globe.gl's HTML layer ignores the pointer by default; the buildings are drop targets, so re-enable it.
@@ -601,17 +675,33 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
     if (phase === "globe") introDoneThisLoad = true;
   }, [phase]);
 
+  // The twist runs on timers rather than animation callbacks: an interrupted animation never
+  // skips its callback and strands the donor under the clouds.
+  const [realLookReady, setRealLookReady] = useState(false);
+  const [holdMinDone, setHoldMinDone] = useState(false);
   useEffect(() => {
-    if (phase !== "twist") return;
-    const done = setTimeout(() => setChosenPhase("globe"), TWIST_MS);
-    return () => clearTimeout(done);
+    const step = phase === "loading" ? undefined : TWIST_STEPS[phase];
+    if (!step) return;
+    const timer = setTimeout(() => setChosenPhase(step[0]), step[1]);
+    const minTimer = phase === "hold" ? setTimeout(() => setHoldMinDone(true), HOLD_MIN_MS) : undefined;
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(minTimer);
+    };
   }, [phase]);
+  // Part early, as soon as the real globe is drawn and the twist line had its moment.
+  useEffect(() => {
+    if (phase === "hold" && holdMinDone && realLookReady) setChosenPhase("part");
+  }, [phase, holdMinDone, realLookReady]);
+  const onRealLookReady = useCallback(() => setRealLookReady(true), []);
 
   const completeIntro = (result: DonorProfile) => {
     profile.save(result);
     // The twist promises "your utopia": always land on the recommended view (concept.md › Twist).
     recommendation.set(true);
-    setChosenPhase("twist");
+    setRealLookReady(false);
+    setHoldMinDone(false);
+    setChosenPhase("cover");
   };
   const restartIntro = useCallback(() => {
     profile.forget();
@@ -625,11 +715,11 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
 
   if (phase === "loading") return <IntroLoading />;
 
-  const stage: GlobeStage = phase === "globe" ? "real" : phase;
+  const { stage, clouds, intro } = PHASES[phase];
   // The twist lands on the recommended view, so only the discs that stay as pins glide out. Filtering
   // (not rebuilding) keeps each item's identity, which globe.gl needs to tween it.
   const globeBuildings =
-    phase === "twist" ? buildings.filter((b) => b.role === "building" || twistCategories.has(b.category)) : buildings;
+    stage === "intro" ? buildings : buildings.filter((b) => b.role === "building" || twistCategories.has(b.category));
   const archetype = profile.status === "ready" ? (profile.profile?.archetype ?? null) : null;
 
   return (
@@ -644,6 +734,7 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
         onRecommendationChange={recommendation.set}
         onReset={restartIntro}
         onRetake={retakeIntro}
+        onRealLookReady={onRealLookReady}
       />
 
       <AnimatePresence>
@@ -656,7 +747,7 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
           >
             <UtopiaIntro
               buildings={buildings}
-              twisting={phase === "twist"}
+              step={intro}
               onComplete={completeIntro}
               onSkip={
                 profile.status === "ready" && profile.profile
@@ -671,6 +762,14 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {clouds !== "none" && (
+        <TwistClouds covered={clouds === "closed"}>
+          {/* The only heading on screen while the clouds are up, so it takes the h1 size. */}
+          <h2 className="font-display text-3xl font-bold text-fg">Your utopia actually exists.</h2>
+          <p className="mt-2 text-base text-fg-muted">These are real projects building exactly that.</p>
+        </TwistClouds>
+      )}
     </div>
   );
 }

@@ -97,7 +97,7 @@ The summary step that lists every target in the allocation, with the admin share
 _Avoid_: checkout, cart
 
 **Flight**:
-The animation of all donations travelling at once from Munich via headquarters to their targets.
+The animation of all donations travelling at once from the donor origin via headquarters to their targets.
 _Avoid_: money flow animation, transfer
 
 **Aura**:
@@ -113,6 +113,10 @@ _Avoid_: receipt, confirmation, summary card
 **Pin**:
 A project's marker on the globe: a white disc with a ring and the category's icon, all grey. Once the donor has made a project donation to it, its ring and icon take the category colour and it grows with the euros given, slower and slower, up to a cap. That marks "I gave here", not "this project is done". An organization donation doesn't change any pin.
 _Avoid_: marker, dot, point (for projects); landmark, built (a funded project isn't finished)
+
+**Donor origin**:
+Where the donor's money starts: the browser's location if the donor shares it, otherwise Munich. The flight starts here, the real globe opens over it, and it marks the globe with a gold beacon labelled "You" (or "Munich").
+_Avoid_: home, start point, user location (in code)
 
 **Recommendation filter**:
 The toggle that limits the globe and the side panel to the categories the donor's archetype favours.

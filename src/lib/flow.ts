@@ -1,17 +1,17 @@
 import type { Review, ReviewRow } from "./review.ts";
 import type { GlobeData } from "./types.ts";
 
-// The money flow after "Send" (GLOSSARY: Flight): golden rivers from Munich to each headquarters,
+// The money flow after "Send" (GLOSSARY: Flight): golden rivers from the donor origin to each headquarters,
 // where the admin share drops off, then on to the projects. Pure data, so it is tested in node.
 
 export type LatLng = { lat: number; lng: number };
 export type View = LatLng & { altitude: number };
 
-/** Every donation starts here (concept.md › Globe: the arc start is fixed in Munich). */
+/** The default donor origin: flights start here unless the browser shares a live location (ADR 0006). */
 export const MUNICH: LatLng = { lat: 48.137, lng: 11.575 };
 /** Milliseconds for each step of the flow, in order: brisk, about four seconds once it flows. */
 export const FLOW_TIMING = {
-  /** Only if Munich isn't clearly on screen: the camera first brings the source into view. */
+  /** Only if the origin isn't clearly on screen: the camera first brings the source into view. */
   approachMs: 900,
   toHeadquartersMs: 1000,
   /** At the headquarters: the admin share drops off. */
@@ -56,10 +56,22 @@ export type ReceiptRow = {
   impact: string | null;
 };
 
+/** One of the organization's projects the aura passes, `angleDeg` from the headquarters. */
+export type AuraPin = { projectId: string; at: LatLng; angleDeg: number };
+
+/**
+ * After an organization donation lands at the headquarters, a wave spreads from it across the globe
+ * and each of the organization's projects pulses as the front passes (nearest first).
+ */
+export type Aura = { organizationId: string; at: LatLng; pins: AuraPin[] };
+
 export type FlowPlan = {
+  /** Where the money starts: the donor origin when Send was pressed. */
+  origin: LatLng;
   legs: RiverLeg[];
   chips: AdminChip[];
   landings: Landing[];
+  auras: Aura[];
   receipt: { rows: ReceiptRow[]; total: Review["total"] };
 };
 
@@ -74,7 +86,8 @@ const toVec = ({ lat, lng }: LatLng): Vec => [
 const toLatLng = ([x, y, z]: Vec): LatLng => ({ lat: Math.atan2(z, Math.hypot(x, y)) / RAD, lng: Math.atan2(y, x) / RAD });
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** Angle between two places, in degrees. */
-const angleBetween = (a: LatLng, b: LatLng) => Math.acos(Math.min(1, Math.max(-1, dot(toVec(a), toVec(b))))) / RAD;
+/** Great-circle angle between two places, in degrees. */
+export const angleBetween = (a: LatLng, b: LatLng) => Math.acos(Math.min(1, Math.max(-1, dot(toVec(a), toVec(b))))) / RAD;
 
 /** Points along the shortest path on the globe, about every 2°, so the river hugs the surface. */
 export function greatCircle(from: LatLng, to: LatLng, minSteps = 8): LatLng[] {
@@ -228,7 +241,7 @@ export function riverCourse(from: LatLng, to: LatLng, seed: string): LatLng[] {
 
 /** Every river is equally wide, whatever the amount: the receipt carries the numbers. */
 const RIVER_WIDTH_PX = 3;
-/** Below this a headquarters counts as "in Munich": no first river, the money is already there. */
+/** Below this a headquarters counts as "at the origin": no first river, the money is already there. */
 const SAME_PLACE_DEG = 0.5;
 
 const cents = (eur: number) => Math.round(eur * 100) / 100;
@@ -251,15 +264,24 @@ function middleOf(points: LatLng[]): LatLng {
  * Where the camera looks to follow the rivers: the middle of their heads, pulled back just far enough
  * to keep them in view, but never past FOLLOW_MAX_ALTITUDE (heads far apart may leave the view).
  */
-export function followView(heads: LatLng[]): View {
+export function followView(heads: LatLng[], middle?: LatLng): View {
   const points = heads.length ? heads : [MUNICH];
-  const middle = middleOf(points);
+  middle ??= middleOf(points);
   const spread = Math.max(...points.map((p) => angleBetween(middle, p)));
   // The horizon of a camera at altitude a sits at acos(1 / (1 + a)). Heads near the horizon sit at the
   // globe's rim, so keep the farthest one at about half the horizon angle: comfortably in view.
   const horizon = Math.min(80, spread * 2 + 10) * RAD;
   const altitude = Math.min(FOLLOW_MAX_ALTITUDE, Math.max(FOLLOW_MIN_ALTITUDE, 1 / Math.cos(horizon) - 1));
   return { ...middle, altitude };
+}
+
+/**
+ * Where the camera looks while auras spread: halfway between each headquarters and its projects (so
+ * a headquarters isn't outvoted by many projects on another continent), zoomed out to show them.
+ */
+export function auraView(auras: Aura[]): View {
+  const middles = auras.map((a) => (a.pins.length ? middleOf([a.at, middleOf(a.pins.map((p) => p.at))]) : a.at));
+  return followView(auras.flatMap((a) => [a.at, ...a.pins.map((p) => p.at)]), middleOf(middles));
 }
 
 /** One step of a smooth camera glide: `k` of the way from `current` to `target`, the short way round. */
@@ -278,6 +300,27 @@ export function stepView(current: View, target: View, k: number): View {
   };
 }
 
+/**
+ * The aura's wave front: the circle `angleDeg` from `center` on the globe, as `n` points plus the
+ * first again to close the loop.
+ */
+export function auraFront(center: LatLng, angleDeg: number, n = 128): LatLng[] {
+  const c = toVec(center);
+  // Any two directions at right angles to the centre span the circle's plane.
+  const helper: Vec = Math.abs(c[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  const e1Raw: Vec = [helper[1] * c[2] - helper[2] * c[1], helper[2] * c[0] - helper[0] * c[2], helper[0] * c[1] - helper[1] * c[0]];
+  const e1Length = Math.hypot(...e1Raw);
+  const e1: Vec = [e1Raw[0] / e1Length, e1Raw[1] / e1Length, e1Raw[2] / e1Length];
+  const e2: Vec = [c[1] * e1[2] - c[2] * e1[1], c[2] * e1[0] - c[0] * e1[2], c[0] * e1[1] - c[1] * e1[0]];
+  const cos = Math.cos(angleDeg * RAD);
+  const sin = Math.sin(angleDeg * RAD);
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const phi = ((i % n) / n) * Math.PI * 2;
+    const [kc, k1, k2] = [cos, Math.cos(phi) * sin, Math.sin(phi) * sin];
+    return toLatLng([c[0] * kc + e1[0] * k1 + e2[0] * k2, c[1] * kc + e1[1] * k1 + e2[1] * k2, c[2] * kc + e1[2] * k1 + e2[2] * k2]);
+  });
+}
+
 /** The point `t` (0..1) of the way along a river's points: where its head is. */
 export function pointAlong(points: LatLng[], t: number): LatLng {
   const last = points.length - 1;
@@ -285,7 +328,7 @@ export function pointAlong(points: LatLng[], t: number): LatLng {
 }
 
 /** Turns the review the donor just sent into rivers, admin chips, landings and the receipt. */
-export function planFlow(review: Review, data: GlobeData): FlowPlan {
+export function planFlow(review: Review, data: GlobeData, origin: LatLng = MUNICH): FlowPlan {
   const projects = new Map(data.projects.map((p) => [p.id, p]));
   const organizations = new Map(data.organizations.map((o) => [o.id, o]));
   const hqOf = (id: string): LatLng | null => {
@@ -295,7 +338,7 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
   const organizationIdOf = (row: ReviewRow) =>
     row.target.kind === "project" ? projects.get(row.target.id)?.organizationId : row.target.id;
 
-  // One river per headquarters from Munich (donations through it merge), one chip per organization.
+  // One river per headquarters from the origin (donations through it merge), one chip per organization.
   const perOrganization = new Map<string, { amountEur: number; adminEur: number; adminSharePct: number }>();
   for (const row of review.rows) {
     const id = organizationIdOf(row);
@@ -313,9 +356,9 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
     if (!hq) continue;
     chips.push({ organizationId: id, at: hq, adminEur, adminSharePct });
     const widthPx = RIVER_WIDTH_PX;
-    if (angleBetween(MUNICH, hq) < SAME_PLACE_DEG) continue;
-    const shape = riverShape(MUNICH, hq, `hq:${id}`);
-    legs.push({ id: `hq:${id}`, stage: "toHeadquarters", from: MUNICH, to: hq, amountEur, widthPx, shape, points: riverAt(shape, 0) });
+    if (angleBetween(origin, hq) < SAME_PLACE_DEG) continue;
+    const shape = riverShape(origin, hq, `hq:${id}`);
+    legs.push({ id: `hq:${id}`, stage: "toHeadquarters", from: origin, to: hq, amountEur, widthPx, shape, points: riverAt(shape, 0) });
   }
 
   const landings: Landing[] = [];
@@ -350,5 +393,17 @@ export function planFlow(review: Review, data: GlobeData): FlowPlan {
     });
   }
 
-  return { legs, chips, landings, receipt: { rows, total: review.total } };
+  const auras: Aura[] = [];
+  for (const landing of landings) {
+    if (landing.kind !== "organization" || auras.some((a) => a.organizationId === landing.id)) continue;
+    const at = hqOf(landing.id);
+    if (!at) continue;
+    const pins = data.projects
+      .filter((p) => p.organizationId === landing.id)
+      .map((p) => ({ projectId: p.id, at: { lat: p.lat, lng: p.lng }, angleDeg: angleBetween(at, p) }))
+      .sort((a, b) => a.angleDeg - b.angleDeg);
+    auras.push({ organizationId: landing.id, at, pins });
+  }
+
+  return { origin, legs, chips, landings, auras, receipt: { rows, total: review.total } };
 }

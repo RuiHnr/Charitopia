@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, ShaderMaterial, Vector3, type PerspectiveCamera, type Scene } from "three";
-import { riverAt, type RiverLeg } from "@/lib/flow";
+import { riverAt, type LatLng, type RiverLeg } from "@/lib/flow";
 
 // The golden rivers of the money flow, drawn as soft ribbons on the globe (one mesh per river).
 // globe.gl's path lines can't vary their width or fade their edges, and a second wider line for a
@@ -13,7 +13,7 @@ const GLOW_SCALE = 7; // the halo's room; much wider folds over itself in tight 
 /** The line and its edge were designed on a ribbon of 4.5 × the line width; they keep that size. */
 const LINE_SCALE = (GLOW_SCALE / 4.5).toFixed(4);
 
-const vertexShader = /* glsl */ `
+export const RIBBON_VERTEX_GLSL = /* glsl */ `
   attribute float aU;
   attribute float aV;
   varying float vU;
@@ -28,18 +28,15 @@ const vertexShader = /* glsl */ `
 // The look follows React Bits' "Web Threads" (reactbits.dev, MIT + Commons Clause): a thread whose
 // energy falls off as glow / (distance / width)^falloff, gold turning white-hot where the energy is
 // high. Ported to a ribbon that follows the river's course on the globe instead of a flat canvas.
-const fragmentShader = /* glsl */ `
+// Shared with the aura wave (globe-aura.ts), so both are the same gold thread.
+export const THREAD_GLSL = /* glsl */ `
   uniform vec3 uColor; // the thread's gold (#ffd927)
   uniform vec3 uEdge;  // its dark olive (#373008), as a fine edge so the gold reads on light land
   uniform vec3 uCore;  // white-hot core
-  uniform float uProgress;
   uniform float uTime;
-  varying float vU; // 0 at the source, 1 at the destination
+  varying float vU; // along the ribbon, 0..1
   varying float vV; // -1..1 across the ribbon
-  void main() {
-    if (uProgress <= 0.0) discard;
-    // Grows from the source; a short soft leading edge instead of a hard cut.
-    float grown = 1.0 - smoothstep(uProgress - 0.04, uProgress, vU);
+  vec4 thread() {
     float d = abs(vV);
     // The line and its edge are measured in their own unit, so a wider halo doesn't widen the river.
     float l = d * ${LINE_SCALE};
@@ -58,85 +55,88 @@ const fragmentShader = /* glsl */ `
     float edge = smoothstep(0.13, 0.16, l) * (1.0 - smoothstep(0.19, 0.23, l));
     color = mix(color, uEdge, edge * 0.7);
     alpha = max(alpha, edge * 0.7);
-    gl_FragColor = vec4(color, alpha * grown);
+    return vec4(color, alpha);
+  }
+`;
+
+const fragmentShader = /* glsl */ `
+  ${THREAD_GLSL}
+  uniform float uProgress;
+  void main() {
+    if (uProgress <= 0.0) discard;
+    // Grows from the source; a short soft leading edge instead of a hard cut.
+    float grown = 1.0 - smoothstep(uProgress - 0.04, uProgress, vU);
+    vec4 thread = thread();
+    gl_FragColor = vec4(thread.rgb, thread.a * grown);
     // three.js hands uniforms over in linear light; convert back for the screen like its own materials.
     #include <colorspace_fragment>
   }
 `;
 
-type ToXYZ = (lat: number, lng: number, altitude: number) => { x: number; y: number; z: number };
+export type ToXYZ = (lat: number, lng: number, altitude: number) => { x: number; y: number; z: number };
 
-type River = { leg: RiverLeg; mesh: Mesh<BufferGeometry, ShaderMaterial>; positions: Float32Array };
+/** The thread's three token colors (resolved from CSS, since WebGL can't read variables). */
+export type ThreadColors = { color: string; edgeColor: string; coreColor: string };
 
-export type Rivers = {
-  /** Redraws every river at `timeS` (its slow drift) with `progressOf` (how far it has grown, 0..1). */
-  update(timeS: number, progressOf: (leg: RiverLeg) => number): void;
-  dispose(): void;
-};
+type Ribbon = { mesh: Mesh<BufferGeometry, ShaderMaterial>; positions: Float32Array };
 
-export function createRivers({
-  scene,
-  legs,
-  color,
-  edgeColor,
-  coreColor,
-  toXYZ,
-  camera,
-  viewHeight,
-}: {
-  scene: Scene;
-  legs: RiverLeg[];
-  color: string;
-  /** A dark tone for the river's fine edge. */
-  edgeColor: string;
-  /** The white-hot centre of the line. */
-  coreColor: string;
-  toXYZ: ToXYZ;
-  /** To keep the river the same width on screen at any zoom. */
-  camera: PerspectiveCamera;
-  /** The canvas height in CSS pixels. */
-  viewHeight: () => number;
-}): Rivers {
-  const rivers: River[] = legs.map((leg) => {
-    const n = riverAt(leg.shape, 0).length;
-    const geometry = new BufferGeometry();
-    const positions = new Float32Array(n * 2 * 3);
-    const u = new Float32Array(n * 2);
-    const v = new Float32Array(n * 2);
-    for (let i = 0; i < n; i++) {
-      u[i * 2] = u[i * 2 + 1] = i / (n - 1);
-      v[i * 2] = -1;
-      v[i * 2 + 1] = 1;
-    }
-    const index: number[] = [];
-    for (let i = 0; i < n - 1; i++) {
-      const a = i * 2;
-      index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-    geometry.setAttribute("position", new BufferAttribute(positions, 3));
-    geometry.setAttribute("aU", new BufferAttribute(u, 1));
-    geometry.setAttribute("aV", new BufferAttribute(v, 1));
-    geometry.setIndex(index);
-    const material = new ShaderMaterial({
-      vertexShader,
-      fragmentShader,
-      uniforms: {
-        uColor: { value: new Color(color) },
-        uEdge: { value: new Color(edgeColor) },
-        uCore: { value: new Color(coreColor) },
-        uProgress: { value: 0 },
-        uTime: { value: 0 },
-      },
-      transparent: true,
-      depthWrite: false,
-      side: DoubleSide,
-    });
-    const mesh = new Mesh(geometry, material);
-    mesh.frustumCulled = false; // its vertices move every frame; the bounds would go stale
-    scene.add(mesh);
-    return { leg, mesh, positions };
+/** A ribbon mesh of `n` points along its length, drawn by `fragment` (which includes THREAD_GLSL). */
+export function createRibbon(
+  scene: Scene,
+  n: number,
+  fragment: string,
+  { color, edgeColor, coreColor }: ThreadColors,
+  extraUniforms: Record<string, { value: number }>,
+): Ribbon {
+  const geometry = new BufferGeometry();
+  const positions = new Float32Array(n * 2 * 3);
+  const u = new Float32Array(n * 2);
+  const v = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    u[i * 2] = u[i * 2 + 1] = i / (n - 1);
+    v[i * 2] = -1;
+    v[i * 2 + 1] = 1;
+  }
+  const index: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const a = i * 2;
+    index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  geometry.setAttribute("position", new BufferAttribute(positions, 3));
+  geometry.setAttribute("aU", new BufferAttribute(u, 1));
+  geometry.setAttribute("aV", new BufferAttribute(v, 1));
+  geometry.setIndex(index);
+  const material = new ShaderMaterial({
+    vertexShader: RIBBON_VERTEX_GLSL,
+    fragmentShader: fragment,
+    uniforms: {
+      uColor: { value: new Color(color) },
+      uEdge: { value: new Color(edgeColor) },
+      uCore: { value: new Color(coreColor) },
+      uTime: { value: 0 },
+      ...extraUniforms,
+    },
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
   });
+  const mesh = new Mesh(geometry, material);
+  mesh.frustumCulled = false; // its vertices move every frame; the bounds would go stale
+  scene.add(mesh);
+  return { mesh, positions };
+}
 
+export function disposeRibbon(scene: Scene, { mesh }: Ribbon) {
+  scene.remove(mesh);
+  mesh.geometry.dispose();
+  mesh.material.dispose();
+}
+
+/**
+ * Lays a ribbon along `pts` with a line `widthPx` wide on screen, at any zoom. Points the ribbon
+ * runs through in order; for a closed loop the last point repeats the first.
+ */
+export function ribbonPlacer({ toXYZ, camera, viewHeight }: { toXYZ: ToXYZ; camera: PerspectiveCamera; viewHeight: () => number }) {
   const point = new Vector3();
   const prev = new Vector3();
   const next = new Vector3();
@@ -147,42 +147,71 @@ export function createRivers({
     const c = toXYZ(lat, lng, ALTITUDE);
     return out.set(c.x, c.y, c.z);
   };
+  return ({ mesh, positions }: Ribbon, pts: LatLng[], widthPx: number, closed = false) => {
+    const n = pts.length;
+    // Globe units per screen pixel at distance 1; times the distance to each point, the river keeps
+    // the same on-screen width whether the camera is close (following it) or far.
+    const unitsPerPx = (2 * Math.tan(((camera.fov / 2) * Math.PI) / 180)) / Math.max(1, viewHeight());
+    for (let i = 0; i < n; i++) {
+      const p = pts[i];
+      // A closed loop wraps round its seam (the last point is the first), so the seam stays smooth.
+      const a = closed && i === 0 ? pts[n - 2] : pts[Math.max(0, i - 1)];
+      const b = closed && i === n - 1 ? pts[1] : pts[Math.min(n - 1, i + 1)];
+      if (!p || !a || !b) continue;
+      xyz(p.lat, p.lng, point);
+      tangent.subVectors(xyz(b.lat, b.lng, next), xyz(a.lat, a.lng, prev)).normalize();
+      up.copy(point).normalize();
+      side.crossVectors(tangent, up).normalize();
+      // The same width along the whole ribbon.
+      const core = widthPx * unitsPerPx * point.distanceTo(camera.position);
+      const half = (core * GLOW_SCALE) / 2;
+      positions.set([point.x + side.x * half, point.y + side.y * half, point.z + side.z * half], i * 6);
+      positions.set([point.x - side.x * half, point.y - side.y * half, point.z - side.z * half], i * 6 + 3);
+    }
+    mesh.geometry.getAttribute("position").needsUpdate = true;
+  };
+}
+
+export type Rivers = {
+  /** Redraws every river at `timeS` (its slow drift) with `progressOf` (how far it has grown, 0..1). */
+  update(timeS: number, progressOf: (leg: RiverLeg) => number): void;
+  dispose(): void;
+};
+
+export function createRivers({
+  scene,
+  legs,
+  colors,
+  toXYZ,
+  camera,
+  viewHeight,
+}: {
+  scene: Scene;
+  legs: RiverLeg[];
+  colors: ThreadColors;
+  toXYZ: ToXYZ;
+  /** To keep the river the same width on screen at any zoom. */
+  camera: PerspectiveCamera;
+  /** The canvas height in CSS pixels. */
+  viewHeight: () => number;
+}): Rivers {
+  const rivers = legs.map((leg) => ({
+    leg,
+    ribbon: createRibbon(scene, riverAt(leg.shape, 0).length, fragmentShader, colors, { uProgress: { value: 0 } }),
+  }));
+  const place = ribbonPlacer({ toXYZ, camera, viewHeight });
 
   return {
     update(timeS, progressOf) {
-      for (const { leg, mesh, positions } of rivers) {
-        const pts = riverAt(leg.shape, timeS);
-        const n = pts.length;
-        // Globe units per screen pixel at distance 1; times the distance to each point, the river keeps
-        // the same on-screen width whether the camera is close (following it) or far.
-        const unitsPerPx = (2 * Math.tan(((camera.fov / 2) * Math.PI) / 180)) / Math.max(1, viewHeight());
-        for (let i = 0; i < n; i++) {
-          const p = pts[i];
-          const a = pts[Math.max(0, i - 1)];
-          const b = pts[Math.min(n - 1, i + 1)];
-          if (!p || !a || !b) continue;
-          xyz(p.lat, p.lng, point);
-          tangent.subVectors(xyz(b.lat, b.lng, next), xyz(a.lat, a.lng, prev)).normalize();
-          up.copy(point).normalize();
-          side.crossVectors(tangent, up).normalize();
-          // The same width along the whole river.
-          const core = leg.widthPx * unitsPerPx * point.distanceTo(camera.position);
-          const half = (core * GLOW_SCALE) / 2;
-          positions.set([point.x + side.x * half, point.y + side.y * half, point.z + side.z * half], i * 6);
-          positions.set([point.x - side.x * half, point.y - side.y * half, point.z - side.z * half], i * 6 + 3);
-        }
-        mesh.geometry.getAttribute("position").needsUpdate = true;
-        const uniforms = mesh.material.uniforms as { uProgress: { value: number }; uTime: { value: number } };
+      for (const { leg, ribbon } of rivers) {
+        place(ribbon, riverAt(leg.shape, timeS), leg.widthPx);
+        const uniforms = ribbon.mesh.material.uniforms as { uProgress: { value: number }; uTime: { value: number } };
         uniforms.uProgress.value = progressOf(leg);
         uniforms.uTime.value = timeS;
       }
     },
     dispose() {
-      for (const { mesh } of rivers) {
-        scene.remove(mesh);
-        mesh.geometry.dispose();
-        mesh.material.dispose();
-      }
+      for (const { ribbon } of rivers) disposeRibbon(scene, ribbon);
     },
   };
 }

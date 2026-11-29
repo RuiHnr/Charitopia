@@ -40,7 +40,7 @@
 - The user drops **5 helping hands**. A building can get several hands.
 - There are no coins or money in the intro, so nobody wonders whether it's real money.
 - Twist: the blur clears, continents fade in, and each building flies to the real projects of its category, which become pins.
-- The exact look of the intro and the transition is not decided yet.
+- The twist's look: clouds sweep in from the bottom-left and top-right corners and cover the screen with the line "Your utopia actually exists." Behind them the toy globe becomes the real one. The clouds part on the whole Earth, and only then do the buildings fly to their projects, so the donor sees them become real. It's game-like on purpose, like a matchmaking screen, and it hides the one moment that would otherwise look like a loading swap.
 
 ### Archetype ("MBTI for charities")
 
@@ -78,7 +78,7 @@ As simple as possible: archetypes only, no axes or scores.
   - the admin share with its source
   - a link to the real project page
 - **Search** (top right) finds organizations and projects. Picking a result flies the camera to it.
-- The arc start is fixed in Munich. The camera auto-fits to all destinations. With reduced motion, pins fade in and the globe doesn't auto-rotate.
+- The arc starts at the donor origin: the browser's location if the donor shares it, otherwise Munich ([ADR 0006](docs/adr/0006-donor-origin-live-location-munich-fallback.md)). The camera auto-fits to all destinations. With reduced motion, pins fade in and the globe doesn't auto-rotate.
 
 ### Donating
 
