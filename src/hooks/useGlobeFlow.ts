@@ -128,23 +128,23 @@ type Options = {
   /** The globe's size on screen, to tell whether Munich is clearly visible. */
   size: { width: number; height: number };
   onLanded?: () => void;
-  /** A project pin's size on screen, so an aura's pulse ring runs along that pin's rim. */
-  pinSizePx: (projectId: string) => number;
+  /** The radius round a project pin's rim, so an aura's pulse ring hugs that pin. */
+  pinRingRadiusPx: (projectId: string) => number;
 };
 
 type Arrival = { at: LatLng; leg: RiverLeg | null; ring: ReturnType<typeof createArrivalRing> };
 type Pulse = { aura: Aura; pin: AuraPin; ring: ReturnType<typeof createArrivalRing> };
 
-export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLanded, pinSizePx }: Options) {
+export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLanded, pinRingRadiusPx }: Options) {
   const [chipPhase, setChipPhase] = useState<ChipPhase>("before");
   const landedRef = useRef(onLanded);
   const sizeRef = useRef(size);
-  const pinSizeRef = useRef(pinSizePx);
+  const pinRingRef = useRef(pinRingRadiusPx);
   useEffect(() => {
     landedRef.current = onLanded;
     sizeRef.current = size;
-    pinSizeRef.current = pinSizePx;
-  }, [onLanded, size, pinSizePx]);
+    pinRingRef.current = pinRingRadiusPx;
+  }, [onLanded, size, pinRingRadiusPx]);
 
   // Stable per plan: globe.gl matches HTML objects by identity, so they are built once.
   const chipItems = useMemo<OverlayItem[]>(() => {
@@ -178,8 +178,7 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
     return plan.auras.flatMap((aura) =>
       aura.pins
         .filter((pin) => !arrived.has(pin.projectId))
-        // Pins sit in a padded wrapper; the ring runs just outside the pin's 2 px border.
-        .map((pin) => ({ aura, pin, ring: createArrivalRing(pinSizeRef.current(pin.projectId) / 2 + 3) })),
+        .map((pin) => ({ aura, pin, ring: createArrivalRing(pinRingRef.current(pin.projectId)) })),
     );
   }, [plan]);
   const overlays = useMemo<OverlayItem[]>(
@@ -221,17 +220,17 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
       setTimeout(() => setChipPhase("done"), t.branchStart + CHIP_HOLD_MS),
     ];
 
-    const thread = {
+    const ribbonContext = {
       scene: globe.scene(),
       colors: { color: token("--flow-river"), edgeColor: token("--flow-edge"), coreColor: token("--flow-core") },
       toXYZ: (lat: number, lng: number, alt: number) => globe.getCoords(lat, lng, alt),
       camera: globe.camera() as PerspectiveCamera,
       viewHeight: () => sizeRef.current.height,
     };
-    const rivers = createRivers({ ...thread, legs: plan.legs });
+    const rivers = createRivers({ ...ribbonContext, legs: plan.legs });
     const waves = plan.auras.map((aura) => {
       const last = aura.pins.at(-1);
-      return { aura, wave: createAuraWave({ ...thread, center: aura.at }), lastPassMs: last ? passMs(aura, last) : 0 };
+      return { aura, wave: createAuraWave({ ...ribbonContext, center: aura.at }), lastPassMs: last ? passMs(aura, last) : 0 };
     });
     // While the auras spread, the camera takes in each headquarters with all of its projects.
     const auraTarget = auraView(plan.auras);

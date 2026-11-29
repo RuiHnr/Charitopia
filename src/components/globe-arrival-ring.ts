@@ -39,14 +39,13 @@ function el<K extends keyof SVGElementTagNameMap>(name: K, attributes: Record<st
 
 /** `radius`: the marker's rim in px, so the ring hugs a bigger marker (an aura pin) too. */
 export function createArrivalRing(radius = DEFAULT_RADIUS): ArrivalRing {
-  const RADIUS = radius;
-  const HALF = Math.PI * RADIUS; // each arm runs half way round
+  const half = Math.PI * radius; // each arm runs half way round
   // Room for the ring, its glow and the blink's swell round the marker.
-  const SIZE = Math.ceil(2 * RADIUS + 34);
-  const CENTER = SIZE / 2;
+  const size = Math.ceil(2 * radius + 34);
+  const center = size / 2;
   const wrapper = document.createElement("div");
   wrapper.className = "pointer-events-none";
-  const svg = el("svg", { width: SIZE, height: SIZE, viewBox: `0 0 ${SIZE} ${SIZE}`, "aria-hidden": "true" });
+  const svg = el("svg", { width: size, height: size, viewBox: `0 0 ${size} ${size}`, "aria-hidden": "true" });
   svg.classList.add("overflow-visible");
 
   const id = `arrival-glow-${++filterSeq}`;
@@ -57,7 +56,7 @@ export function createArrivalRing(radius = DEFAULT_RADIUS): ArrivalRing {
   svg.append(defs);
 
   // The blink: a soft white-gold flare that swells once and fades.
-  const flare = el("circle", { cx: CENTER, cy: CENTER, r: RADIUS, opacity: 0, filter: `url(#${id})` });
+  const flare = el("circle", { cx: center, cy: center, r: radius, opacity: 0, filter: `url(#${id})` });
   flare.classList.add("fill-flow-core");
   svg.append(flare);
 
@@ -67,8 +66,8 @@ export function createArrivalRing(radius = DEFAULT_RADIUS): ArrivalRing {
       const path = el("path", {
         "stroke-width": layer.width,
         "stroke-linecap": "round",
-        "stroke-dasharray": HALF,
-        "stroke-dashoffset": HALF,
+        "stroke-dasharray": half,
+        "stroke-dashoffset": half,
         ...(layer.glow ? { filter: `url(#${id})` } : {}),
       });
       path.setAttribute("class", layer.className);
@@ -81,17 +80,17 @@ export function createArrivalRing(radius = DEFAULT_RADIUS): ArrivalRing {
   return {
     element: wrapper,
     setEntry(angle) {
-      const ex = CENTER + RADIUS * Math.cos(angle);
-      const ey = CENTER + RADIUS * Math.sin(angle);
-      const ox = CENTER - RADIUS * Math.cos(angle);
-      const oy = CENTER - RADIUS * Math.sin(angle);
+      const ex = center + radius * Math.cos(angle);
+      const ey = center + radius * Math.sin(angle);
+      const ox = center - radius * Math.cos(angle);
+      const oy = center - radius * Math.sin(angle);
       // Even paths run one way round, odd paths the other: the river forks at its entry point.
       arms.forEach((path, i) =>
-        path.setAttribute("d", `M ${ex} ${ey} A ${RADIUS} ${RADIUS} 0 0 ${i % 2} ${ox} ${oy}`),
+        path.setAttribute("d", `M ${ex} ${ey} A ${radius} ${radius} 0 0 ${i % 2} ${ox} ${oy}`),
       );
     },
     setProgress(progress) {
-      const offset = HALF * (1 - Math.min(1, Math.max(0, progress)));
+      const offset = half * (1 - Math.min(1, Math.max(0, progress)));
       for (const path of arms) path.setAttribute("stroke-dashoffset", String(offset));
     },
     setBlink(t) {
@@ -99,7 +98,7 @@ export function createArrivalRing(radius = DEFAULT_RADIUS): ArrivalRing {
       // Up fast, down soft: one bright pulse, no repetition.
       const strength = k <= 0 || k >= 1 ? 0 : Math.sin(Math.PI * Math.sqrt(k));
       flare.setAttribute("opacity", String(0.95 * strength));
-      flare.setAttribute("r", String(RADIUS + 9 * strength));
+      flare.setAttribute("r", String(radius + 9 * strength));
     },
   };
 }
