@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { browse, filterByCategories, sortGlobeData } from "./browse.ts";
+import { browse, chooseFilter, filterByCategories, sortGlobeData, type FilterState } from "./browse.ts";
 import { toProjectTiles } from "./project-row.ts";
 import type { Category, GlobeData, Organization, PlacedHand, Project } from "./types.ts";
 
@@ -93,4 +93,50 @@ test("project tiles carry their organization's name and admin share and the fund
     // school-1's organization isn't in the data, so it has no tile.
     { id: "clinic-1", title: "Vaccines", organizationName: "Clinics", country: "Malawi", category: "health", adminSharePct: 5, funded: true },
   ]);
+});
+
+// The filter popover's state transitions (ADR 0005), followed through browse() so both the Projects
+// and the Organizations tab (which read the same browse() result) are checked.
+const recommended: FilterState = { recommendationOn: true, categories: [] };
+const shownFor = (state: FilterState) => ids(browse(data, hands("animals", "animals", "education"), { ...state, sort: "recommended" }));
+
+test("choosing categories replaces the recommendation filter with exactly those categories", () => {
+  const state = chooseFilter(chooseFilter(recommended, { kind: "category", category: "health" }), { kind: "category", category: "animals" });
+  assert.deepEqual(state, { recommendationOn: false, categories: ["health", "animals"] });
+  // Health is outside the hands' recommendation, so it only shows because it was chosen.
+  assert.deepEqual(shownFor(state), {
+    projects: ["zoo-1", "clinic-1", "clinic-2", "clinic-3"],
+    organizations: ["org-zoo", "org-clinic"],
+  });
+});
+
+test("unchecking the last category goes back to Recommended, not All, on both tabs", () => {
+  let state = chooseFilter(recommended, { kind: "category", category: "health" });
+  state = chooseFilter(state, { kind: "category", category: "animals" });
+  state = chooseFilter(state, { kind: "category", category: "health" });
+  state = chooseFilter(state, { kind: "category", category: "animals" });
+  assert.deepEqual(state, recommended);
+  assert.deepEqual(shownFor(state), shownFor(recommended));
+  assert.deepEqual(shownFor(state), { projects: ["zoo-1", "school-1", "school-2"], organizations: ["org-zoo", "org-school"] });
+});
+
+test("unchecking the last category after All also goes back to Recommended", () => {
+  const all = chooseFilter(recommended, { kind: "all" });
+  const state = chooseFilter(chooseFilter(all, { kind: "category", category: "health" }), { kind: "category", category: "health" });
+  assert.deepEqual(state, recommended);
+});
+
+test("only the All button shows everything, and it clears chosen categories", () => {
+  const chosen = chooseFilter(recommended, { kind: "category", category: "health" });
+  const state = chooseFilter(chosen, { kind: "all" });
+  assert.deepEqual(state, { recommendationOn: false, categories: [] });
+  assert.deepEqual(shownFor(state), {
+    projects: ["zoo-1", "school-1", "school-2", "clinic-1", "clinic-2", "clinic-3"],
+    organizations: ["org-zoo", "org-school", "org-clinic"],
+  });
+});
+
+test("Recommended clears chosen categories and turns the filter back on", () => {
+  const chosen = chooseFilter(recommended, { kind: "category", category: "health" });
+  assert.deepEqual(chooseFilter(chosen, { kind: "recommended" }), recommended);
 });
