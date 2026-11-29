@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useDonor } from "@/hooks/useDonor";
+import { useDonorOrigin } from "@/hooks/useDonorOrigin";
 import { useDonorProfile } from "@/hooks/useDonorProfile";
 import { useGlobeData } from "@/hooks/useGlobeData";
 import { useRecommendationFilter } from "@/hooks/useRecommendationFilter";
@@ -136,6 +137,8 @@ function DonateLayer({
 }: DonateLayerProps) {
   const real = stage === "real";
   const donor = useDonor();
+  // Munich until the browser shares a location; asked once the donor reaches the real globe (ADR 0006).
+  const origin = useDonorOrigin(real);
   const [allocation, setAllocation] = useState(emptyAllocation);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [sending, setSending] = useState(false);
@@ -179,8 +182,8 @@ function DonateLayer({
   // names and search keep the full `data`, so coins on a target the filter hides still count and
   // search still finds everything.
   const shown = useMemo(
-    () => browse(data, hands, { recommendationOn, categories, sort }),
-    [data, hands, recommendationOn, categories, sort],
+    () => browse(data, hands, { recommendationOn, categories, sort, origin }),
+    [data, hands, recommendationOn, categories, sort, origin],
   );
   // The server already counts the new donations as funded; the pins wait until the gold arrives.
   const allLayers = useMemo(() => {
@@ -257,7 +260,7 @@ function DonateLayer({
     setSending(true);
     setSendError(null);
     // Planned from the review being sent, before the allocation is cleared.
-    const plan = planFlow(review, data);
+    const plan = planFlow(review, data, origin);
     const result = await donor.send({ items: toDonationItems(review) });
     setSending(false);
     if (!result.ok) return setSendError(result.message);
@@ -362,6 +365,7 @@ function DonateLayer({
           flow={flow}
           onFlowLanded={onFlowLanded}
           landedKeys={landedKeys}
+          origin={origin}
         />
       </div>
       {real && <SrOnlyLists layers={layers} />}

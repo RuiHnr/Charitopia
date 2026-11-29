@@ -10,7 +10,6 @@ import {
   FLOW_TIMING,
   FOLLOW_MAX_ALTITUDE,
   followView,
-  MUNICH,
   pointAlong,
   riverAt,
   stepView,
@@ -20,8 +19,8 @@ import {
   type RiverLeg,
 } from "@/lib/flow";
 
-// Plays a FlowPlan on the globe. The camera only moves first if Munich (the source) isn't clearly
-// on screen; then golden rivers grow from Munich to each headquarters, a drop of gold (the admin
+// Plays a FlowPlan on the globe. The camera only moves first if the donor origin (the source) isn't
+// clearly on screen; then golden rivers grow from the origin to each headquarters, a drop of gold (the admin
 // share) falls into the headquarters with its chip, and the rivers carry on to the projects. The
 // camera glides along with the river heads, guiding the eye, and stays there when the gold lands.
 // At each final destination the river forks around the marker's rim and blinks once (not at a
@@ -40,7 +39,7 @@ export type OverlayItem = { kind: "overlay"; at: LatLng; element: HTMLElement };
 type ChipPhase = "before" | "falling" | "flowing" | "done";
 
 /**
- * Timeline offsets (ms from Send); `approachMs` is 0 when Munich was already in view. Rivers have
+ * Timeline offsets (ms from Send); `approachMs` is 0 when the origin was already in view. Rivers have
  * all arrived at `riversDone`; `landed` is after the last ring has closed and blinked.
  */
 function timeline(approachMs: number, hasBranches: boolean) {
@@ -56,12 +55,12 @@ const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 /** Starts gently, flows, and settles: the gold eases into each place instead of arriving at speed. */
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-/** Munich is on the side facing the camera and well inside the screen, not just at its edge. */
-function munichClearlyVisible(globe: GlobeMethods, width: number, height: number): boolean {
-  const point = globe.getCoords(MUNICH.lat, MUNICH.lng, 0);
+/** The origin is on the side facing the camera and well inside the screen, not just at its edge. */
+function clearlyVisible(globe: GlobeMethods, at: LatLng, width: number, height: number): boolean {
+  const point = globe.getCoords(at.lat, at.lng, 0);
   const camera = globe.camera().position;
   if (point.x * camera.x + point.y * camera.y + point.z * camera.z <= 0) return false;
-  const { x, y } = globe.getScreenCoords(MUNICH.lat, MUNICH.lng, 0);
+  const { x, y } = globe.getScreenCoords(at.lat, at.lng, 0);
   const mx = width * VISIBLE_MARGIN;
   const my = height * VISIBLE_MARGIN;
   return x >= mx && x <= width - mx && y >= my && y <= height - my;
@@ -101,7 +100,7 @@ type Options = {
   ready: boolean;
   plan: FlowPlan | null;
   reduceMotion: boolean;
-  /** The globe's size on screen, to tell whether Munich is clearly visible. */
+  /** The globe's size on screen, to tell whether the origin is clearly visible. */
   size: { width: number; height: number };
   onLanded?: () => void;
 };
@@ -160,10 +159,10 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
 
     // No reset: only if the source isn't clearly on screen does the camera first bring it into view.
     const { width, height } = sizeRef.current;
-    const approachMs = munichClearlyVisible(globe, width, height) ? 0 : FLOW_TIMING.approachMs;
+    const approachMs = clearlyVisible(globe, plan.origin, width, height) ? 0 : FLOW_TIMING.approachMs;
     if (approachMs) {
       const altitude = Math.min(FOLLOW_MAX_ALTITUDE, Math.max(1.3, globe.pointOfView().altitude));
-      globe.pointOfView({ ...MUNICH, altitude }, approachMs);
+      globe.pointOfView({ ...plan.origin, altitude }, approachMs);
     }
     const t = timeline(approachMs, plan.legs.some((l) => l.stage === "toProject"));
 
@@ -197,7 +196,7 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
     /** Where the eye should be: the tips of the rivers growing right now (the headquarters in the pause). */
     const headsAt = (ms: number): LatLng[] => {
       const tips = (legs: RiverLeg[]) => legs.map((l) => pointAlong(riverAt(l.shape, ms / 1000), progressAt(ms)(l)));
-      if (ms < t.atHeadquarters) return toHeadquarters.length ? tips(toHeadquarters) : [MUNICH];
+      if (ms < t.atHeadquarters) return toHeadquarters.length ? tips(toHeadquarters) : [plan.origin];
       if (ms < t.branchStart || !toProjects.length) return headquarters;
       return tips(toProjects);
     };
@@ -208,7 +207,7 @@ export function useGlobeFlow({ globeRef, ready, plan, reduceMotion, size, onLand
     const entered = new Set<Arrival>();
     /** The river's direction on screen as it reaches the marker: the fork starts on that side. */
     const entryAngle = (a: Arrival): number => {
-      if (!a.leg) return Math.PI; // a headquarters in Munich itself: no river, start on the left
+      if (!a.leg) return Math.PI; // a headquarters at the origin itself: no river, start on the left
       const course = riverAt(a.leg.shape, t.riversDone / 1000);
       const before = course[Math.max(0, course.length - 4)] ?? a.at;
       const end = globe.getScreenCoords(a.at.lat, a.at.lng, 0.008);

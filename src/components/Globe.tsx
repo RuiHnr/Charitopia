@@ -13,10 +13,11 @@ import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE, PIN_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
 import type { FlowPlan } from "@/lib/flow";
+import { MUNICH_ORIGIN, originMarker, overviewFor, type DonorOrigin, type OriginMarker } from "@/lib/origin";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
 import { CATEGORY_ICON } from "./category-icons";
 import { createIntroLook, type IntroLook } from "./globe-intro-look";
-import { GLIDE_MS, INTRO_CENTER, introAltitude, OVERVIEW, type IntroBuilding } from "./utopia-content";
+import { GLIDE_MS, INTRO_CENTER, introAltitude, type IntroBuilding } from "./utopia-content";
 
 /** WebGL can't read CSS variables, so token colors are resolved once at mount. */
 function readToken(name: string): string {
@@ -124,6 +125,37 @@ function headquartersElement(hq: HeadquartersMarker, allocated: boolean, selecte
 }
 
 /**
+ * Where every flight starts (ADR 0006): a gold beacon, because the money sets off from here (DESIGN.md:
+ * gold is money), with a pulsing halo and a label. Round and dotless, so it never reads as a project
+ * pin or a headquarters square. It takes no pointer events, so it never blocks a pin or a coin drop
+ * underneath. A new element (the origin moved) fades and grows in.
+ */
+function originElement(marker: OriginMarker): HTMLElement {
+  const wrapper = document.createElement("div");
+  wrapper.className = "pointer-events-none relative flex size-6 items-center justify-center";
+  wrapper.dataset.origin = marker.label;
+  wrapper.setAttribute("role", "img");
+  wrapper.setAttribute("aria-label", marker.description);
+  wrapper.title = marker.description;
+  const beacon = document.createElement("div");
+  beacon.className =
+    "relative flex size-6 scale-50 items-center justify-center opacity-0 transition duration-300 ease-out motion-reduce:transition-none";
+  const halo = document.createElement("span");
+  halo.className = "absolute inset-0 rounded-full bg-accent opacity-60 motion-safe:animate-ping";
+  const core = document.createElement("span");
+  core.className = "relative size-3.5 rounded-full border-2 border-surface bg-accent shadow-md";
+  const label = document.createElement("span");
+  // Below the beacon and out of the layout, so the beacon itself stays centered on the origin.
+  label.className = "absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-fg shadow-sm";
+  label.textContent = marker.label;
+  beacon.append(halo, core);
+  wrapper.append(beacon, label);
+  // Next frame, so the browser has painted the start state and the transition runs.
+  requestAnimationFrame(() => beacon.classList.remove("scale-50", "opacity-0"));
+  return wrapper;
+}
+
+/**
  * An instant pointOfView jump leaves globe.gl's "behind the globe" check stale, so some markers stay
  * hidden. A controls `change` event (what a manual rotation sends) makes it re-check every marker.
  */
@@ -155,6 +187,8 @@ type GlobeProps = {
   onFlowLanded?: () => void;
   /** `targetKey`s of pins and headquarters the money just reached; they pulse gold. */
   landedKeys?: ReadonlySet<string>;
+  /** The donor origin (ADR 0006): its marker, and where the real globe's camera starts. */
+  origin?: DonorOrigin;
 };
 
 /** A camera target on the globe; `selected` marks that pin or headquarters marker in blue. */
@@ -183,7 +217,12 @@ function isSelected(focus: GlobeFocus | null, kind: GlobeFocus["selected"]["kind
   return focus?.selected.kind === kind && focus.selected.id === id;
 }
 
-type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: HeadquartersMarker } | IntroBuilding | OverlayItem;
+type HtmlItem =
+  | { kind: "pin"; pin: ProjectPin }
+  | { kind: "hq"; hq: HeadquartersMarker }
+  | { kind: "origin"; marker: OriginMarker }
+  | IntroBuilding
+  | OverlayItem;
 
 // react-globe.gl types layer accessors as `(obj: object) => …`; this narrows to our data.
 const item = (d: object) => d as HtmlItem;
@@ -210,6 +249,7 @@ export const Globe = memo(function Globe({
   flow = null,
   onFlowLanded,
   landedKeys = NO_KEYS,
+  origin = MUNICH_ORIGIN,
 }: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const land = useLand();
@@ -219,6 +259,13 @@ export const Globe = memo(function Globe({
   const reduceMotion = useReducedMotion();
   const twisting = stage === "twist";
   const lastStage = useRef(stage);
+  // Keyed on the coordinates, so an equal origin from a new render doesn't move the camera or marker.
+  const { lat: originLat, lng: originLng, source: originSource } = origin;
+  const overview = useMemo(() => overviewFor({ lat: originLat, lng: originLng }), [originLat, originLng]);
+  const originItem = useMemo<HtmlItem>(
+    () => ({ kind: "origin", marker: originMarker({ lat: originLat, lng: originLng, source: originSource }) }),
+    [originLat, originLng, originSource],
+  );
   const flowState = useGlobeFlow({
     globeRef,
     ready,
@@ -320,10 +367,11 @@ export const Globe = memo(function Globe({
         ? [
             ...layers.pins.map((pin) => ({ kind: "pin" as const, pin })),
             ...layers.headquarters.map((hq) => ({ kind: "hq" as const, hq })),
+            originItem,
             ...flowState.overlays,
           ]
         : [...buildings], // a new array is fine: globe.gl matches the building objects inside it
-    [layers, stage, buildings, flowState.overlays],
+    [layers, stage, buildings, flowState.overlays, originItem],
   );
 
   // In the twist a building's position becomes its projects' spot; globe.gl tweens the change.
@@ -332,12 +380,20 @@ export const Globe = memo(function Globe({
       const i = item(d);
       if (i.kind === "building") return twisting && i.target ? i.target : i.home;
       if (i.kind === "overlay") return i.at;
+      if (i.kind === "origin") return i.marker;
       return i.kind === "pin" ? i.pin : i.hq;
     },
     [twisting],
   );
   const htmlLat = useCallback((d: object) => position(d).lat, [position]);
   const htmlLng = useCallback((d: object) => position(d).lng, [position]);
+
+  // Read through a ref: a new origin must not re-run the stage effect below, which would hand the
+  // camera back to the donor in the middle of a flight. Moving to a new origin has its own effect.
+  const overviewRef = useRef(overview);
+  useEffect(() => {
+    overviewRef.current = overview;
+  }, [overview]);
 
   // The intro is locked on Munich so the buildings (the drop targets) never move under a dragged hand.
   useEffect(() => {
@@ -350,13 +406,24 @@ export const Globe = memo(function Globe({
       globe.pointOfView({ ...INTRO_CENTER, altitude: introAltitude(width, height) }, 0);
       introLook.current?.aim(globe.camera().position);
     }
-    if (stage === "twist") globe.pointOfView(OVERVIEW, reduceMotion ? 0 : GLIDE_MS);
+    if (stage === "twist") globe.pointOfView(overviewRef.current, reduceMotion ? 0 : GLIDE_MS);
     // "Skip" goes from the intro straight to the real globe: pull back to the overview it would have reached.
-    if (stage === "real" && lastStage.current === "intro") globe.pointOfView(OVERVIEW, reduceMotion ? 0 : FLY_MS);
+    if (stage === "real" && lastStage.current === "intro") globe.pointOfView(overviewRef.current, reduceMotion ? 0 : FLY_MS);
     // After the twist's camera tween the check can lag too; re-run it so edge pins show.
     if (stage === "real") refreshVisibility(globe);
     lastStage.current = stage;
   }, [ready, stage, reduceMotion, width, height]);
+
+  // A live origin arriving after the globe started: glide to its overview, unless the donor is
+  // looking at something (a picked target) or the money is flying (the flight owns the camera).
+  const lastOverview = useRef(overview);
+  useEffect(() => {
+    if (lastOverview.current === overview) return;
+    lastOverview.current = overview;
+    const globe = globeRef.current;
+    if (!ready || !globe || stage !== "real" || focus || flow) return;
+    globe.pointOfView(overview, reduceMotion ? 0 : FLY_MS);
+  }, [overview, ready, stage, focus, flow, reduceMotion]);
 
   // The toy look: created when the intro starts, faded out during the twist, removed on the real globe.
   useEffect(() => {
@@ -408,6 +475,7 @@ export const Globe = memo(function Globe({
     (d: object) => {
       const i = item(d);
       if (i.kind === "building" || i.kind === "overlay") return i.element;
+      if (i.kind === "origin") return originElement(i.marker);
       if (i.kind === "pin") {
         const key = targetKey({ kind: "project", id: i.pin.id });
         return pinElement(i.pin, allocatedKeys.has(key), isSelected(focus, "project", i.pin.id), landedKeys.has(key));
@@ -429,7 +497,7 @@ export const Globe = memo(function Globe({
             // Returning donors skip the intro; start them on the overview instead of 0°/0°.
             const globe = globeRef.current;
             if (stage === "real" && globe) {
-              globe.pointOfView(OVERVIEW, 0);
+              globe.pointOfView(overview, 0);
               refreshVisibility(globe);
             }
             setReady(true);
