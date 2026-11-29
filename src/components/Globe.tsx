@@ -13,6 +13,7 @@ import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE, PIN_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
 import type { FlowPlan, Landing } from "@/lib/flow";
+import { spreadView, type SpreadView } from "@/lib/marker-spread";
 import { MUNICH_ORIGIN, originMarker, overviewFor, type DonorOrigin, type OriginMarker } from "@/lib/origin";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
 import { CATEGORY_ICON } from "./category-icons";
@@ -198,6 +199,8 @@ type GlobeProps = {
   origin?: DonorOrigin;
   /** In the `covered` stage: the real globe is drawn (texture on, or given up on), so the clouds can part. */
   onRealLookReady?: () => void;
+  /** The spread's view (`spreadView`) changed: the camera crossed a zoom step or turned a good way (ADR 0007). */
+  onSpreadViewChange?: (view: SpreadView | null) => void;
 };
 
 /** A camera target on the globe; `selected` marks that pin or headquarters marker in blue. */
@@ -267,6 +270,7 @@ export const Globe = memo(function Globe({
   landedKeys = NO_KEYS,
   origin = MUNICH_ORIGIN,
   onRealLookReady,
+  onSpreadViewChange,
 }: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const land = useLand();
@@ -477,6 +481,29 @@ export const Globe = memo(function Globe({
         : [...buildings], // a new array is fine: globe.gl matches the building objects inside it
     [layers, stage, buildings, flowState.overlays, originItem, impactView],
   );
+
+  // The spread follows the camera (ADR 0007). Polled each frame rather than via globe.gl's onZoom,
+  // which only fires for the donor's own zooming, not for the camera flights to a pick or the overview.
+  // Only a snapped change reaches the screen, so this costs one camera read per frame.
+  const onSpreadViewRef = useRef(onSpreadViewChange);
+  useEffect(() => {
+    onSpreadViewRef.current = onSpreadViewChange;
+  }, [onSpreadViewChange]);
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!globe || !ready || stage !== "real" || impactView) return;
+    let last: string | undefined;
+    let frame = requestAnimationFrame(function check() {
+      const view = spreadView(globe.pointOfView(), height);
+      const key = JSON.stringify(view);
+      if (key !== last) {
+        last = key;
+        onSpreadViewRef.current?.(view);
+      }
+      frame = requestAnimationFrame(check);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ready, stage, impactView, height]);
 
   // In the twist a building's position becomes its projects' spot; globe.gl tweens the change.
   const position = useCallback(

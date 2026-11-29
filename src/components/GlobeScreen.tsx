@@ -21,6 +21,8 @@ import {
 import { TOP_UP_EUR } from "@/lib/donations";
 import { planFlow, type FlowPlan, type Landing } from "@/lib/flow";
 import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
+import { layerMarkers, placeData, placeLayers, spreadMarkers, type SpreadView } from "@/lib/marker-spread";
+import type { LatLng } from "@/lib/flow";
 import { formatEur } from "@/lib/format";
 import { scopeLayers, toGlobeLayers } from "@/lib/globe-layers";
 import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
@@ -162,6 +164,10 @@ function DonateLayer({
   const [searchOpen, setSearchOpen] = useState(false);
   // The money flow after Send; `landed` once the gold has reached every destination.
   const [flow, setFlow] = useState<FlowPlan | null>(null);
+  // The spread (ADR 0007): the snapped camera it lays markers out for, and the shown positions a flight
+  // was planned on. While that flight is set they hold, so no marker moves under an arc or its ring.
+  const [spreadView, setSpreadView] = useState<SpreadView | null>(null);
+  const [flowShownAt, setFlowShownAt] = useState<ReadonlyMap<string, LatLng> | null>(null);
   const [landed, setLanded] = useState(false);
   // The rivers have reached their destinations: pins fill and grow then, before the rings close.
   const [arrived, setArrived] = useState(false);
@@ -212,6 +218,14 @@ function DonateLayer({
     const givenByProjectEur = Object.fromEntries(Object.entries(given.givenByProjectEur).filter(([id]) => !inFlight.has(id)));
     return toGlobeLayers(withAuraProjects, { ...given, givenByProjectEur });
   }, [withAuraProjects, given, flow, arrived]);
+  // Spread across both tabs, so switching tabs (or a headquarters joining a flight) moves no marker.
+  // TODO(hackathon): markers jump to their new spread spot instead of gliding; globe.gl only tweens
+  // elements it can match by object identity, and the layers are rebuilt as new objects.
+  const spreadAt = useMemo(() => spreadMarkers(layerMarkers(allLayers), spreadView), [allLayers, spreadView]);
+  const shownAt = useMemo(
+    () => (flow && flowShownAt ? new Map([...spreadAt, ...flowShownAt]) : spreadAt),
+    [flow, flowShownAt, spreadAt],
+  );
   const fundedSet = useMemo(() => new Set(allLayers.pins.filter((p) => p.funded).map((p) => p.id)), [allLayers]);
   const projectTiles = useMemo(() => toProjectTiles(shown, fundedSet), [shown, fundedSet]);
   // Destinations light up as the rivers reach them; an aura's pins only once the wave has passed
@@ -251,8 +265,8 @@ function DonateLayer({
     [flow, allocatedKeys, auraProjectKeys],
   );
   const layers = useMemo(
-    () => scopeLayers(allLayers, view, { selected, allocatedKeys: keptKeys }),
-    [allLayers, view, selected, keptKeys],
+    () => scopeLayers(placeLayers(allLayers, shownAt), view, { selected, allocatedKeys: keptKeys }),
+    [allLayers, shownAt, view, selected, keptKeys],
   );
   const tiles = useMemo(() => {
     const ordered = focus?.selected.kind === "organization"
@@ -296,7 +310,8 @@ function DonateLayer({
     setSending(true);
     setSendError(null);
     // Planned from the review being sent, before the allocation is cleared.
-    const plan = planFlow(review, data, origin);
+    // On the shown positions, so the rivers end on the markers the donor sees.
+    const plan = planFlow(review, placeData(data, shownAt), origin);
     const result = await donor.send({ items: toDonationItems(review) });
     setSending(false);
     if (!result.ok) return setSendError(result.message);
@@ -306,6 +321,7 @@ function DonateLayer({
     // The wow moment: golden rivers, then the flow receipt replaces a "sent" toast.
     setLanded(false);
     setArrived(false);
+    setFlowShownAt(shownAt);
     setFlow(plan);
   };
 
@@ -418,6 +434,7 @@ function DonateLayer({
           landedKeys={landedKeys}
           origin={origin}
           onRealLookReady={onRealLookReady}
+          onSpreadViewChange={setSpreadView}
         />
       </div>
       <motion.div id="globe-panel" role="tabpanel" aria-labelledby="globe-tab" inert={impact} aria-hidden={impact} initial={false} animate={{ x: impact ? "-100%" : "0%", opacity: impact ? 0 : 1 }} transition={{ duration: reduceMotion ? 0 : 0.26, delay: reduceMotion || impact ? 0 : 0.12, ease: [0.4, 0, 0.2, 1] }} className="pointer-events-none absolute inset-0">
