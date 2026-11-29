@@ -3,14 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 import type { DonationRequest } from "@/lib/donations";
-import { toppedUp } from "@/lib/given";
 import { createVisitCache } from "@/lib/visit-cache";
 import type { DonorState } from "@/lib/types";
 
 const TIMEOUT_MS = 8000;
 
 const donorStateSchema: z.ZodType<DonorState> = z.object({
-  walletEur: z.number(),
+  givenTotalEur: z.number(),
   givenByProjectEur: z.record(z.string(), z.number()),
   givenByOrganizationEur: z.record(z.string(), z.number()),
 });
@@ -42,7 +41,7 @@ async function call(url: string, init: RequestInit = {}): Promise<DonorState | {
  */
 const cache = createVisitCache<DonorState>();
 
-/** The anonymous donor's wallet and funded projects, plus the actions that change them. */
+/** What the anonymous donor has given, plus the actions that change it. */
 export function useDonor() {
   const [state, setState] = useState<DonorStatus>(() => {
     const cached = cache.get();
@@ -89,17 +88,8 @@ export function useDonor() {
       }),
     [run],
   );
-  // Optimistic: the demo money is in the wallet the moment the button is pressed; the server's answer
-  // replaces it, and a failure puts the old balance back.
-  const topUp = useCallback(async () => {
-    const before = cache.get();
-    if (before) settle(toppedUp(before));
-    const result = await run("/api/donor/top-up", { method: "POST" });
-    if (!result.ok && before) settle(before);
-    return result;
-  }, [run, settle]);
   const reset = useCallback(() => run("/api/donor", { method: "DELETE" }), [run]);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
-  return { ...state, send, topUp, reset, retry };
+  return { ...state, send, reset, retry };
 }

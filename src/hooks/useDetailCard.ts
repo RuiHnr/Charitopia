@@ -45,13 +45,17 @@ export function usePinAnchor(
       const area = parent.getBoundingClientRect();
       const pinRect = pin.getBoundingClientRect();
       const avoid = avoidRef.current?.getBoundingClientRect();
-      const bottomInset = avoid && avoid.height > 0 ? area.bottom - avoid.top + GAP : MARGIN;
       const anchor = { x: pinRect.left + pinRect.width / 2 - area.left, y: pinRect.top + pinRect.height / 2 - area.top };
 
       const phone = area.width < PHONE_MAX_WIDTH;
+      // The wallet: a sheet at the bottom on phones, a full-height column on the left on desktop.
+      const hasWallet = avoid !== undefined && avoid.height > 0;
+      const bottomInset = phone && hasWallet ? area.bottom - avoid.top + GAP : MARGIN;
+      const leftInset = !phone && hasWallet ? avoid.right - area.left + GAP : 0;
       // Phone wallets cover the globe's center. Keep details in the free space above them,
       // with the arrow pointing toward the covered marker; desktop cards follow exposed pins.
-      const pinInView = anchor.y >= HEADER_INSET && anchor.y <= area.height - (phone ? MARGIN : bottomInset);
+      const pinInView =
+        anchor.y >= HEADER_INSET && anchor.y <= area.height - (phone ? MARGIN : bottomInset) && anchor.x >= leftInset;
       positioner.toggleAttribute("data-hidden", !pinInView);
       if (!pinInView) return;
 
@@ -67,15 +71,18 @@ export function usePinAnchor(
 
       const rail = sideAvoidRef?.current?.getBoundingClientRect();
       const availableWidth = !phone && rail && rail.width > 0 ? rail.left - area.left - GAP : area.width;
-      const { left, top, placement, arrowOffset } = placeCallout({
-        anchor,
+      // Placed in the free strip between the wallet column and the browse panel, then shifted back.
+      const placed = placeCallout({
+        anchor: { x: anchor.x - leftInset, y: anchor.y },
         card: { width: positioner.offsetWidth, height: positioner.offsetHeight },
-        area: { width: availableWidth, height: area.height },
+        area: { width: availableWidth - leftInset, height: area.height },
         insets: { top: HEADER_INSET, bottom: bottomInset },
         placements: phone ? PHONE_PLACEMENTS : DESKTOP_PLACEMENTS,
         gap: GAP,
         margin: MARGIN,
       });
+      const { top, placement, arrowOffset } = placed;
+      const left = placed.left + leftInset;
 
       positioner.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
       // The arrow sits on the edge facing the pin.

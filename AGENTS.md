@@ -10,7 +10,7 @@ Shared rules for every agent on this team (Claude Code, Cursor, Codex …). Chan
 - **Product:** Charitopia helps everyday donors give with confidence by showing on a 3D globe exactly where their money goes: from them, through the charity's headquarters (admin share visible), to real projects.
 - **Event / track:** hackaTUM 2026 – IMC: Positive Social Impact ("Build tech that helps charity do more good").
 - **Deadline:** 2026-11-29 10:00 CET. Code freeze 09:00.
-- **Repo / live demo:** [github.com/RuiHnr/Charitopia](https://github.com/RuiHnr/Charitopia) / live demo URL not set yet.
+- **Repo / live demo:** [github.com/RuiHnr/Charitopia](https://github.com/RuiHnr/Charitopia) / [charitopia-one.vercel.app](https://charitopia-one.vercel.app/)
 
 ### Demo script (north star)
 
@@ -18,7 +18,7 @@ Every task serves this flow. A task that doesn't improve it is out of scope.
 
 1. The user lands on a blurred, empty globe: "Build your utopia". They drop 5 helping hands onto 6 buildings (school, forest, animal shelter, hospital, community center, harbor). No money is involved yet.
 2. The app shows their charity archetype (e.g. "The Educator"). Twist: "Your utopia actually exists." The blur clears, continents appear, and the buildings turn into real project pins. The recommendation filter is on.
-3. The user drags coins from a €50 demo wallet onto project pins or organization tiles, reviews the summary and presses "Send".
+3. The user drags coins from the wallet onto project pins or organization tiles (or makes a custom coin), reviews the gift in the wallet and pays with a demo payment (no real money moves).
 4. **Wow moment:** all arcs fly at the same time, from Munich via each charity's headquarters (where the admin share visibly drops off) to the projects, and the pins light up. A flow receipt shows exactly where every euro went.
 5. The user opens the **My Impact** tab and sees their donations by category, by organization, over time, and projects vs admin.
 
@@ -37,7 +37,7 @@ Every task serves this flow. A task that doesn't improve it is out of scope.
   - "Travel there" 360° view
   - a personal LLM sentence on recommendations
   - a bigger dataset
-- **Out of scope:** real auth (an anonymous cookie ID only), payments (demo wallet only), i18n, analytics/telemetry, admin panels (including any in-app "add organization" UI), recurring donations, badges/levels/streaks, live or scheduled data ingestion. A request that needs one of these → stop and ask.
+- **Out of scope:** real auth (an anonymous cookie ID only), payments (demo payment only), i18n, analytics/telemetry, admin panels (including any in-app "add organization" UI), recurring donations, badges/levels/streaks, live or scheduled data ingestion. A request that needs one of these → stop and ask.
 
 ## Stack
 
@@ -53,6 +53,7 @@ Use only this stack. New dependency → ask your human, then add a row here.
 | Globe | react-globe.gl (textures bundled locally, works offline) |
 | Animation | Motion (framer-motion): drag-and-drop and UI motion |
 | Charts | Recharts (My Impact tab) |
+| PDF | jsPDF (the flow receipt's "Download PDF", in the browser, loaded on click) |
 | Backend | Next.js route handlers |
 | DB | SQLite via libSQL + Drizzle ORM. Local file for dev and the demo, Turso when hosted |
 | LLM | Claude API, only via `src/lib/ai.ts`. Used by the offline ingestion script, not at runtime |

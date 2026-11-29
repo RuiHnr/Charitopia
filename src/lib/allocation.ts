@@ -1,14 +1,22 @@
 // The Allocation (GLOSSARY): coins dropped but not yet sent. Pure, so the UI keeps it in useState.
 
+/** The standard coins. The donor can also make a custom coin of any whole euro amount (below). */
 export const COIN_AMOUNTS = [5, 10, 20, 50, 100] as const;
-export type CoinAmount = (typeof COIN_AMOUNTS)[number];
+/** A coin's value in whole euros: a standard coin or a custom one. */
+export type CoinAmount = number;
 
-/** The most coins a coin stack draws, so the wallet stays calm (ADR 0003). */
+/** The coins a coin stack draws, so the wallet stays calm (ADR 0003). */
 export const MAX_STACK_HEIGHT = 3;
 
-/** Coins a coin stack draws: as many as the wallet covers, up to MAX_STACK_HEIGHT. */
-export function stackHeight(amountEur: CoinAmount, availableEur: number): number {
-  return Math.min(MAX_STACK_HEIGHT, Math.floor(availableEur / amountEur));
+export const MIN_COIN_EUR = 1;
+export const MAX_COIN_EUR = 500;
+
+/** A custom coin from what the donor typed ("25", "€25"): whole euros from €1 to €500, else null. */
+export function parseCoinAmount(text: string): number | null {
+  const digits = text.trim().replace(/^€\s*/, "");
+  if (!/^\d+$/.test(digits)) return null;
+  const amount = Number(digits);
+  return amount >= MIN_COIN_EUR && amount <= MAX_COIN_EUR ? amount : null;
 }
 
 /** Where a coin goes: one project (project donation) or a whole organization (organization donation). */
@@ -30,16 +38,10 @@ export function allocationTotal(a: Allocation): number {
   return a.coins.reduce((sum, c) => sum + c.amountEur, 0);
 }
 
-/** Adds a coin unless the wallet can't cover it; then the same allocation comes back. */
-export function addCoin(
-  a: Allocation,
-  target: DonationTarget,
-  amountEur: CoinAmount,
-  walletEur: number,
-): { allocation: Allocation; added: boolean } {
-  if (allocationTotal(a) + amountEur > walletEur) return { allocation: a, added: false };
+/** Adds a coin. There's no wallet limit: the donor pays for the whole allocation at send. */
+export function addCoin(a: Allocation, target: DonationTarget, amountEur: CoinAmount): Allocation {
   const coin = { id: `coin-${a.nextId}`, target, amountEur };
-  return { allocation: { coins: [...a.coins, coin], nextId: a.nextId + 1 }, added: true };
+  return { coins: [...a.coins, coin], nextId: a.nextId + 1 };
 }
 
 export function removeCoin(a: Allocation, coinId: string): Allocation {

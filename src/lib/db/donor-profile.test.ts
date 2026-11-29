@@ -1,13 +1,14 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import type { PlacedBuilding } from "../types.ts";
-import { createTestDatabase } from "./test-db.ts";
+import { createTestDatabase, schoolsCandidate, seedCandidates } from "./test-db.ts";
 
 // donor-profile.ts reads DATABASE_URL when it first loads, so point it at a temp DB before importing.
 const testDb = await createTestDatabase();
 process.env.DATABASE_URL = testDb.url;
 const { getDonorProfile, saveDonorProfile } = await import("./donor-profile.ts");
-const { getDonorState, topUpWallet } = await import("./donors.ts");
+const { getDonorState, sendDonations } = await import("./donors.ts");
+await seedCandidates(testDb.db, schoolsCandidate());
 after(() => testDb.cleanup());
 
 const educatorBuildings: PlacedBuilding[] = [
@@ -31,7 +32,7 @@ test("a first-time donor has no profile", async () => {
   assert.equal(await getDonorProfile("first-time-donor"), null);
 });
 
-test("a donor who opened the wallet but skipped the intro has no profile", async () => {
+test("a donor who opened the globe but skipped the intro has no profile", async () => {
   await getDonorState("wallet-only-donor");
   assert.equal(await getDonorProfile("wallet-only-donor"), null);
 });
@@ -41,10 +42,10 @@ test("saving the buildings derives and stores the archetype", async () => {
   assert.deepEqual(await getDonorProfile("bookish-donor"), { archetype: "educator", buildings: educatorBuildings });
 });
 
-test("retaking the intro overwrites the archetype and buildings but keeps the wallet", async () => {
-  await topUpWallet("retaking-donor");
+test("retaking the intro overwrites the archetype and buildings but keeps what was given", async () => {
+  await sendDonations("retaking-donor", { items: [{ projectId: "schools-for-all-chikwawa", amountEur: 10 }] });
   await saveDonorProfile("retaking-donor", educatorBuildings);
   assert.deepEqual(await saveDonorProfile("retaking-donor", guardianBuildings), { archetype: "guardian", buildings: guardianBuildings });
   assert.deepEqual(await getDonorProfile("retaking-donor"), { archetype: "guardian", buildings: guardianBuildings });
-  assert.deepEqual(await getDonorState("retaking-donor"), { walletEur: 100, givenByProjectEur: {}, givenByOrganizationEur: {} });
+  assert.equal((await getDonorState("retaking-donor")).givenTotalEur, 10);
 });

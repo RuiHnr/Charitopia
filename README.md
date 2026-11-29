@@ -19,7 +19,7 @@ pnpm db:seed                 # load the demo dataset (asks for review, run it in
 pnpm build && pnpm start     # http://localhost:3000
 ```
 
-`pnpm dev` compiles every page and API route the first time it is opened, so the first "Top up" or the first switch between Globe and My Impact can take several seconds. That's development only: in a production build the same actions take a fraction of a second. Never demo on `pnpm dev`.
+`pnpm dev` compiles every page and API route the first time it is opened, so the first coin drop, payment or the first switch between Globe and My Impact can take several seconds. That's development only: in a production build the same actions take a fraction of a second. Never demo on `pnpm dev`.
 
 Don't run `pnpm dev` and `pnpm build` at the same time in one folder: both write to `.next`, and the build fails (`ENOENT … .nft.json`). Stop the dev server first; if it still fails, `rm -rf .next` and build again.
 

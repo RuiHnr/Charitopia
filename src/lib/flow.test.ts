@@ -37,7 +37,7 @@ const data: GlobeData = {
 
 function plan(coins: [kind: "project" | "organization", id: string, eur: 5 | 10 | 20][], origin?: { lat: number; lng: number }) {
   let allocation = emptyAllocation();
-  for (const [kind, id, eur] of coins) allocation = addCoin(allocation, { kind, id }, eur, 1000).allocation;
+  for (const [kind, id, eur] of coins) allocation = addCoin(allocation, { kind, id }, eur);
   return planFlow(buildReview(allocation, data), data, origin);
 }
 

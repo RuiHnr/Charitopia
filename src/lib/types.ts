@@ -77,9 +77,10 @@ export type GlobeData = {
   projects: Project[];
 };
 
-/** The donor's wallet and what they have funded so far. Payload of GET /api/donor. */
+/** What the donor has given so far (no balance: they pay at send). Payload of GET /api/donor. */
 export type DonorState = {
-  walletEur: number;
+  /** All euros the donor has sent, for the wallet's "Given so far". */
+  givenTotalEur: number;
   /** Euros the donor earmarked per project id; a project with an entry is funded. */
   givenByProjectEur: Record<string, number>;
   /** Euros the donor sent through each organization id: its project donations plus organization donations. */

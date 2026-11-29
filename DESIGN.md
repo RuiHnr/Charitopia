@@ -69,7 +69,7 @@ Inter (sans) + Plus Jakarta Sans (display) + JetBrains Mono via `next/font` in `
 - Spacing scale only: `1 2 3 4 6 8 12 16 24`. Inside components `2–4`, related elements `4–6`, sections `12–16`.
 - Page container: `mx-auto max-w-6xl px-4 sm:px-6 lg:px-8`. Card grid: `grid gap-6 sm:grid-cols-2 lg:grid-cols-3`.
 - Radius: `rounded-sm` badges, `rounded-md` inputs, `rounded-lg` tiles, `rounded-xl` cards and panels, `rounded-full` buttons, chips, the tab panel, icon buttons, avatars.
-- **Floating panels** (tab panel, project card, wallet, review, flow receipt, My Impact cards): `rounded-xl bg-surface shadow-md`, no border. Modals `shadow-lg`.
+- **Floating panels** (tab panel, project card, wallet column, My Impact cards): `rounded-xl bg-surface shadow-md`, no border. Modals `shadow-lg`.
 - **Globe screen, desktop:** the globe is full-bleed; everything floats over it as separate panels, never joined in one bar.
   - Header row (`absolute inset-x-0 top-0`, no background): logo standing free on the left (no panel; triple-click is the hidden reset), tab panel centered at about 40% width (`w-2/5 min-w-90 max-w-140`), round search and avatar buttons on the right.
   - Organization row floating at the bottom center.
@@ -85,7 +85,7 @@ Primitives live in `src/components/ui/`. Buttons, chips and tabs are pills. **So
   - `solid`: diagonal gradient `primary-start → primary → primary-hover` (light sky corner, primary under the label), white text, blue glow. **The one main action per view**: Send, Review, error-state "Try again", empty-state action
   - The intro's "See my archetype" popup is a white card over the globe that is one button as a whole: a `solid` icon disc, a heading, one line and a `solid`-look pill, with `shadow-glow-primary` (blue ring and halo) so it stands off the sun-lit globe.
   - `soft`: `primary-soft-start → primary-soft` top to bottom, `text-primary`, inner highlight. Normal and second actions (project page link, Keep editing next to Send)
-  - `raised`: `surface → muted` top to bottom, `text-fg`, white highlight, blue-tinted shadow. Round icon buttons (search, close search, close card), Top up, the remove-coin buttons in review
+  - `raised`: `surface → muted` top to bottom, `text-fg`, white highlight, blue-tinted shadow. Round icon buttons (search, close search, close card), the remove-coin buttons in review
   - `ghost`: flat, `text-fg-muted hover:bg-muted hover:text-fg`. Quiet inline actions (the retry inside the project card, the intro's Skip)
   - `danger`: flat, `bg-danger text-danger-fg hover:opacity-90`: always behind a confirm step
   - Depth looks: hover grows the glow and lifts 1px; press scales to 97% and the shadow turns inset. Motion only under `motion-safe`, never when disabled
