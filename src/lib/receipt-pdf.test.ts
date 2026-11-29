@@ -44,19 +44,19 @@ test("one entry per donation, with its organization, amount, admin share and wha
   assert.deepEqual(entries[0], {
     title: "Chikwawa classrooms",
     subtitle: "Schools for Tomorrow",
-    amount: "€20",
-    lines: ["Admin share: €1.60 (8%)", "To the project: €18.40", "Impact: about 0.74 × school desk"],
+    amount: "$20",
+    lines: ["Admin share: $1.60 (8%)", "To the project: $18.40", "Impact: about 0.74 × school desk"],
   });
   assert.deepEqual(entries[1]?.subtitle, "Whole organization · distributed across 7 projects by German World Hunger Aid");
-  assert.deepEqual(entries[1]?.lines, ["Admin share: €0.29 (5.8%)", "To its projects: €4.71"]);
+  assert.deepEqual(entries[1]?.lines, ["Admin share: $0.29 (5.8%)", "To its projects: $4.71"]);
 });
 
 test("totals and the demo note", () => {
   const doc = receiptDocument(receipt, date);
   assert.deepEqual(doc.totals, [
-    ["Given", "€25"],
-    ["Admin share", "€1.89"],
-    ["To projects", "€23.11"],
+    ["Given", "$25"],
+    ["Admin share", "$1.89"],
+    ["To projects", "$23.11"],
   ]);
   assert.match(doc.note, /Demo receipt/);
   assert.match(doc.note, /no real money/);

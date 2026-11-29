@@ -207,7 +207,7 @@ export function CoinTray({ disabled, onDrop }: CoinTrayProps) {
               <input
                 id={inputId}
                 inputMode="numeric"
-                placeholder={`€${MIN_COIN_EUR}–${MAX_COIN_EUR}`}
+                placeholder={`$${MIN_COIN_EUR}–${MAX_COIN_EUR}`}
                 value={text}
                 onChange={(e) => {
                   setText(e.target.value);
@@ -230,7 +230,7 @@ export function CoinTray({ disabled, onDrop }: CoinTrayProps) {
         </form>
         {invalid && (
           <p id={`${inputId}-error`} className="text-sm text-danger">
-            Whole euros from €{MIN_COIN_EUR} to €{MAX_COIN_EUR}.
+            Whole dollars from ${MIN_COIN_EUR} to ${MAX_COIN_EUR}.
           </p>
         )}
       </div>

@@ -139,7 +139,7 @@ type DonateLayerProps = {
   spotFinderRef: MutableRefObject<SpotFinder | null>;
 };
 
-/** Wallet, coins, review and send: everything between "I have €50" and "the pins are filled". */
+/** Wallet, coins, review and send: everything between "I have $50" and "the pins are filled". */
 function DonateLayer({
   data,
   stage,
@@ -216,7 +216,7 @@ function DonateLayer({
   const givenTotalEur = donor.status === "ready" ? donor.donor.givenTotalEur : 0;
   // Reloaded after each payment (the total given changes), so the new receipt joins the history.
   const receipts = useReceipts(givenTotalEur);
-  // Only the euros given shape the globe. Keyed by content: a top-up (or a background refresh) brings
+  // Only the dollars given shape the globe. Keyed by content: a top-up (or a background refresh) brings
   // a new donor object with the same amounts, which must not rebuild every pin and headquarters.
   const givenContent = donor.status === "ready" ? givenKey(donor.donor) : null;
   const given = useMemo(() => (givenContent ? givenFromKey(givenContent) : undefined), [givenContent]);
@@ -261,7 +261,7 @@ function DonateLayer({
     setCheckout("gift");
     const paid = paidRef.current;
     if (!paid) return;
-    setShownReceipt({ receipt: paid.receipt, date: new Date(), subtitle: "Every euro, traced.", fromHistory: false });
+    setShownReceipt({ receipt: paid.receipt, date: new Date(), subtitle: "Every dollar, traced.", fromHistory: false });
     setCelebration({ paidEur: paid.receipt.total.amountEur, categories: paid.categories });
   }, []);
   const onCelebrationClose = useCallback(() => {

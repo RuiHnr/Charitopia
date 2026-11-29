@@ -68,7 +68,7 @@ function Burst({ categories }: { categories: Category[] }) {
   );
 }
 
-/** €0 → €127 over about a second, easing out, so the amount lands with the burst. */
+/** $0 → $127 over about a second, easing out, so the amount lands with the burst. */
 function useCountUp(target: number, enabled: boolean): number {
   const [value, setValue] = useState(enabled ? 0 : target);
   useEffect(() => {

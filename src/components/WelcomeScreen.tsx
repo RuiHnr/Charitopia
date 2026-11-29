@@ -76,7 +76,7 @@ export function WelcomeScreen({ onStart }: { onStart: () => void }) {
           Charitopia
         </h2>
         <p className="max-w-xl text-lg text-fg-muted sm:text-2xl">
-          Find the charity project that fits you, and see exactly where every euro goes: from you, through the
+          Find the charity project that fits you, and see exactly where every dollar goes: from you, through the
           charity, to the people it helps.
         </p>
         <Button variant="solid" size="lg" onClick={onStart} autoFocus className="mt-4 px-10 text-lg">

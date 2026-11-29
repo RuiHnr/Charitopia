@@ -3,7 +3,7 @@ import { z } from "zod";
 /** The most one row (all coins on one target) can carry: well above any demo gift, a guard against typos. */
 export const MAX_ITEM_EUR = 100_000;
 
-// Amounts are sums of coins, standard or custom, so any whole euro amount is a valid item. There's no
+// Amounts are sums of coins, standard or custom, so any whole dollar amount is a valid item. There's no
 // wallet balance: the donor pays for the gift at send (GLOSSARY: Wallet).
 const amountEur = z.number().int().positive().max(MAX_ITEM_EUR);
 
