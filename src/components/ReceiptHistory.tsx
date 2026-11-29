@@ -36,7 +36,7 @@ export function ReceiptHistory({ status, payments, data, onOpen, onRetry }: Rece
   }
   if (payments.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-lg bg-surface px-4 py-3 text-center shadow-sm sm:py-8">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-lg bg-surface px-4 py-3 text-center shadow-sm sm:py-8">
         <span className="hidden size-12 items-center justify-center rounded-full bg-accent-soft text-fg sm:flex">
           <ReceiptText className="size-6" aria-hidden />
         </span>
