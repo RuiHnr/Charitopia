@@ -12,7 +12,7 @@ import { useLand, type LandFeature } from "@/hooks/useLand";
 import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE, PIN_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
-import type { FlowPlan } from "@/lib/flow";
+import type { FlowPlan, Landing } from "@/lib/flow";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
 import { CATEGORY_ICON } from "./category-icons";
 import { createIntroLook, type IntroLook } from "./globe-intro-look";
@@ -151,8 +151,12 @@ type GlobeProps = {
   buildings?: readonly IntroBuilding[];
   /** The money flow after Send: golden rivers via each headquarters; a new plan plays again. */
   flow?: FlowPlan | null;
-  /** The gold has reached every destination (immediately with reduced motion). */
+  /** The rivers have reached their destinations: the pins can fill and grow. */
+  onFlowArrived?: () => void;
+  /** The gold has reached every destination and blinked (immediately with reduced motion). */
   onFlowLanded?: () => void;
+  /** A destination marker's on-screen size once the donation counts, so its arrival ring fits. */
+  markerSizeOf?: (landing: Landing) => number;
   /** `targetKey`s of pins and headquarters the money just reached; they pulse gold. */
   landedKeys?: ReadonlySet<string>;
 };
@@ -187,6 +191,10 @@ type HtmlItem = { kind: "pin"; pin: ProjectPin } | { kind: "hq"; hq: Headquarter
 
 // react-globe.gl types layer accessors as `(obj: object) => …`; this narrows to our data.
 const item = (d: object) => d as HtmlItem;
+// The flow's overlays (admin chips, arrival rings) sit a hair above the markers they belong to:
+// globe.gl stacks its HTML by distance to the camera, so the ring is drawn over the pin, not under
+// it. Only a hair: any real height shows as parallax, the ring sliding off the pin's centre.
+const htmlAltitude = (d: object) => (item(d).kind === "overlay" ? 0.001 : 0);
 const NO_BUILDINGS: readonly IntroBuilding[] = [];
 const NO_KEYS: ReadonlySet<string> = new Set();
 // The texture already paints the land, so the real globe drops the shapes.
@@ -208,7 +216,9 @@ export const Globe = memo(function Globe({
   stage = "real",
   buildings = NO_BUILDINGS,
   flow = null,
+  onFlowArrived,
   onFlowLanded,
+  markerSizeOf,
   landedKeys = NO_KEYS,
 }: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
@@ -225,7 +235,9 @@ export const Globe = memo(function Globe({
     plan: flow,
     reduceMotion: !!reduceMotion,
     size: { width, height },
+    onArrived: onFlowArrived,
     onLanded: onFlowLanded,
+    markerSizeOf,
   });
 
   useEffect(() => {
@@ -452,6 +464,7 @@ export const Globe = memo(function Globe({
           htmlElementsData={htmlItems}
           htmlLat={htmlLat}
           htmlLng={htmlLng}
+          htmlAltitude={htmlAltitude}
           htmlElement={htmlElement}
           htmlTransitionDuration={twisting && !reduceMotion ? GLIDE_MS : 0}
           htmlElementVisibilityModifier={stage === "intro" ? keepVisible : undefined}
