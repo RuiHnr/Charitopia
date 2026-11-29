@@ -19,13 +19,14 @@ const focusRing =
 const logoClass = `rounded-md px-2 font-display text-xl font-bold sm:text-2xl text-fg select-none ${focusRing}`;
 
 /** The wordmark. With `onTripleClick` it is the hidden demo reset; otherwise it links home. */
-function Logo({ onTripleClick }: { onTripleClick?: () => void }) {
+function Logo({ onTripleClick, impact = false }: { onTripleClick?: () => void; impact?: boolean }) {
+  const className = `${logoClass} transition-colors duration-200 ease-out ${impact ? "bg-surface/80" : "bg-transparent"}`;
   // Clicks are counted by hand: `event.detail` doesn't count taps on many touch browsers.
   const clicks = useRef<number[]>([]);
 
   if (!onTripleClick) {
     return (
-      <Link href="/" className={logoClass}>
+      <Link href="/" className={className}>
         Charitopia
       </Link>
     );
@@ -40,7 +41,7 @@ function Logo({ onTripleClick }: { onTripleClick?: () => void }) {
   };
 
   return (
-    <button type="button" onClick={onClick} className={logoClass}>
+    <button type="button" onClick={onClick} className={className}>
       Charitopia
     </button>
   );
@@ -73,7 +74,7 @@ export function TopBar({ active = "globe", onViewChange, impactDisabled = false,
     <>
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-3 p-4 sm:flex-nowrap sm:gap-4 sm:px-6">
         <div className="pointer-events-auto flex-1">
-          <Logo onTripleClick={onReset} />
+          <Logo onTripleClick={onReset} impact={impact} />
         </div>
 
         <nav aria-label="Main" className="pointer-events-auto order-last w-full sm:order-none sm:w-2/5 sm:min-w-80 sm:max-w-140">
