@@ -1,26 +1,16 @@
 "use client";
 
-import { ArrowUpRight, ImageOff, MapPin, X, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, ImageOff, MapPin, X } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import { useRef, type RefObject } from "react";
 import { useProjectDetails, type ProjectDetailsResult } from "@/hooks/useProjectDetails";
 import { usePinAnchor, useCardFocus } from "@/hooks/useDetailCard";
 import { formatEur, formatPct } from "@/lib/format";
-import type { Category, Organization, Project, ProjectDetails } from "@/lib/types";
+import type { Organization, Project, ProjectDetails } from "@/lib/types";
 import { Button } from "./ui/Button";
 import { buttonClasses } from "./ui/button-classes";
-import { CATEGORY_ICON } from "./category-icons";
-
-// Full class names so Tailwind sees them in the source.
-const CATEGORY: Record<Category, { label: string; icon: LucideIcon; text: string }> = {
-  education: { label: "Education", icon: CATEGORY_ICON.education, text: "text-cat-education" },
-  environment: { label: "Environment", icon: CATEGORY_ICON.environment, text: "text-cat-environment" },
-  animals: { label: "Animals", icon: CATEGORY_ICON.animals, text: "text-cat-animals" },
-  health: { label: "Health", icon: CATEGORY_ICON.health, text: "text-cat-health" },
-  community: { label: "Community", icon: CATEGORY_ICON.community, text: "text-cat-community" },
-  emergency: { label: "Emergency", icon: CATEGORY_ICON.emergency, text: "text-cat-emergency" },
-};
+import { CategoryPill } from "./CategoryPill";
 
 // Offset in surface white, not bg: everything focusable here sits on the white card, where a sky gap would look like a hole.
 const focusRing =
@@ -156,8 +146,6 @@ export function ProjectCard({ project, organization, funded, avoidRef, sideAvoid
   usePinAnchor({ kind: "project", id: project.id }, positionerRef, arrowRef, avoidRef, sideAvoidRef);
   useCardFocus({ kind: "project", id: project.id }, cardRef, onClose);
 
-  const category = CATEGORY[project.category];
-  const CategoryIcon = category.icon;
   const titleId = `project-card-${project.id}`;
 
   return (
@@ -202,10 +190,7 @@ export function ProjectCard({ project, organization, funded, avoidRef, sideAvoid
               <Thumbnail state={details} />
               <div className="flex min-w-0 flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-fg-muted">
-                    <CategoryIcon className={`size-4 ${category.text}`} aria-hidden />
-                    {category.label}
-                  </span>
+                  <CategoryPill category={project.category} />
                   {funded && (
                     <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-medium text-success">Funded by you</span>
                   )}

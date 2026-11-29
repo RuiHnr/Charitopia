@@ -88,11 +88,12 @@ test("the recommendation filter, the categories and the sort apply together", ()
   assert.deepEqual(ids(result), { projects: ["school-1", "school-2"], organizations: ["org-school"] });
 });
 
-test("project tiles carry their organization's name and admin share and the funded state", () => {
-  const tiles = toProjectTiles({ organizations: [data.organizations[1]!], projects: data.projects.slice(0, 2) }, new Set(["clinic-1"]));
+test("project tiles carry their organization's name, logo, initials and project share and the funded state", () => {
+  const logo = { src: "/logos/clinics.svg", source: "https://example.org/clinics" };
+  const tiles = toProjectTiles({ organizations: [{ ...data.organizations[1]!, logo }], projects: data.projects.slice(0, 2) }, new Set(["clinic-1"]));
   assert.deepEqual(tiles, [
     // school-1's organization isn't in the data, so it has no tile.
-    { id: "clinic-1", title: "Vaccines", organizationName: "Clinics", country: "Malawi", category: "health", adminSharePct: 5, funded: true },
+    { id: "clinic-1", title: "Vaccines", organizationName: "Clinics", logo, initials: "C", country: "Malawi", category: "health", projectSharePct: 95, funded: true },
   ]);
 });
 

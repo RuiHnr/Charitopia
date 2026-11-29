@@ -1,3 +1,4 @@
+import { projectSharePct } from "./format.ts";
 import { CATEGORIES, type Category, type GlobeData, type Organization } from "./types.ts";
 
 /** How many organization tiles the row shows before "All organizations". */
@@ -9,8 +10,9 @@ export type OrganizationTile = {
   logo?: Organization["logo"];
   /** Used when a logo is missing or fails to load. */
   initials: string;
-  adminSharePct: number;
-  /** The category most of its projects belong to, for the tile's ring. Null without projects. */
+  /** What reaches projects after the admin share (GLOSSARY: Project share). */
+  projectSharePct: number;
+  /** The category most of its projects belong to, for the tile's category pill. Null without projects. */
   category: Category | null;
 };
 
@@ -35,8 +37,8 @@ export function toOrganizationTiles(data: GlobeData, limit = ORGANIZATION_ROW_LI
       name: o.name,
       ...(o.logo ? { logo: o.logo } : {}),
       initials: organizationInitials(o.name),
-      adminSharePct: o.adminSharePct,
-      // indexOf picks the first category on a tie, so the ring is stable across loads.
+      projectSharePct: projectSharePct(o.adminSharePct),
+      // indexOf picks the first category on a tie, so the pill is stable across loads.
       category: max > 0 ? CATEGORIES[counts.indexOf(max)]! : null,
     };
   });

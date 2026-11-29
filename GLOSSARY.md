@@ -24,6 +24,10 @@ _Avoid_: sector, theme, cause area
 The percentage of a donation the organization keeps for administration and fundraising, taken from its published figures.
 _Avoid_: overhead, fee, cut
 
+**Project share**:
+The percentage of a donation that reaches projects after the admin share is taken.
+_Avoid_: program share, efficiency, funding percentage
+
 **Impact unit**:
 What a fixed amount buys in a project, as stated by the organization, such as "€25 = 1 school desk".
 _Avoid_: impact metric, KPI
@@ -135,11 +139,11 @@ The organization tiles in the side panel.
 _Avoid_: tray, carousel, dock
 
 **Organization tile**:
-One organization in the organization row, showing its logo, name and admin share. Dropping a coin on it makes an organization donation.
+One organization in the organization row, showing its logo, name, main category and project share. Dropping a coin on it makes an organization donation.
 _Avoid_: bubble, button, card
 
 **Project tile**:
-One project in the side panel, showing its category, title, country and admin share. Selecting it flies to the pin and opens the project card; dropping a coin on it makes a project donation.
+One project in the side panel, showing its organization's logo, title, category and project share. Selecting it flies to the pin and opens the project card; dropping a coin on it makes a project donation.
 _Avoid_: project card (that is the callout on the pin), list item
 
 ## My Impact

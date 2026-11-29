@@ -8,6 +8,11 @@ export const formatEurCents = (amountEur: number): string => cents.format(amount
 /** Stored percentages can contain floating-point noise from adding published cost shares. */
 export const formatPct = (value: number): string => `${percentage.format(value)}%`;
 
+/** Project share (GLOSSARY): 100 − admin share, rounded to the 2 decimals the published figures have, so 87.03999999999999 reads 87.04. */
+export function projectSharePct(adminSharePct: number): number {
+  return Number((100 - adminSharePct).toFixed(2));
+}
+
 /** "1 project", "3 projects". */
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
