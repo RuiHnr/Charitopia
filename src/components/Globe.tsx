@@ -166,10 +166,11 @@ function refreshVisibility(globe: GlobeMethods) {
 
 /**
  * `intro`: the utopia. Buildings instead of pins, camera locked on Munich.
- * `twist`: the buildings glide to their real projects while the camera pulls back.
+ * `covered`: behind the twist's clouds. The real look and the overview, buildings still at home.
+ * `twist`: the buildings glide to their real projects; the camera holds still.
  * `real`: project pins and headquarters, free to rotate.
  */
-export type GlobeStage = "intro" | "twist" | "real";
+export type GlobeStage = "intro" | "covered" | "twist" | "real";
 
 type GlobeProps = {
   layers: GlobeLayers;
@@ -195,6 +196,8 @@ type GlobeProps = {
   landedKeys?: ReadonlySet<string>;
   /** The donor origin (ADR 0006): its marker, and where the real globe's camera starts. */
   origin?: DonorOrigin;
+  /** In the `covered` stage: the real globe is drawn (texture on, or given up on), so the clouds can part. */
+  onRealLookReady?: () => void;
 };
 
 /** A camera target on the globe; `selected` marks that pin or headquarters marker in blue. */
@@ -243,10 +246,10 @@ const NO_LAND: LandFeature[] = [];
 // Given a modifier, globe.gl stops hiding markers itself. The intro buildings all stand on the side
 // facing the camera, so they skip the "behind the globe" check, which can lag after a camera jump.
 const keepVisible = () => {};
-// The intro raises the land like a model globe; the twist lowers it back to the real globe's height.
+// The intro raises the land like a model globe; the real globe keeps it flat.
 const INTRO_LAND_ALTITUDE = 0.012;
 const LAND_ALTITUDE = 0.005;
-// Country borders would break the toy look; the twist draws them again until the texture takes over.
+// Country borders would break the toy look; without the texture the real globe draws them again.
 const noStroke = () => null;
 
 // Memoized: the screen re-renders on every coin drop, and each new accessor makes globe.gl rebuild its layers.
@@ -263,6 +266,7 @@ export const Globe = memo(function Globe({
   markerSizeOf,
   landedKeys = NO_KEYS,
   origin = MUNICH_ORIGIN,
+  onRealLookReady,
 }: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const land = useLand();
@@ -376,17 +380,18 @@ export const Globe = memo(function Globe({
     () => new MeshPhongMaterial({ color: colors.ocean, shininess: 0 }),
     [colors.ocean],
   );
-  // Shared, lit land materials for the intro: the twist fades their colors without re-processing
+  // Shared, lit land materials for the intro: the intro look sets their colors without re-processing
   // every country. Afterwards globe.gl's own flat materials take over again, exactly as before.
   const introCap = useMemo(() => new MeshLambertMaterial(), []);
   const introSide = useMemo(() => new MeshLambertMaterial(), []);
   const introLook = useRef<IntroLook | null>(null);
-  const toy = stage !== "real";
+  // Only the intro wears the toy look: the twist's clouds hide the switch to the real one.
+  const toy = stage === "intro";
   const capStroke = useCallback(() => colors.coast, [colors.coast]);
 
-  // The real globe wears a painted texture; the intro and the twist keep their land shapes and toy look.
-  // Only on the real globe: when globe.gl puts a texture on the material it drops the material's color,
-  // which the intro look blends. Until it loads (or if it never does) the plain ocean shows.
+  // The real globe wears a painted texture; the intro keeps its land shapes and toy look. Never in
+  // the intro: when globe.gl puts a texture on the material it drops the material's color, which the
+  // intro look blends. Until it loads (or if it never does) the plain ocean shows.
   const [texture, setTexture] = useState<"loading" | "ok" | "missing">("loading");
   useEffect(() => {
     let settled = false;
@@ -408,7 +413,7 @@ export const Globe = memo(function Globe({
       img.onload = img.onerror = null;
     };
   }, []);
-  const showTexture = stage === "real" && texture === "ok";
+  const showTexture = !toy && texture === "ok";
 
   // The default scene lights grey a texture out, so it also lights itself a little. globe.gl puts the
   // texture on the material asynchronously after the URL arrives, so wait for it frame by frame.
@@ -429,6 +434,27 @@ export const Globe = memo(function Globe({
     apply();
     return () => cancelAnimationFrame(frame);
   }, [ready, showTexture, globeMaterial]);
+
+  // Behind the clouds: tell the screen once the real globe has actually been drawn, so the clouds
+  // never part on a half-loaded globe. A missing texture counts as ready (the plain ocean shows).
+  const onRealLookReadyRef = useRef(onRealLookReady);
+  useEffect(() => {
+    onRealLookReadyRef.current = onRealLookReady;
+  }, [onRealLookReady]);
+  useEffect(() => {
+    if (stage !== "covered" || !ready || texture === "loading") return;
+    let frame = 0;
+    const check = () => {
+      if (texture === "ok" && !globeMaterial.emissiveMap) {
+        frame = requestAnimationFrame(check);
+        return;
+      }
+      // One more frame, so the renderer has drawn the texture before the clouds part.
+      frame = requestAnimationFrame(() => onRealLookReadyRef.current?.());
+    };
+    check();
+    return () => cancelAnimationFrame(frame);
+  }, [stage, ready, texture, globeMaterial]);
 
   // globe.gl has one HTML layer, so pins and headquarters share it (and the buildings, in the intro).
   const htmlItems = useMemo<HtmlItem[]>(
@@ -473,10 +499,14 @@ export const Globe = memo(function Globe({
       globe.pointOfView({ ...INTRO_CENTER, altitude: introAltitude(width, height) }, 0);
       introLook.current?.aim(globe.camera().position);
     }
-    if (stage === "twist") globe.pointOfView(overviewRef.current, reduceMotion ? 0 : GLIDE_MS);
+    // Behind the clouds the camera jumps, so they part on the whole Earth and only the buildings move.
+    if (stage === "covered") {
+      globe.pointOfView(overviewRef.current, 0);
+      refreshVisibility(globe);
+    }
     // "Skip" goes from the intro straight to the real globe: pull back to the overview it would have reached.
     if (stage === "real" && lastStage.current === "intro") globe.pointOfView(overviewRef.current, reduceMotion ? 0 : FLY_MS);
-    // After the twist's camera tween the check can lag too; re-run it so edge pins show.
+    // After a camera jump the check can lag too; re-run it so edge pins show.
     if (stage === "real") refreshVisibility(globe);
     lastStage.current = stage;
   }, [ready, stage, reduceMotion, width, height]);
@@ -497,11 +527,11 @@ export const Globe = memo(function Globe({
     globe.pointOfView(overview, reduceMotion ? 0 : FLY_MS);
   }, [overview, ready, stage, focus, flow, reduceMotion, impactView]);
 
-  // The toy look: created when the intro starts, faded out during the twist, removed on the real globe.
+  // The toy look: created when the intro starts, removed as soon as the twist's clouds cover it.
   useEffect(() => {
     const globe = globeRef.current;
     if (!ready || !globe) return;
-    if (stage === "real") {
+    if (stage !== "intro") {
       introLook.current?.dispose();
       introLook.current = null;
       return;
@@ -519,15 +549,13 @@ export const Globe = memo(function Globe({
       introLook.current.aim(globe.camera().position);
     }
     const look = introLook.current;
-    if (stage === "intro") look.mix(0);
+    look.mix(0);
 
     let frame = 0;
-    const start = performance.now();
-    let last = start;
+    let last = performance.now();
     const tick = (now: number) => {
       if (!reduceMotion) look.drift(now - last);
       last = now;
-      if (stage === "twist") look.mix(reduceMotion ? 1 : (now - start) / GLIDE_MS);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -588,7 +616,8 @@ export const Globe = memo(function Globe({
           polygonCapMaterial={toy ? introCap : undefined}
           polygonSideMaterial={toy ? introSide : undefined}
           polygonAltitude={stage === "intro" ? INTRO_LAND_ALTITUDE : LAND_ALTITUDE}
-          polygonsTransitionDuration={twisting && !reduceMotion ? GLIDE_MS : 0}
+          // Instant: the land changes from toy to real behind the twist's clouds (globe.gl's default is 1 s).
+          polygonsTransitionDuration={0}
           htmlElementsData={htmlItems}
           htmlLat={htmlLat}
           htmlLng={htmlLng}
