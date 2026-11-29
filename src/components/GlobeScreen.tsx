@@ -3,7 +3,7 @@
 import { MapPinOff } from "lucide-react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type MutableRefObject } from "react";
 import { useDonor } from "@/hooks/useDonor";
 import { useDonorOrigin } from "@/hooks/useDonorOrigin";
 import { useDonorProfile } from "@/hooks/useDonorProfile";
@@ -36,7 +36,7 @@ import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, Organ
 import { BrowsePanel } from "./BrowsePanel";
 import { CoinWallet } from "./CoinWallet";
 import { FlowReceipt } from "./FlowReceipt";
-import type { GlobeFocus, GlobeStage } from "./Globe";
+import type { GlobeFocus, GlobeStage, SpotFinder } from "./Globe";
 import { GlobeSearch } from "./GlobeSearch";
 import { OrganizationCard } from "./OrganizationCard";
 import { ProjectCard } from "./ProjectCard";
@@ -128,6 +128,8 @@ type DonateLayerProps = {
   onRetake: () => void;
   /** Behind the twist's clouds: the real globe is drawn. */
   onRealLookReady?: () => void;
+  /** Filled by the globe: the spot under a viewport point, for the intro's drops. */
+  spotFinderRef: MutableRefObject<SpotFinder | null>;
 };
 
 /** Wallet, coins, review and send: everything between "I have €50" and "the pins are filled". */
@@ -142,6 +144,7 @@ function DonateLayer({
   onReset: onDonorReset,
   onRetake,
   onRealLookReady,
+  spotFinderRef,
 }: DonateLayerProps) {
   const real = stage === "real";
   const [activeView, setActiveView] = useState<"globe" | "impact">("globe");
@@ -436,6 +439,7 @@ function DonateLayer({
           origin={origin}
           onRealLookReady={onRealLookReady}
           onSpreadViewChange={setSpreadView}
+          spotFinderRef={spotFinderRef}
         />
       </div>
       <motion.div id="globe-panel" role="tabpanel" aria-labelledby="globe-tab" inert={impact} aria-hidden={impact} initial={false} animate={{ x: impact ? "-100%" : "0%", opacity: impact ? 0 : 1 }} transition={{ duration: reduceMotion ? 0 : 0.26, delay: reduceMotion || impact ? 0 : 0.12, ease: [0.4, 0, 0.2, 1] }} className="pointer-events-none absolute inset-0">
@@ -646,6 +650,9 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
   // The buildings the donor drops in the intro. globe.gl tracks each by object identity, which is
   // what lets them glide in the twist, so UtopiaIntro changes them in place and hands back a new array.
   const [placed, setPlaced] = useState<IntroBuilding[]>([]);
+  // The donor can turn the intro globe, so where a drop lands is the globe's to say.
+  const spotFinderRef = useRef<SpotFinder | null>(null);
+  const spotAt = useCallback((clientX: number, clientY: number) => spotFinderRef.current?.(clientX, clientY) ?? null, []);
 
   const profileBuildings = profile.status === "ready" ? (profile.profile?.buildings ?? null) : null;
 
@@ -717,6 +724,7 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
         onReset={restartIntro}
         onRetake={retakeIntro}
         onRealLookReady={onRealLookReady}
+        spotFinderRef={spotFinderRef}
       />
 
       <AnimatePresence>
@@ -730,6 +738,7 @@ function IntroAndGlobe({ data }: { data: GlobeData }) {
             <UtopiaIntro
               buildings={placed}
               onBuildingsChange={setPlaced}
+              spotAt={spotAt}
               step={intro}
               onComplete={completeIntro}
               onSkip={

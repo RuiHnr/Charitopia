@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useElementSize } from "@/hooks/useElementSize";
 import { BUILDINGS_PER_INTRO, deriveArchetype } from "@/lib/archetype";
-import { screenToLatLng } from "@/lib/globe-intro";
 import { chatLine, CLOSING_LINE } from "@/lib/intro-chat";
 import { buildingsLeft } from "@/lib/utopia-buildings";
 import type { Category, DonorProfile } from "@/lib/types";
@@ -18,8 +17,6 @@ import { IntroChat, type ChatMessage } from "./IntroChat";
 import { Button } from "./ui/Button";
 import {
   BUILDINGS,
-  INTRO_CENTER,
-  introAltitude,
   isOverBuildingTray,
   utopiaBoxPlacement,
   type IntroBuilding,
@@ -58,13 +55,15 @@ type Props = {
   buildings: readonly IntroBuilding[];
   /** A new array after every change. A moved building is the same object with a new `home`. */
   onBuildingsChange: (buildings: IntroBuilding[]) => void;
+  /** The globe spot under a viewport point, or null beside the globe (the donor may have turned it). */
+  spotAt: (clientX: number, clientY: number) => LatLng | null;
   step: IntroStep;
   onComplete: (profile: DonorProfile) => void;
   /** Only for donors who already have an archetype: straight to the globe, no twist. */
   onSkip?: () => void;
 };
 
-export function UtopiaIntro({ buildings, onBuildingsChange, step, onComplete, onSkip }: Props) {
+export function UtopiaIntro({ buildings, onBuildingsChange, spotAt, step, onComplete, onSkip }: Props) {
   const twisting = step === "glide";
   const [showArchetype, setShowArchetype] = useState(false);
   const [guide, setGuide] = useState<GuideStep>(() => (guidedThisLoad ? "done" : "welcome"));
@@ -99,17 +98,6 @@ export function UtopiaIntro({ buildings, onBuildingsChange, step, onComplete, on
 
   function say(...texts: string[]) {
     setMessages((prev) => [...prev, ...texts.map((text) => ({ id: nextMessageId.current++, text }))]);
-  }
-
-  /** The globe spot under a viewport point, or null beside the globe. The intro camera never moves. */
-  function spotAt(clientX: number, clientY: number): LatLng | null {
-    const box = overlayRef.current?.getBoundingClientRect();
-    if (!box || box.width <= 0 || box.height <= 0) return null;
-    return screenToLatLng(
-      { x: clientX - box.left, y: clientY - box.top },
-      box,
-      { ...INTRO_CENTER, altitude: introAltitude(box.width, box.height) },
-    );
   }
 
   function place(category: Category, clientX: number, clientY: number): boolean {
