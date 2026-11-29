@@ -10,7 +10,7 @@ const placedBuildingSchema = z.object({
 });
 
 /** Stored profiles from before buildings had a place (helping hands) have no lat/lng; they still read. */
-const storedBuildingSchema = placedBuildingSchema.partial({ lat: true, lng: true });
+export const storedBuildingSchema = placedBuildingSchema.partial({ lat: true, lng: true });
 
 /** Body of PUT /api/donor/profile. Only the buildings: the archetype is derived here, not trusted. */
 export const profileRequestSchema = z.object({

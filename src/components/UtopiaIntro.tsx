@@ -200,6 +200,15 @@ export function UtopiaIntro({ buildings, onBuildingsChange, step, onComplete, on
               </CoachMark>
             )}
           </AnimatePresence>
+          {/* Once all five buildings stand, a popup right above the tray opens the archetype; off the
+              globe, so every building stays in reach. Removing one hides it. */}
+          <AnimatePresence>
+            {!locked && allPlaced && (
+              <div key="reveal" className="pointer-events-none absolute bottom-full mb-3 flex w-[calc(100vw-2rem)] justify-center">
+                <ArchetypeReveal onReveal={() => setShowArchetype(true)} />
+              </div>
+            )}
+          </AnimatePresence>
           {/* Stays once all five stand: a building dropped back on it is removed. */}
           <AnimatePresence>
             {!locked && (
@@ -210,15 +219,6 @@ export function UtopiaIntro({ buildings, onBuildingsChange, step, onComplete, on
           </AnimatePresence>
         </div>
       </div>
-
-      {/* Once all five buildings stand, a popup over the globe opens the archetype. Removing one hides it. */}
-      <AnimatePresence>
-        {!locked && allPlaced && (
-          <div key="reveal" className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
-            <ArchetypeReveal onReveal={() => setShowArchetype(true)} />
-          </div>
-        )}
-      </AnimatePresence>
 
       {/* Hugging the globe's outline, pointing at it, so it's the first thing the donor reads. */}
       <AnimatePresence>

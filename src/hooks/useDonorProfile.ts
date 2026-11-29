@@ -2,16 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
-import { ARCHETYPES, CATEGORIES, type DonorProfile } from "@/lib/types";
+import { storedBuildingSchema } from "@/lib/donor-profile";
+import { ARCHETYPES, type DonorProfile } from "@/lib/types";
 
 const TIMEOUT_MS = 8000;
 
 const profileSchema = z.object({
   archetype: z.enum(ARCHETYPES),
   // Profiles saved before buildings had a place (helping hands) come back without lat/lng.
-  buildings: z.array(
-    z.object({ category: z.enum(CATEGORIES), placedAt: z.number(), lat: z.number().optional(), lng: z.number().optional() }),
-  ),
+  buildings: z.array(storedBuildingSchema),
 });
 const responseSchema = z.object({ data: profileSchema.nullable() });
 

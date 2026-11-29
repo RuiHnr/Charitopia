@@ -69,7 +69,8 @@ export function BuildingMarker({ building, locked, twisting, hasTarget, onDrop, 
       transition={
         twisting
           ? { scale: { duration: GLIDE_S, ease: EASE_IN_OUT }, opacity: { duration: 0.4 } }
-          : { type: "spring", duration: 0.35, bounce: 0.4 }
+          // DESIGN.md: at most 320ms; the bounce says "it landed".
+          : { type: "spring", duration: 0.3, bounce: 0.4 }
       }
     >
       <div

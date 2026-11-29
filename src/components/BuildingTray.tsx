@@ -39,6 +39,7 @@ export function BuildingTray({ placed, onDrop }: Props) {
 function TrayItem({ building, left, onDrop }: { building: Building; left: number; onDrop: Props["onDrop"] }) {
   // A dropped building stands on the globe now; a fresh one (new key) appears in the tray instead of
   // the dragged one flying back.
+  // TODO(hackathon): placing is drag-only; keyboard and tap donors have no way to place a building yet.
   const [given, setGiven] = useState(0);
   const Icon = building.icon;
   const empty = left === 0;

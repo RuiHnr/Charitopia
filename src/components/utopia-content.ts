@@ -173,7 +173,7 @@ export function isOverBuildingTray(clientX: number, clientY: number): boolean {
   return !!box && clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom;
 }
 
-/** Motion reports a drag's page coordinates; elementsFromPoint and the globe want viewport ones. */
+/** Motion reports a drag's page coordinates; the tray's box and the globe want viewport ones. */
 export function clientPoint(info: PanInfo): { x: number; y: number } {
   return { x: info.point.x - window.scrollX, y: info.point.y - window.scrollY };
 }
