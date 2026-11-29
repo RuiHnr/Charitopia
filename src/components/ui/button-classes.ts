@@ -1,4 +1,4 @@
-export type ButtonVariant = "solid" | "soft" | "raised" | "ghost" | "danger";
+export type ButtonVariant = "solid" | "game" | "soft" | "raised" | "ghost" | "danger";
 
 // Lift on hover, press in on click. Guarded so reduced-motion users and disabled buttons stay still.
 const press =
@@ -18,16 +18,19 @@ const variants: Record<ButtonVariant, string> = {
   solid: `${depthLook.solid} hover:shadow-depth-solid-hover active:shadow-depth-solid-pressed ${press}`,
   soft: `${depthLook.soft} hover:shadow-depth-soft-hover active:shadow-depth-soft-pressed ${press}`,
   raised: `${depthLook.raised} text-fg hover:shadow-depth-raised-hover active:shadow-depth-raised-pressed ${press}`,
+  // The solid recipe in pink, for the utopia intro's main actions only (docs/adr/0007-pink-game-colour-in-the-intro.md).
+  game: `bg-linear-to-br from-game-start via-game to-game-hover text-game-fg shadow-depth-game hover:shadow-depth-game-hover active:shadow-depth-game-pressed ${press}`,
   ghost: "text-fg-muted hover:bg-muted hover:text-fg",
   danger: "bg-danger text-danger-fg hover:opacity-90",
 };
 
-export type ButtonSize = "sm" | "md" | "lg" | "icon";
+export type ButtonSize = "sm" | "md" | "lg" | "xl" | "icon";
 
 const sizes: Record<ButtonSize, string> = {
   sm: "h-8 gap-1 px-3 text-sm",
   md: "h-10 gap-2 px-4",
   lg: "h-12 gap-2 px-6",
+  xl: "h-16 gap-3 px-10 text-xl font-semibold",
   icon: "size-11",
 };
 

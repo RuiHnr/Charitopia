@@ -14,7 +14,7 @@ Design system for all UI. Goal: the app looks like one person designed it.
 1. **One obvious primary action per screen.**
 2. **Projector-readable:** judges see it from 5 m. Large type, high contrast, generous spacing.
 3. **Desktop first, phone looks good too:** design at 1440×900, then give 375 wide its own layout (see Layout). Not just "it fits".
-4. **Blue to act, green for impact, gold for money:** `primary` blue marks what you can click; `success` green marks good done (progress, funded, positive numbers); `accent` gold is only money (coins, the flight, the admin share, the wow moment). White is for panels.
+4. **Blue to act, green for impact, gold for money:** `primary` blue marks what you can click; `success` green marks good done (progress, funded, positive numbers); `accent` gold is only money (coins, the flight, the admin share, the wow moment). White is for panels. One exception: the utopia intro's main actions are `game` pink ([ADR 0007](docs/adr/0007-pink-game-colour-in-the-intro.md)), so they stand out from the sky and the globe and the intro reads as a game. Pink appears nowhere else.
 5. **Feels fast:** optimistic UI, skeletons, streamed AI output.
 6. **Numbers over adjectives:** show the euro, the percentage and the source rather than claiming "transparent" or "high impact".
 
@@ -35,6 +35,7 @@ Personality: airy, calm and trustworthy. Sky-to-white backgrounds, floating whit
 | `primary` (+ `-hover`, `-fg`, `-soft`) | Blue: selected text and icons, links, focus. `primary-soft` is the pale pill behind a selected or primary item |
 | `primary-start` / `primary-soft-start` | Gradient starts of the solid (`→ primary → primary-hover`) and soft (`→ primary-soft`) buttons only |
 | `shadow-depth-{solid,soft,raised}` (+ `-hover`, `-pressed`), `drop-shadow-depth-icon` | Depth on pressable things only: inner highlight + tinted glow; pressed turns inset |
+| `game` (+ `-hover`, `-fg`, `-start`) | Magenta pink, the utopia intro's main actions only: "Let's start", "See my archetype", "See your utopia" (ADR 0007). Not the health category's rose |
 | `accent` (+ `-fg`, `-soft`) | Gold, money only: coins, flight arcs, the admin-share chip, drop-target ring, the Send icon, total-given icon |
 | `success` (+ `-soft`) | Green, impact: progress bars, funded states, positive numbers. Never a button color |
 | `warning` `danger` (+ `danger-fg`) `info` | Status, always paired with icon or text |
@@ -82,7 +83,8 @@ Primitives live in `src/components/ui/`. Buttons, chips and tabs are pills. **So
 **Coins have gold depth** ([ADR 0003](docs/adr/0003-gold-depth-on-coins.md)): a lit gold face (`coin-light → accent → coin-rim`), a rim, an engraved inner ring, the value with a white emboss, and an edge below the face (`shadow-depth-coin`). Never the blue glow, never another metal or colour, and no spin or shine animation. Values differ by size (€5 44px up to €100 56px) and the number. Each value is a **coin stack** of up to 3 coins, every one showing its value: the top coin drags, and a value the wallet can't cover shows as one dimmed coin. A coin dropped on a target vanishes where it landed (it's given, so it never flies back), and at that moment the stack refills from the bottom if the wallet still covers it. Only a drop away from any target snaps back.
 
 - **Button** (`<Button variant size ringOffset>` from `src/components/ui/Button.tsx`; links that look like a button use `buttonClasses(variant, size, ringOffset)`). Pill, `font-medium`, `focus-visible:ring-2 ring-ring ring-offset-2`, `disabled:opacity-50`. `ringOffset="surface"` when it sits on a white panel so the ring gap matches. Sizes `sm` h-8 px-3 text-sm · `md` h-10 px-4 · `lg` h-12 px-6 · `icon` size-11 (+ `aria-label`). Icon left, `size-5`. Loading shows a spinner at fixed width.
-  - `solid`: diagonal gradient `primary-start → primary → primary-hover` (light sky corner, primary under the label), white text, blue glow. **The one main action per view**: Send, Review, error-state "Try again", empty-state action, the intro's "See my archetype" and "See your utopia"
+  - `solid`: diagonal gradient `primary-start → primary → primary-hover` (light sky corner, primary under the label), white text, blue glow. **The one main action per view**: Send, Review, error-state "Try again", empty-state action
+  - `game`: the `solid` recipe in pink (`game-start → game → game-hover`, pink glow). Only the utopia intro's main actions: "Let's start" (welcome), "See my archetype" (centered over the globe, size `xl`) and "See your utopia" (archetype card). The intro's walkthrough Next button stays `solid` `sm`.
   - `soft`: `primary-soft-start → primary-soft` top to bottom, `text-primary`, inner highlight. Normal and second actions (project page link, Keep editing next to Send)
   - `raised`: `surface → muted` top to bottom, `text-fg`, white highlight, blue-tinted shadow. Round icon buttons (search, close search, close card), Top up, the remove-coin buttons in review
   - `ghost`: flat, `text-fg-muted hover:bg-muted hover:text-fg`. Quiet inline actions (the retry inside the project card, the intro's Skip)

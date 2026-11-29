@@ -28,7 +28,7 @@ export function ArchetypeCard({ archetype, onContinue }: { archetype: ArchetypeI
         {copy.name}
       </h2>
       <p className="max-w-prose text-lg text-fg-muted">{copy.description}</p>
-      <Button variant="solid" size="lg" ringOffset="surface" onClick={onContinue} autoFocus className="mt-2">
+      <Button variant="game" size="lg" ringOffset="surface" onClick={onContinue} autoFocus className="mt-2">
         See your utopia
       </Button>
     </motion.section>

@@ -35,11 +35,16 @@ const CAMERA_FOV_DEG = 50; // three.js's default PerspectiveCamera, which globe.
  * angle θ lands tan θ / tan(fov / 2) of the half-height away from the center.
  */
 export function introAltitude(width: number, height: number): number {
-  // On phones the height allows a globe wider than the screen; a little side overflow is fine.
-  const radiusPx = Math.max(80, Math.min(height / 2 - INTRO_CHROME_PX, width * 0.6));
+  const radiusPx = introGlobeRadiusPx(width, height);
   const tanTheta = (radiusPx / (height / 2)) * Math.tan(((CAMERA_FOV_DEG / 2) * Math.PI) / 180);
   return 1 / Math.sin(Math.atan(tanTheta)) - 1;
 }
+/** The globe's on-screen radius in the intro; the walkthrough box hugs this outline. */
+export function introGlobeRadiusPx(width: number, height: number): number {
+  // On phones the height allows a globe wider than the screen; a little side overflow is fine.
+  return Math.max(80, Math.min(height / 2 - INTRO_CHROME_PX, width * 0.6));
+}
+
 /**
  * Where the real globe starts (after the twist, a skip or a reload) for the default origin, Munich:
  * on its meridian, pulled back and a little south so the demo projects in Africa and the Middle East

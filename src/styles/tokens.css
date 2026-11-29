@@ -44,6 +44,12 @@
 
   --white: #FFFFFF;
 
+  /* Game pink for the utopia intro's main actions only (docs/adr/0007-pink-game-colour-in-the-intro.md).
+     Magenta, not the health category's rose, so it never reads as a category. 4.8:1 with white. */
+  --pink-300: #FF7DBE;
+  --pink-600: #D61F7F;
+  --pink-700: #B0136A;
+
   /* Toy-globe colors for the utopia intro only (saturated, like a glossy model globe). */
   --toy-ocean-400: #2FA8E0;
   --toy-grass-400: #5CC94A;
@@ -83,6 +89,12 @@
   --primary-start:      var(--blue-400);
   --primary-soft-start: var(--blue-50);
 
+  /* Pink = the intro game's main action, nowhere else (ADR 0007). Same depth recipe as solid. */
+  --game:       var(--pink-600);
+  --game-hover: var(--pink-700);
+  --game-fg:    var(--white);
+  --game-start: var(--pink-300);
+
   /* Warm gold: money only (coins, flight arcs, admin-share chip, drop-target ring, wow moment). */
   --accent:      var(--gold-400);
   --accent-fg:   var(--navy-900);
@@ -115,6 +127,9 @@
   --depth-solid:         inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 4px rgb(31 90 174 / 0.5), 0 4px 12px -2px rgb(37 99 184 / 0.45);
   --depth-solid-hover:   inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 4px rgb(31 90 174 / 0.5), 0 8px 20px -4px rgb(37 99 184 / 0.55);
   --depth-solid-pressed: inset 0 2px 6px rgb(31 90 174 / 0.7), 0 1px 3px rgb(37 99 184 / 0.30);
+  --depth-game:          inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 4px rgb(176 19 106 / 0.5), 0 6px 16px -2px rgb(214 31 127 / 0.5);
+  --depth-game-hover:    inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 4px rgb(176 19 106 / 0.5), 0 10px 24px -4px rgb(214 31 127 / 0.6);
+  --depth-game-pressed:  inset 0 2px 6px rgb(176 19 106 / 0.7), 0 1px 3px rgb(214 31 127 / 0.30);
   --depth-soft:          inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -2px 4px rgb(37 99 184 / 0.10), 0 2px 8px -2px rgb(37 99 184 / 0.25);
   --depth-soft-hover:    inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -2px 4px rgb(37 99 184 / 0.10), 0 6px 14px -4px rgb(37 99 184 / 0.35);
   --depth-soft-pressed:  inset 0 2px 4px rgb(37 99 184 / 0.18);
@@ -184,6 +199,10 @@
   --color-primary-soft: var(--primary-soft);
   --color-primary-start: var(--primary-start);
   --color-primary-soft-start: var(--primary-soft-start);
+  --color-game: var(--game);
+  --color-game-hover: var(--game-hover);
+  --color-game-fg: var(--game-fg);
+  --color-game-start: var(--game-start);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
@@ -226,6 +245,9 @@
   --shadow-depth-solid: var(--depth-solid);
   --shadow-depth-solid-hover: var(--depth-solid-hover);
   --shadow-depth-solid-pressed: var(--depth-solid-pressed);
+  --shadow-depth-game: var(--depth-game);
+  --shadow-depth-game-hover: var(--depth-game-hover);
+  --shadow-depth-game-pressed: var(--depth-game-pressed);
   --shadow-depth-soft: var(--depth-soft);
   --shadow-depth-soft-hover: var(--depth-soft-hover);
   --shadow-depth-soft-pressed: var(--depth-soft-pressed);
