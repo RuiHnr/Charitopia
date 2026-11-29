@@ -1,5 +1,6 @@
-import { eq, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { planDonations, type DonationRequest, type PlanResult } from "../donations.ts";
+import type { PaidDonation } from "../receipts.ts";
 import type { DonorState } from "../types.ts";
 import { db } from "./client.ts";
 import { donations, donors, organizations, projects } from "./schema.ts";
@@ -65,6 +66,22 @@ export async function sendDonations(
       .values(plan.donations.map((d) => ({ ...d, id: crypto.randomUUID(), donorId, createdAt })));
     return { ok: true as const, state: await readDonorState(tx, donorId) };
   });
+}
+
+/** Every donation the donor paid, oldest first, for the receipt history (grouped by `paidAt`). */
+export async function getPaidDonations(donorId: string): Promise<PaidDonation[]> {
+  const rows = await db
+    .select({
+      projectId: donations.projectId,
+      organizationId: donations.organizationId,
+      amountEur: donations.amountEur,
+      adminSharePct: donations.adminSharePct,
+      createdAt: donations.createdAt,
+    })
+    .from(donations)
+    .where(eq(donations.donorId, donorId))
+    .orderBy(asc(donations.createdAt));
+  return rows.map(({ createdAt, ...d }) => ({ ...d, paidAt: createdAt.getTime() }));
 }
 
 /** The hidden demo reset: forget everything this donor did. */

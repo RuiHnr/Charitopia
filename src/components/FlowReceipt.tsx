@@ -41,7 +41,16 @@ function Row({ row }: { row: ReceiptRow }) {
  * between the wallet and the browse panel, without darkening the globe, so the lit pins stay in view.
  * Closes with Done, the X or Escape (not by clicking elsewhere: the next coin may be on its way).
  */
-export function FlowReceipt({ receipt, onClose }: { receipt: FlowPlan["receipt"]; onClose: () => void }) {
+export function FlowReceipt({
+  receipt,
+  date,
+  onClose,
+}: {
+  receipt: FlowPlan["receipt"];
+  /** When it was paid: the PDF's date and file name. */
+  date: Date;
+  onClose: () => void;
+}) {
   const { total } = receipt;
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState(false);
@@ -58,7 +67,7 @@ export function FlowReceipt({ receipt, onClose }: { receipt: FlowPlan["receipt"]
     setDownloading(true);
     setDownloadError(false);
     try {
-      await downloadReceiptPdf(receipt);
+      await downloadReceiptPdf(receipt, date);
     } catch (err) {
       console.error("Creating the receipt PDF failed", err);
       setDownloadError(true);

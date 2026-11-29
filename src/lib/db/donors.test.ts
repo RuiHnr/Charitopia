@@ -6,7 +6,7 @@ import { createTestDatabase, forestsCandidate, schoolsCandidate, seedCandidates 
 // donors.ts reads DATABASE_URL when it first loads, so point it at a temp DB before importing.
 const testDb = await createTestDatabase();
 process.env.DATABASE_URL = testDb.url;
-const { getDonorState, resetDonor, sendDonations } = await import("./donors.ts");
+const { getDonorState, getPaidDonations, resetDonor, sendDonations } = await import("./donors.ts");
 const { getDonorProfile, saveDonorProfile } = await import("./donor-profile.ts");
 // Schools for All (admin share 8%) runs schools-for-all-chikwawa; Forests Now (20%) runs forests-now-kenya.
 await seedCandidates(testDb.db, schoolsCandidate(), forestsCandidate());
@@ -135,4 +135,24 @@ test("resetting one donor leaves other donors untouched", async () => {
     givenByProjectEur: { "forests-now-kenya": 10 },
     givenByOrganizationEur: { "forests-now": 10 },
   });
+});
+
+test("the donor's paid donations come back with their send time and the admin share they were sent with", async () => {
+  await sendDonations("history-donor", { items: [{ projectId: "schools-for-all-chikwawa", amountEur: 20 }, { organizationId: "forests-now", amountEur: 5 }] });
+  await sendDonations("history-donor", { items: [{ projectId: "forests-now-kenya", amountEur: 10 }] });
+  const paid = await getPaidDonations("history-donor");
+  assert.equal(paid.length, 3);
+  // The first send's two donations share one timestamp: that's what makes them one payment.
+  const [a, b, c] = paid;
+  assert.equal(a?.paidAt, b?.paidAt);
+  assert.ok((c?.paidAt ?? 0) >= (a?.paidAt ?? 0));
+  assert.deepEqual(
+    paid.map(({ projectId, organizationId, amountEur, adminSharePct }) => ({ projectId, organizationId, amountEur, adminSharePct })),
+    [
+      { projectId: "schools-for-all-chikwawa", organizationId: "schools-for-all", amountEur: 20, adminSharePct: 8 },
+      { projectId: null, organizationId: "forests-now", amountEur: 5, adminSharePct: 20 },
+      { projectId: "forests-now-kenya", organizationId: "forests-now", amountEur: 10, adminSharePct: 20 },
+    ],
+  );
+  assert.deepEqual(await getPaidDonations("nobody-yet"), []);
 });

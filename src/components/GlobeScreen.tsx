@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { useDonor } from "@/hooks/useDonor";
 import { useDonorOrigin } from "@/hooks/useDonorOrigin";
 import { useDonorProfile } from "@/hooks/useDonorProfile";
+import { useReceipts } from "@/hooks/useReceipts";
 import { useGlobeData } from "@/hooks/useGlobeData";
 import { useRecommendationFilter } from "@/hooks/useRecommendationFilter";
 import {
@@ -27,6 +28,7 @@ import { browse, chooseFilter, type BrowseSort, type BrowseView } from "@/lib/br
 import { toOrganizationTiles } from "@/lib/organization-row";
 import { toProjectTiles } from "@/lib/project-row";
 import { recommend } from "@/lib/recommendation";
+import { paymentReceipt } from "@/lib/receipts";
 import { buildReview, toDonationItems } from "@/lib/review";
 import type { Checkout } from "@/lib/wallet-view";
 import type { SearchResult } from "@/lib/search";
@@ -34,7 +36,7 @@ import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, Organ
 import { BrowsePanel } from "./BrowsePanel";
 import type { GlobeFocus, GlobeStage } from "./Globe";
 import { FlowReceipt } from "./FlowReceipt";
-import { GivingPanel } from "./GivingPanel";
+import { GivingPanel, type WalletTab } from "./GivingPanel";
 import { GlobeSearch } from "./GlobeSearch";
 import { OrganizationCard } from "./OrganizationCard";
 import { ProjectCard } from "./ProjectCard";
@@ -158,9 +160,13 @@ function DonateLayer({
   // The wallet's middle: building the gift, or paying for it (demo payment at send).
   const [checkout, setCheckout] = useState<Checkout>("gift");
   const [payError, setPayError] = useState<string | null>(null);
-  // The last paid gift's receipt: a pop-up once the money has landed, reopened from the wallet.
+  // The last paid gift's receipt (for the thank-you), and the receipt pop-up: the fresh one once the
+  // money has landed, or a past one from the wallet's Receipts tab. `date` is for its PDF.
   const [lastReceipt, setLastReceipt] = useState<FlowPlan["receipt"] | null>(null);
-  const [receiptOpen, setReceiptOpen] = useState(false);
+  // The same receipt for the landing callback, which globe.gl's flow calls outside React's render.
+  const lastReceiptRef = useRef<FlowPlan["receipt"] | null>(null);
+  const [openReceipt, setOpenReceipt] = useState<{ receipt: FlowPlan["receipt"]; date: Date } | null>(null);
+  const [walletTab, setWalletTab] = useState<WalletTab>("gift");
   const [message, setMessage] = useState<Message | null>(null);
   const [selected, setSelected] = useState<DonationTarget | null>(null);
   // The wallet column: cards keep clear of it (left on desktop, the bottom sheet on phones).
@@ -197,6 +203,8 @@ function DonateLayer({
   }, [message]);
 
   const givenTotalEur = donor.status === "ready" ? donor.donor.givenTotalEur : 0;
+  // Reloaded after each payment (the total given changes), so the new receipt joins the history.
+  const receipts = useReceipts(givenTotalEur);
   // Only the euros given shape the globe. Keyed by content: a top-up (or a background refresh) brings
   // a new donor object with the same amounts, which must not rebuild every pin and headquarters.
   const givenContent = donor.status === "ready" ? givenKey(donor.donor) : null;
@@ -236,11 +244,12 @@ function DonateLayer({
     [flow, arrived, landed, auraProjectKeys],
   );
   const onFlowArrived = useCallback(() => setArrived(true), []);
-  // Landed: the wallet says thank you and the receipt pops up.
+  // Landed: the wallet says thank you and the fresh receipt pops up.
   const onFlowLanded = useCallback(() => {
     setLanded(true);
     setCheckout((step) => (step === "paid" ? "thanks" : step));
-    setReceiptOpen(true);
+    const receipt = lastReceiptRef.current;
+    if (receipt) setOpenReceipt({ receipt, date: new Date() });
   }, []);
   // The size a destination marker has once this donation counts: what its arrival ring goes round.
   const markerSizeOf = useCallback(
@@ -291,8 +300,9 @@ function DonateLayer({
   const onDrop = useCallback(
     (target: DonationTarget, amountEur: CoinAmount) => {
       setAllocation(addCoin(allocation, target, amountEur));
-      // A coin after a thank-you starts the next gift.
+      // A coin after a thank-you starts the next gift, on the gift tab where it can be seen.
       setCheckout((step) => (step === "thanks" ? "gift" : step));
+      setWalletTab("gift");
       setMessage({ tone: "success", text: `${formatEur(amountEur)} for ${names.get(targetKey(target)) ?? "this donation"}.` });
     },
     [allocation, names],
@@ -321,16 +331,19 @@ function DonateLayer({
     setAllocation(emptyAllocation());
     setCheckout("paid");
     setLastReceipt(plan.receipt);
-    setReceiptOpen(false);
+    lastReceiptRef.current = plan.receipt;
+    setOpenReceipt(null);
     setSelected(null);
     setLanded(false);
     setArrived(false);
     setFlow(plan);
   };
 
-  // Closing the receipt also lets the rivers go; "View receipt" in the wallet brings it back.
+  // Closing the receipt lets the rivers go and the wallet return from its thank-you to the gift; the
+  // Receipts tab brings any receipt back.
   const onReceiptClose = useCallback(() => {
-    setReceiptOpen(false);
+    setOpenReceipt(null);
+    setCheckout((step) => (step === "thanks" ? "gift" : step));
     setFlow(null);
     setLanded(false);
     setArrived(false);
@@ -344,7 +357,9 @@ function DonateLayer({
     setCheckout("gift");
     setPayError(null);
     setLastReceipt(null);
-    setReceiptOpen(false);
+    lastReceiptRef.current = null;
+    setOpenReceipt(null);
+    setWalletTab("gift");
     setFlow(null);
     setLanded(false);
     setArrived(false);
@@ -500,14 +515,24 @@ function DonateLayer({
             }}
             onPay={onPay}
             onBack={() => setCheckout("gift")}
-            onViewReceipt={() => setReceiptOpen(true)}
+            tab={walletTab}
+            onTabChange={setWalletTab}
+            receipts={{
+              status: receipts.status,
+              payments: receipts.status === "ready" ? receipts.payments : [],
+              retry: receipts.retry,
+            }}
+            data={data}
+            onOpenReceipt={(payment) =>
+              setOpenReceipt({ receipt: paymentReceipt(payment, data), date: new Date(payment.paidAt) })
+            }
           />
         </MotionConfig>
       )}
       <MotionConfig reducedMotion="user">
         <AnimatePresence>
-          {real && receiptOpen && lastReceipt && (
-            <FlowReceipt key="receipt" receipt={lastReceipt} onClose={onReceiptClose} />
+          {real && openReceipt && (
+            <FlowReceipt key="receipt" receipt={openReceipt.receipt} date={openReceipt.date} onClose={onReceiptClose} />
           )}
         </AnimatePresence>
       </MotionConfig>
