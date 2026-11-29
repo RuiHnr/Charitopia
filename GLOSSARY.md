@@ -135,7 +135,7 @@ The toggle that limits the globe and the side panel to the donor's recommended p
 _Avoid_: personalization, matching, for-you filter
 
 **Project card**:
-The callout anchored to a pin that shows a project's photos, progress, admin share and the donor's contribution.
+The callout anchored to a pin that shows a project's photos, progress, project share and the donor's contribution.
 _Avoid_: detail panel, popup, tooltip
 
 **Side panel**:
