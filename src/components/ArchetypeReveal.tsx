@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { depthLook } from "./ui/button-classes";
 
 /**
- * The popup once every hand is placed: the whole card is one button that opens the archetype.
+ * The popup once all five buildings stand: the whole card is one button that opens the archetype.
  * A blue ring and halo set the white card off the sun-lit globe.
  */
 export function ArchetypeReveal({ onReveal }: { onReveal: () => void }) {
@@ -26,7 +26,7 @@ export function ArchetypeReveal({ onReveal }: { onReveal: () => void }) {
         <Sparkles className="size-7" aria-hidden />
       </span>
       <span className="font-display text-2xl font-bold text-fg">Your utopia is ready!</span>
-      <span className="text-fg-muted">All your hands are placed. Who does that make you?</span>
+      <span className="text-fg-muted">All five places are built. Who does that make you?</span>
       {/* Looks like the solid button, but the whole card is the button. */}
       <span
         className={`mt-1 inline-flex h-11 items-center gap-2 rounded-full px-6 font-medium transition ease-out motion-safe:group-hover:-translate-y-px ${depthLook.solid}`}

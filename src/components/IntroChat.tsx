@@ -8,7 +8,7 @@ export type ChatMessage = { id: number; text: string };
 /** How many bubbles stay on screen; older ones scroll away. Phones show only the newest one. */
 const VISIBLE = 3;
 
-/** The intro's chat: a short comment on each helping hand, like messages at the top left. */
+/** The intro's chat: a short comment on each building placed, like messages at the top left. */
 export function IntroChat({ messages }: { messages: ChatMessage[] }) {
   return (
     <ol

@@ -50,8 +50,9 @@ export const ingestionRecords = sqliteTable("ingestion_records", {
 export const donors = sqliteTable("donors", {
   id: text("id").primaryKey(),
   topUpEur: real("top_up_eur").notNull().default(0),
-  // Set by the utopia intro; null until the donor has finished it. Hands are kept so the
-  // recommendation filter can order categories by hand count.
+  // Set by the utopia intro; null until the donor has finished it. The placed buildings are kept (as
+  // JSON) so the recommendation filter can order categories by count. The column keeps its old
+  // name: rows from before buildings had a place hold helping hands without lat/lng, and still read.
   archetype: text("archetype", { enum: ARCHETYPES }),
   handsJson: text("hands_json"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),

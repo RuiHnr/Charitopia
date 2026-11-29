@@ -5,7 +5,7 @@ import { donorIdFromCookie } from "@/lib/donor-cookie";
 
 export const dynamic = "force-dynamic";
 
-/** The donor's archetype and hands, or `null` before the utopia intro (which then shows). */
+/** The donor's archetype and buildings, or `null` before the utopia intro (which then shows). */
 export async function GET() {
   try {
     return NextResponse.json({ data: await getDonorProfile(await donorIdFromCookie()) });
@@ -18,17 +18,17 @@ export async function GET() {
   }
 }
 
-/** Finishing (or retaking) the intro. The archetype is derived on the server from the hands. */
+/** Finishing (or retaking) the intro. The archetype is derived on the server from the buildings. */
 export async function PUT(request: Request) {
   const body = profileRequestSchema.safeParse(await request.json().catch(() => null));
   if (!body.success) {
     return NextResponse.json(
-      { error: { code: "invalid_request", message: "Place all helping hands first." } },
+      { error: { code: "invalid_request", message: "Place all five buildings first." } },
       { status: 400 },
     );
   }
   try {
-    return NextResponse.json({ data: await saveDonorProfile(await donorIdFromCookie(), body.data.hands) });
+    return NextResponse.json({ data: await saveDonorProfile(await donorIdFromCookie(), body.data.buildings) });
   } catch (err) {
     console.error("PUT /api/donor/profile failed", err);
     return NextResponse.json(

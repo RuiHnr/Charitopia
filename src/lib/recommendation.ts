@@ -1,10 +1,11 @@
 // The recommendation filter (GLOSSARY): picks and orders what the globe and the organization row
-// show, from the helping hands (tokens) the donor placed in the intro. Pure, so it is easy to test.
-import { CATEGORIES, type Category, type GlobeData, type PlacedHand } from "./types.ts";
+// show, from the buildings (tokens) the donor placed in the intro; only their categories count, never
+// where they stand, so old profiles without a place recommend the same way. Pure, so it is easy to test.
+import { CATEGORIES, type Category, type GlobeData, type ProfileBuilding } from "./types.ts";
 
 export type HandCounts = Record<Category, number>;
 
-export function countHands(hands: readonly PlacedHand[]): HandCounts {
+export function countHands(hands: readonly ProfileBuilding[]): HandCounts {
   const counts = Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as HandCounts;
   for (const { category } of hands) counts[category] += 1;
   return counts;
@@ -39,7 +40,7 @@ export function rankCategories(counts: HandCounts, data: GlobeData): Category[] 
  * their pins and every organization left without a pin; organizations rank by their best category,
  * then by how many recommended projects they have. Sorts are stable, so data order breaks any tie.
  */
-export function recommend(data: GlobeData, hands: readonly PlacedHand[] | null, filterOn: boolean): GlobeData {
+export function recommend(data: GlobeData, hands: readonly ProfileBuilding[] | null, filterOn: boolean): GlobeData {
   let ranked = rankCategories(countHands(filterOn && hands ? hands : []), data);
   // Hands only on categories without projects would leave an empty globe; show everything instead.
   if (!data.projects.some((p) => ranked.includes(p.category))) ranked = featuredOrder(data);
@@ -73,7 +74,7 @@ export function orderByCategories(data: GlobeData, ranked: readonly Category[], 
 }
 
 /** Every category, the donor's hand order first (most hands first), then the rest in featured order. */
-export function handOrder(data: GlobeData, hands: readonly PlacedHand[] | null): Category[] {
+export function handOrder(data: GlobeData, hands: readonly ProfileBuilding[] | null): Category[] {
   const preferred = rankCategories(countHands(hands ?? []), data);
   return [...preferred, ...rankCategories(countHands([]), data).filter((c) => !preferred.includes(c))];
 }

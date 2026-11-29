@@ -6,7 +6,7 @@ import { ARCHETYPES, CATEGORIES } from "../lib/types.ts";
 
 const near = (a: number, b: number, eps = 1e-9) => Math.abs(a - b) < eps;
 
-test("utopia camera: a 1000×1000 screen fits the globe between header and helping-hand tray (worked example)", () => {
+test("utopia camera: a 1000×1000 screen fits the globe between header and building tray (worked example)", () => {
   // By hand: radius = max(80, min(1000/2 - 128, 1000 * 0.6)) = 372px, so the edge sits at
   // 372/500 of the half-height. With tan 25° ≈ 0.4663077, tan θ = 0.744 * 0.4663077 ≈ 0.3469329.
   // sin θ = 1/(1+alt) ⇔ alt = 1/sin θ - 1 = √(1 + 1/tan²θ) - 1 ≈ √9.30830 - 1 ≈ 2.0509408.
@@ -50,14 +50,6 @@ test("utopia camera: the altitude is positive and finite for every realistic scr
 test("utopia has exactly one building per category", () => {
   assert.equal(BUILDINGS.length, CATEGORIES.length);
   assert.deepEqual([...BUILDINGS.map((b) => b.category)].sort(), [...CATEGORIES].sort());
-});
-
-test("every building's home in the utopia is a valid lat/lng", () => {
-  for (const b of BUILDINGS) {
-    const { lat, lng } = b.home;
-    assert.ok(Number.isFinite(lat) && lat >= -90 && lat <= 90, `${b.label} lat ${lat}`);
-    assert.ok(Number.isFinite(lng) && lng >= -180 && lng <= 180, `${b.label} lng ${lng}`);
-  }
 });
 
 test("every archetype has a result card with copy", () => {

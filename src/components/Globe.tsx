@@ -177,7 +177,7 @@ function refreshVisibility(globe: GlobeMethods) {
 
 /**
  * `intro`: the utopia. Buildings instead of pins, camera locked on Munich.
- * `covered`: behind the twist's clouds. The real look and the overview, buildings still at home.
+ * `covered`: behind the twist's clouds. The real look and the overview, buildings still where they were dropped.
  * `twist`: the buildings glide to their real projects; the camera holds still.
  * `real`: project pins and headquarters, free to rotate.
  */
@@ -555,7 +555,7 @@ export const Globe = memo(function Globe({
     return () => cancelAnimationFrame(frame);
   }, [ready, stage, impactView, height]);
 
-  // In the twist a building's position becomes its projects' spot; globe.gl tweens the change.
+  // In the twist a building's position becomes its project's spot; globe.gl tweens the change.
   const position = useCallback(
     (d: object) => {
       const i = item(d);
@@ -576,7 +576,7 @@ export const Globe = memo(function Globe({
     overviewRef.current = overview;
   }, [overview]);
 
-  // The intro is locked on Munich so the buildings (the drop targets) never move under a dragged hand.
+  // The intro is locked on Munich, so a drop's screen point maps to one fixed globe spot (screenToLatLng).
   useEffect(() => {
     const globe = globeRef.current;
     if (!ready || !globe) return;
@@ -708,7 +708,8 @@ export const Globe = memo(function Globe({
           htmlLng={htmlLng}
           htmlAltitude={htmlAltitude}
           htmlElement={htmlElement}
-          htmlTransitionDuration={reduceMotion ? 0 : twisting ? GLIDE_MS : SPREAD_GLIDE_MS}
+          // Instant in the intro: a moved building lands where it was dropped, it doesn't slide there.
+          htmlTransitionDuration={reduceMotion || stage === "intro" ? 0 : twisting ? GLIDE_MS : SPREAD_GLIDE_MS}
           htmlElementVisibilityModifier={stage === "intro" ? keepVisible : undefined}
         />
       )}

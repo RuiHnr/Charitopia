@@ -14,7 +14,7 @@ import { CategoryPill } from "./CategoryPill";
 import { OrganizationLogo } from "./OrganizationLogo";
 
 const SORT_OPTIONS: { sort: BrowseSort; label: string; icon: typeof Hand }[] = [
-  { sort: "recommended", label: "Your hands first", icon: Hand },
+  { sort: "recommended", label: "Your places first", icon: Hand },
   { sort: "name", label: "Name A–Z", icon: ArrowDownAZ },
   // Lowest admin share first is the same order as most to projects (GLOSSARY: Project share).
   { sort: "admin-share", label: "Most to projects", icon: Percent },

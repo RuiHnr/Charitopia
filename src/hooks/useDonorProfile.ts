@@ -2,13 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
-import { ARCHETYPES, CATEGORIES, type DonorProfile, type PlacedHand } from "@/lib/types";
+import { ARCHETYPES, CATEGORIES, type DonorProfile } from "@/lib/types";
 
 const TIMEOUT_MS = 8000;
 
 const profileSchema = z.object({
   archetype: z.enum(ARCHETYPES),
-  hands: z.array(z.object({ category: z.enum(CATEGORIES), placedAt: z.number() })),
+  // Profiles saved before buildings had a place (helping hands) come back without lat/lng.
+  buildings: z.array(
+    z.object({ category: z.enum(CATEGORIES), placedAt: z.number(), lat: z.number().optional(), lng: z.number().optional() }),
+  ),
 });
 const responseSchema = z.object({ data: profileSchema.nullable() });
 
@@ -45,8 +48,7 @@ export function useDonorProfile() {
   /** Optimistic: `profile` is what the intro showed; the server's derived copy replaces it when it lands. */
   const save = useCallback((profile: DonorProfile) => {
     setState({ status: "ready", profile });
-    const hands: PlacedHand[] = profile.hands;
-    request({ method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hands }) })
+    request({ method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ buildings: profile.buildings }) })
       .then((saved) => setState({ status: "ready", profile: saved }))
       .catch((err: unknown) => console.error("Saving the donor profile failed", err));
   }, []);
