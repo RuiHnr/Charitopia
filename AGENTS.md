@@ -10,7 +10,7 @@ Shared rules for every agent on this team (Claude Code, Cursor, Codex …). Chan
 - **Product:** Charitopia helps everyday donors give with confidence by showing on a 3D globe exactly where their money goes: from them, through the charity's headquarters (admin share visible), to real projects.
 - **Event / track:** hackaTUM 2026 – IMC: Positive Social Impact ("Build tech that helps charity do more good").
 - **Deadline:** 2026-11-29 10:00 CET. Code freeze 09:00.
-- **Repo / live demo:** [github.com/RuiHnr/Charitopia](https://github.com/RuiHnr/Charitopia) / live demo URL not set yet.
+- **Repo / live demo:** [github.com/RuiHnr/Charitopia](https://github.com/RuiHnr/Charitopia) / [charitopia-one.vercel.app](https://charitopia-one.vercel.app/)
 
 ### Demo script (north star)
 
