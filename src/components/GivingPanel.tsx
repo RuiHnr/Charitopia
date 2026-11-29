@@ -4,6 +4,7 @@ import { AnimatePresence } from "motion/react";
 import type { RefObject } from "react";
 import type { CoinAmount, DonationTarget } from "@/lib/allocation";
 import { formatEur } from "@/lib/format";
+import type { FlowPlan } from "@/lib/flow";
 import type { Review } from "@/lib/review";
 import type { Payment } from "@/lib/receipts";
 import type { GlobeData } from "@/lib/types";
@@ -13,7 +14,7 @@ import { GiftList } from "./GiftList";
 import { PaymentCard } from "./PaymentCard";
 import { PaymentStep } from "./PaymentStep";
 import { ReceiptHistory } from "./ReceiptHistory";
-import { ThankYou } from "./ThankYou";
+import { FlowReceipt } from "./FlowReceipt";
 import { Button } from "./ui/Button";
 
 type GivingPanelProps = {
@@ -22,8 +23,10 @@ type GivingPanelProps = {
   review: Review;
   checkout: Checkout;
   payError: string | null;
-  /** The last gift's total, for the thank-you once it has landed. */
-  paidEur: number;
+  /** The receipt in the wallet's middle: the fresh one after a payment, or one from the history. */
+  receipt: ShownReceipt | null;
+  onReceiptDone: () => void;
+  receiptGlowKey: number;
   message: { tone: "success" | "danger"; text: string } | null;
   onDrop: (target: DonationTarget, amountEur: CoinAmount) => void;
   onRemoveCoin: (coinId: string) => void;
@@ -40,6 +43,14 @@ type GivingPanelProps = {
 
 export type WalletTab = "gift" | "receipts";
 
+export type ShownReceipt = {
+  receipt: FlowPlan["receipt"];
+  date: Date;
+  subtitle: string;
+  /** Opened from the Receipts tab: Back and Done return there. */
+  fromHistory: boolean;
+};
+
 const TABS: { id: WalletTab; label: string }[] = [
   { id: "gift", label: "Your gift" },
   { id: "receipts", label: "Receipts" },
@@ -48,8 +59,8 @@ const TABS: { id: WalletTab; label: string }[] = [
 /**
  * The wallet (GLOSSARY): the left column of the globe screen, opposite the browse panel. Top: the
  * payment card. Middle, one area whose content changes: your gift (or, on its tab, the receipt
- * history) → paying → a thank-you while the receipt pop-up is open, so no space waits empty. Bottom: the coins. On phones it's a sheet at
- * the bottom.
+ * history) → paying → the receipt, so no space waits empty. Bottom: the coins. On phones it's a
+ * sheet at the bottom.
  */
 export function GivingPanel({
   panelRef,
@@ -57,7 +68,9 @@ export function GivingPanel({
   review,
   checkout,
   payError,
-  paidEur,
+  receipt,
+  onReceiptDone,
+  receiptGlowKey,
   message,
   onDrop,
   onRemoveCoin,
@@ -71,7 +84,7 @@ export function GivingPanel({
   onOpenReceipt,
 }: GivingPanelProps) {
   const total = review.total.amountEur;
-  const view = walletView(checkout);
+  const view = walletView(checkout, receipt !== null);
 
   return (
     <section
@@ -84,8 +97,8 @@ export function GivingPanel({
         <PaymentCard giftEur={total} givenTotalEur={givenTotalEur} />
       </div>
 
-      {/* Tabs only while building a gift: paying and the thank-you take the whole middle. */}
-      {view.middle === "gift" && (
+      {/* Tabs only while building a gift: paying and the receipt take the whole middle. */}
+      {view.showTabs && (
         <div role="tablist" aria-label="Wallet" className="flex shrink-0 rounded-full bg-muted p-1">
           {TABS.map(({ id, label }) => {
             const selected = tab === id;
@@ -113,9 +126,17 @@ export function GivingPanel({
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <AnimatePresence mode="wait" initial={false}>
-          {view.middle === "thanks" ? (
-            <ThankYou key="thanks" paidEur={paidEur} />
-          ) : view.middle === "pay" && checkout !== "gift" && checkout !== "thanks" ? (
+          {view.middle === "receipt" && receipt ? (
+            <FlowReceipt
+              key={`receipt-${receipt.date.getTime()}`}
+              receipt={receipt.receipt}
+              date={receipt.date}
+              subtitle={receipt.subtitle}
+              onBack={receipt.fromHistory ? onReceiptDone : undefined}
+              onDone={onReceiptDone}
+              glowKey={receiptGlowKey}
+            />
+          ) : view.middle === "pay" && checkout !== "gift" ? (
             <PaymentStep key="pay" totalEur={total} phase={checkout} error={payError} onPay={onPay} onBack={onBack} />
           ) : tab === "receipts" ? (
             <ReceiptHistory

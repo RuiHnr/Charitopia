@@ -28,15 +28,16 @@ import { browse, chooseFilter, type BrowseSort, type BrowseView } from "@/lib/br
 import { toOrganizationTiles } from "@/lib/organization-row";
 import { toProjectTiles } from "@/lib/project-row";
 import { recommend } from "@/lib/recommendation";
-import { paymentReceipt } from "@/lib/receipts";
+import { impactLine, landingCategories } from "@/lib/celebration";
+import { paidLabel, paymentReceipt } from "@/lib/receipts";
 import { buildReview, toDonationItems } from "@/lib/review";
 import type { Checkout } from "@/lib/wallet-view";
 import type { SearchResult } from "@/lib/search";
 import type { ArchetypeId, Category, DonorProfile, GlobeData, GlobeLayers, Organization, PlacedHand } from "@/lib/types";
 import { BrowsePanel } from "./BrowsePanel";
 import type { GlobeFocus, GlobeStage } from "./Globe";
-import { FlowReceipt } from "./FlowReceipt";
-import { GivingPanel, type WalletTab } from "./GivingPanel";
+import { ThankYouCelebration } from "./ThankYouCelebration";
+import { GivingPanel, type ShownReceipt, type WalletTab } from "./GivingPanel";
 import { GlobeSearch } from "./GlobeSearch";
 import { OrganizationCard } from "./OrganizationCard";
 import { ProjectCard } from "./ProjectCard";
@@ -160,12 +161,14 @@ function DonateLayer({
   // The wallet's middle: building the gift, or paying for it (demo payment at send).
   const [checkout, setCheckout] = useState<Checkout>("gift");
   const [payError, setPayError] = useState<string | null>(null);
-  // The last paid gift's receipt (for the thank-you), and the receipt pop-up: the fresh one once the
-  // money has landed, or a past one from the wallet's Receipts tab. `date` is for its PDF.
-  const [lastReceipt, setLastReceipt] = useState<FlowPlan["receipt"] | null>(null);
-  // The same receipt for the landing callback, which globe.gl's flow calls outside React's render.
-  const lastReceiptRef = useRef<FlowPlan["receipt"] | null>(null);
-  const [openReceipt, setOpenReceipt] = useState<{ receipt: FlowPlan["receipt"]; date: Date } | null>(null);
+  // The gift just paid, for the landing callback (globe.gl's flow calls it outside React's render):
+  // once the money lands, its receipt fills the wallet and the thank-you pops up.
+  const paidRef = useRef<{ receipt: FlowPlan["receipt"]; categories: Category[] } | null>(null);
+  // The receipt in the wallet's middle: the fresh one, or one opened from the Receipts tab.
+  const [shownReceipt, setShownReceipt] = useState<ShownReceipt | null>(null);
+  const [celebration, setCelebration] = useState<{ paidEur: number; impact: string | null; categories: Category[] } | null>(null);
+  // Bumped when the thank-you closes: the receipt in the wallet glows once.
+  const [receiptGlowKey, setReceiptGlowKey] = useState(0);
   const [walletTab, setWalletTab] = useState<WalletTab>("gift");
   const [message, setMessage] = useState<Message | null>(null);
   const [selected, setSelected] = useState<DonationTarget | null>(null);
@@ -244,12 +247,18 @@ function DonateLayer({
     [flow, arrived, landed, auraProjectKeys],
   );
   const onFlowArrived = useCallback(() => setArrived(true), []);
-  // Landed: the wallet says thank you and the fresh receipt pops up.
+  // Landed: the receipt takes the wallet's middle and the thank-you celebrates on top.
   const onFlowLanded = useCallback(() => {
     setLanded(true);
-    setCheckout((step) => (step === "paid" ? "thanks" : step));
-    const receipt = lastReceiptRef.current;
-    if (receipt) setOpenReceipt({ receipt, date: new Date() });
+    setCheckout("gift");
+    const paid = paidRef.current;
+    if (!paid) return;
+    setShownReceipt({ receipt: paid.receipt, date: new Date(), subtitle: "Every euro, traced.", fromHistory: false });
+    setCelebration({ paidEur: paid.receipt.total.amountEur, impact: impactLine(paid.receipt.rows), categories: paid.categories });
+  }, []);
+  const onCelebrationClose = useCallback(() => {
+    setCelebration(null);
+    setReceiptGlowKey((k) => k + 1);
   }, []);
   // The size a destination marker has once this donation counts: what its arrival ring goes round.
   const markerSizeOf = useCallback(
@@ -300,8 +309,7 @@ function DonateLayer({
   const onDrop = useCallback(
     (target: DonationTarget, amountEur: CoinAmount) => {
       setAllocation(addCoin(allocation, target, amountEur));
-      // A coin after a thank-you starts the next gift, on the gift tab where it can be seen.
-      setCheckout((step) => (step === "thanks" ? "gift" : step));
+      // A coin dropped while the Receipts tab is open shows up on the gift tab.
       setWalletTab("gift");
       setMessage({ tone: "success", text: `${formatEur(amountEur)} for ${names.get(targetKey(target)) ?? "this donation"}.` });
     },
@@ -330,24 +338,26 @@ function DonateLayer({
     }
     setAllocation(emptyAllocation());
     setCheckout("paid");
-    setLastReceipt(plan.receipt);
-    lastReceiptRef.current = plan.receipt;
-    setOpenReceipt(null);
+    paidRef.current = { receipt: plan.receipt, categories: landingCategories(plan, data) };
+    setShownReceipt(null);
+    setCelebration(null);
     setSelected(null);
     setLanded(false);
     setArrived(false);
     setFlow(plan);
   };
 
-  // Closing the receipt lets the rivers go and the wallet return from its thank-you to the gift; the
-  // Receipts tab brings any receipt back.
-  const onReceiptClose = useCallback(() => {
-    setOpenReceipt(null);
-    setCheckout((step) => (step === "thanks" ? "gift" : step));
+  // Done on a past receipt goes back to the list; on the fresh one it lets the rivers go and returns
+  // to "Your gift" (the Receipts tab keeps it).
+  const onReceiptDone = useCallback(() => {
+    const fromHistory = shownReceipt?.fromHistory ?? false;
+    setShownReceipt(null);
+    if (fromHistory) return;
+    setWalletTab("gift");
     setFlow(null);
     setLanded(false);
     setArrived(false);
-  }, []);
+  }, [shownReceipt]);
 
   // Hidden demo reset: a triple-click on the logo forgets this donor and starts over.
   const onReset = async () => {
@@ -356,9 +366,9 @@ function DonateLayer({
     setAllocation(emptyAllocation());
     setCheckout("gift");
     setPayError(null);
-    setLastReceipt(null);
-    lastReceiptRef.current = null;
-    setOpenReceipt(null);
+    paidRef.current = null;
+    setShownReceipt(null);
+    setCelebration(null);
     setWalletTab("gift");
     setFlow(null);
     setLanded(false);
@@ -421,7 +431,7 @@ function DonateLayer({
       {real && (
         <TopBar
           active={activeView}
-          impactDisabled={flow !== null || (checkout !== "gift" && checkout !== "thanks")}
+          impactDisabled={flow !== null || checkout !== "gift"}
           onViewChange={(view) => {
             setActiveView(view);
             if (view === "impact") {
@@ -505,7 +515,9 @@ function DonateLayer({
             review={review}
             checkout={checkout}
             payError={payError}
-            paidEur={lastReceipt?.total.amountEur ?? 0}
+            receipt={shownReceipt}
+            onReceiptDone={onReceiptDone}
+            receiptGlowKey={receiptGlowKey}
             message={message}
             onDrop={onDrop}
             onRemoveCoin={onRemoveCoin}
@@ -524,15 +536,27 @@ function DonateLayer({
             }}
             data={data}
             onOpenReceipt={(payment) =>
-              setOpenReceipt({ receipt: paymentReceipt(payment, data), date: new Date(payment.paidAt) })
+              setShownReceipt({
+                receipt: paymentReceipt(payment, data),
+                date: new Date(payment.paidAt),
+                subtitle: paidLabel(payment.paidAt, new Date()),
+                fromHistory: true,
+              })
             }
           />
         </MotionConfig>
       )}
       <MotionConfig reducedMotion="user">
         <AnimatePresence>
-          {real && openReceipt && (
-            <FlowReceipt key="receipt" receipt={openReceipt.receipt} date={openReceipt.date} onClose={onReceiptClose} />
+          {real && celebration && (
+            <ThankYouCelebration
+              key="thanks"
+              paidEur={celebration.paidEur}
+              impact={celebration.impact}
+              categories={celebration.categories}
+              archetype={archetype}
+              onClose={onCelebrationClose}
+            />
           )}
         </AnimatePresence>
       </MotionConfig>

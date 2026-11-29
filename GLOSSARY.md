@@ -113,7 +113,7 @@ The wave that spreads from a headquarters across the globe after an organization
 _Avoid_: pulse, ripple, radiance
 
 **Flow receipt**:
-The card shown after a donation that breaks down where each euro went: the admin share, the project share and the impact units. Past ones stay in the wallet's Receipts tab and can be downloaded as a PDF.
+The breakdown shown in the wallet after a donation: where each euro went, with the admin share, the project share and the impact units. Past ones stay in the wallet's Receipts tab; each can be downloaded as a PDF.
 _Avoid_: receipt, confirmation, summary card
 
 ## Globe
