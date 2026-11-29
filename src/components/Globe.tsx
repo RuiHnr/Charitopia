@@ -13,6 +13,7 @@ import { targetKey } from "@/lib/allocation";
 import { ORGANIZATION_DROP_ATTRIBUTE, PIN_ATTRIBUTE, PROJECT_DROP_ATTRIBUTE } from "@/lib/drop-target";
 import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
 import type { FlowPlan, Landing } from "@/lib/flow";
+import { spreadView, type SpreadView } from "@/lib/marker-spread";
 import { MUNICH_ORIGIN, originMarker, overviewFor, type DonorOrigin, type OriginMarker } from "@/lib/origin";
 import type { GlobeLayers, HeadquartersMarker, ProjectPin } from "@/lib/types";
 import { CATEGORY_ICON } from "./category-icons";
@@ -60,9 +61,9 @@ function pinElement(pin: ProjectPin, allocated: boolean, selected: boolean, land
   wrapper.setAttribute("role", "button");
   wrapper.setAttribute("aria-label", `Open ${pin.label}`);
   // Both states are a white disc with a ring and the category icon. Unfunded is all grey (the icon's
-  // shape still names the category); funded has ring and icon in the category colour and grows with
-  // the euros given (pinSizePx): the donor gave here, but one donation doesn't finish the project.
-  // A funded pin is already bigger, so it grows less when selected or hovered by a coin. The
+  // shape still names the category); funded has ring and icon in the category colour and one fixed,
+  // bigger size (pinSizePx), whatever the amount: the donor gave here, but one donation doesn't finish
+  // the project. A funded pin is already bigger, so it grows less when selected or hovered by a coin. The
   // unfunded 28px is mirrored by ProjectDisc's PIN_SCALE.
   const look = pin.funded
     ? { marker: `${border} group-data-active:scale-125`, selected: "scale-125", icon: text }
@@ -107,7 +108,7 @@ function headquartersElement(hq: HeadquartersMarker, allocated: boolean, selecte
   wrapper.setAttribute(ORGANIZATION_DROP_ATTRIBUTE, hq.id);
   wrapper.title = hq.label;
   const square = document.createElement("div");
-  // Grows with everything the donor sent through this organization (headquartersSizePx).
+  // Bigger once the donor sent anything through this organization (headquartersSizePx).
   square.style.width = square.style.height = `${headquartersSizePx(hq.givenEur)}px`;
   square.className = [
     "relative rounded-sm border-2 border-surface bg-fg group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring transition-transform duration-200 ease-out group-data-active:scale-150",
@@ -198,6 +199,8 @@ type GlobeProps = {
   origin?: DonorOrigin;
   /** In the `covered` stage: the real globe is drawn (texture on, or given up on), so the clouds can part. */
   onRealLookReady?: () => void;
+  /** The spread's view (`spreadView`) changed: the camera crossed a zoom step or turned a good way (ADR 0007). */
+  onSpreadViewChange?: (view: SpreadView | null) => void;
 };
 
 /** A camera target on the globe; `selected` marks that pin or headquarters marker in blue. */
@@ -221,6 +224,12 @@ const TEXTURE_TIMEOUT_MS = 4000;
 /** Close enough to see the region around the target, far enough to keep the continent. */
 const FOCUS_ALTITUDE = 1.2;
 const FLY_MS = 1200;
+/** How long the camera must rest before markers re-spread, and how long they take to glide there. */
+const SPREAD_SETTLE_MS = 250;
+const SPREAD_GLIDE_MS = 300;
+/** Camera movement per frame that still counts as resting: about a tenth of a pixel at overview. */
+const REST_DEG_PER_ALTITUDE = 0.005;
+const REST_ZOOM_SHARE = 0.0005;
 
 function isSelected(focus: GlobeFocus | null, kind: GlobeFocus["selected"]["kind"], id: string): boolean {
   return focus?.selected.kind === kind && focus.selected.id === id;
@@ -270,6 +279,7 @@ export const Globe = memo(function Globe({
   landedKeys = NO_KEYS,
   origin = MUNICH_ORIGIN,
   onRealLookReady,
+  onSpreadViewChange,
 }: GlobeProps) {
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const land = useLand();
@@ -469,19 +479,71 @@ export const Globe = memo(function Globe({
     return () => cancelAnimationFrame(frame);
   }, [stage, ready, texture, globeMaterial]);
 
+  // One item object per marker for as long as its look stays the same: globe.gl matches markers by
+  // object identity, so a kept item glides to its new spread spot instead of being rebuilt there.
+  const [markerItems] = useState(() => new Map<string, { look: string; item: HtmlItem }>());
+
   // globe.gl has one HTML layer, so pins and headquarters share it (and the buildings, in the intro).
-  const htmlItems = useMemo<HtmlItem[]>(
-    () =>
-      impactView ? [] : stage === "real"
-        ? [
-            ...layers.pins.map((pin) => ({ kind: "pin" as const, pin })),
-            ...layers.headquarters.map((hq) => ({ kind: "hq" as const, hq })),
-            originItem,
-            ...flowState.overlays,
-          ]
-        : [...buildings], // a new array is fine: globe.gl matches the building objects inside it
-    [layers, stage, buildings, flowState.overlays, originItem, impactView],
-  );
+  const htmlItems = useMemo<HtmlItem[]>(() => {
+    if (impactView) return [];
+    if (stage !== "real") return [...buildings]; // a new array is fine: globe.gl matches the building objects inside it
+    const keep = (key: string, marker: ProjectPin | HeadquartersMarker, fresh: () => HtmlItem): HtmlItem => {
+      const look = JSON.stringify({ ...marker, lat: 0, lng: 0 });
+      const kept = markerItems.get(key);
+      if (kept?.look === look) {
+        if (kept.item.kind === "pin") kept.item.pin = marker as ProjectPin;
+        if (kept.item.kind === "hq") kept.item.hq = marker as HeadquartersMarker;
+        return kept.item;
+      }
+      const item = fresh();
+      markerItems.set(key, { look, item });
+      return item;
+    };
+    return [
+      ...layers.pins.map((pin) => keep(`pin:${pin.id}`, pin, () => ({ kind: "pin", pin }))),
+      ...layers.headquarters.map((hq) => keep(`hq:${hq.id}`, hq, () => ({ kind: "hq", hq }))),
+      originItem,
+      ...flowState.overlays,
+    ];
+  }, [layers, stage, buildings, flowState.overlays, originItem, impactView, markerItems]);
+
+  // The spread follows the camera once it rests (ADR 0007): while the donor turns or zooms, or a flight
+  // moves the camera, no marker moves under the cursor; then they glide to their new spots. Polled each
+  // frame rather than via globe.gl's onZoom, which only fires for the donor's own zooming, not for the
+  // camera flights to a pick or the overview. Only a changed view reaches the screen.
+  const onSpreadViewRef = useRef(onSpreadViewChange);
+  useEffect(() => {
+    onSpreadViewRef.current = onSpreadViewChange;
+  }, [onSpreadViewChange]);
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!globe || !ready || stage !== "real" || impactView) return;
+    let last: string | undefined;
+    let previous: { lat: number; lng: number; altitude: number } | null = null;
+    let stillSince = 0;
+    let frame = requestAnimationFrame(function check(now) {
+      const pov = globe.pointOfView();
+      // Resting means well under a pixel per frame at this zoom: the controls' damping keeps turning
+      // the globe by ever tinier amounts for seconds after the donor lets go.
+      const moved =
+        !previous ||
+        Math.abs(pov.lat - previous.lat) + Math.abs(pov.lng - previous.lng) > REST_DEG_PER_ALTITUDE * pov.altitude ||
+        Math.abs(pov.altitude - previous.altitude) > REST_ZOOM_SHARE * pov.altitude;
+      if (moved) {
+        previous = pov;
+        stillSince = now;
+      } else if (now - stillSince >= SPREAD_SETTLE_MS) {
+        const view = spreadView(pov, height);
+        const key = JSON.stringify(view);
+        if (key !== last) {
+          last = key;
+          onSpreadViewRef.current?.(view);
+        }
+      }
+      frame = requestAnimationFrame(check);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ready, stage, impactView, height]);
 
   // In the twist a building's position becomes its projects' spot; globe.gl tweens the change.
   const position = useCallback(
@@ -636,7 +698,7 @@ export const Globe = memo(function Globe({
           htmlLng={htmlLng}
           htmlAltitude={htmlAltitude}
           htmlElement={htmlElement}
-          htmlTransitionDuration={twisting && !reduceMotion ? GLIDE_MS : 0}
+          htmlTransitionDuration={reduceMotion ? 0 : twisting ? GLIDE_MS : SPREAD_GLIDE_MS}
           htmlElementVisibilityModifier={stage === "intro" ? keepVisible : undefined}
         />
       )}

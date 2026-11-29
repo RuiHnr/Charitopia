@@ -53,7 +53,7 @@ export type ProjectPin = {
   colorToken: `--cat-${Category}`;
   /** The donor has made a project donation to it, so its pin is bigger and in full colour (GLOSSARY: Pin). */
   funded: boolean;
-  /** Euros the donor earmarked for this project; the pin grows with it (logarithmically). */
+  /** Euros the donor earmarked for this project; any amount makes the pin bigger. */
   givenEur: number;
 };
 
@@ -62,7 +62,7 @@ export type HeadquartersMarker = {
   lat: number;
   lng: number;
   label: string;
-  /** Euros the donor sent through this organization; the marker grows with it (logarithmically). */
+  /** Euros the donor sent through this organization; any amount makes the marker bigger. */
   givenEur: number;
 };
 

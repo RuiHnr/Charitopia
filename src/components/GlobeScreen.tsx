@@ -19,9 +19,10 @@ import {
   type DonationTarget,
 } from "@/lib/allocation";
 import { TOP_UP_EUR } from "@/lib/donations";
-import { planFlow, type FlowPlan, type Landing } from "@/lib/flow";
+import { planFlow, type FlowPlan, type LatLng, type Landing } from "@/lib/flow";
 import { givenFromKey, givenKey } from "@/lib/given";
 import { headquartersSizePx, pinSizePx } from "@/lib/pin-size";
+import { layerMarkers, placeData, placeLayers, spreadMarkers, type SpreadView } from "@/lib/marker-spread";
 import { formatEur } from "@/lib/format";
 import { scopeLayers, toGlobeLayers } from "@/lib/globe-layers";
 import { PROJECT_DROP_ATTRIBUTE, ORGANIZATION_DROP_ATTRIBUTE } from "@/lib/drop-target";
@@ -163,6 +164,10 @@ function DonateLayer({
   const [searchOpen, setSearchOpen] = useState(false);
   // The money flow after Send; `landed` once the gold has reached every destination.
   const [flow, setFlow] = useState<FlowPlan | null>(null);
+  // The spread (ADR 0007): the snapped camera it lays markers out for, and the shown positions a flight
+  // was planned on. While that flight is set they hold, so no marker moves under an arc or its ring.
+  const [spreadView, setSpreadView] = useState<SpreadView | null>(null);
+  const [shownAtFlightStart, setShownAtFlightStart] = useState<ReadonlyMap<string, LatLng> | null>(null);
   const [landed, setLanded] = useState(false);
   // The rivers have reached their destinations: pins fill and grow then, before the rings close.
   const [arrived, setArrived] = useState(false);
@@ -254,10 +259,16 @@ function DonateLayer({
         : allocatedKeys,
     [flow, allocatedKeys, auraProjectKeys],
   );
-  const layers = useMemo(
+  const scopedLayers = useMemo(
     () => scopeLayers(allLayers, view, { selected, allocatedKeys: keptKeys }),
     [allLayers, view, selected, keptKeys],
   );
+  // Only what the globe shows is spread (ADR 0007), so a marker the tab hides pushes nothing. While a
+  // flight is set, only the positions it was planned on count: a marker that joins it (a headquarters
+  // on the way) keeps its true spot, where its river runs.
+  const spreadAt = useMemo(() => spreadMarkers(layerMarkers(scopedLayers), spreadView), [scopedLayers, spreadView]);
+  const shownAt = flow && shownAtFlightStart ? shownAtFlightStart : spreadAt;
+  const layers = useMemo(() => placeLayers(scopedLayers, shownAt), [scopedLayers, shownAt]);
   const tiles = useMemo(() => {
     const ordered = focus?.selected.kind === "organization"
       ? [...shown.organizations.filter((o) => o.id === focus.selected.id), ...shown.organizations.filter((o) => o.id !== focus.selected.id)]
@@ -300,7 +311,8 @@ function DonateLayer({
     setSending(true);
     setSendError(null);
     // Planned from the review being sent, before the allocation is cleared.
-    const plan = planFlow(review, data, origin);
+    // On the shown positions, so the rivers end on the markers the donor sees.
+    const plan = planFlow(review, placeData(data, shownAt), origin);
     const result = await donor.send({ items: toDonationItems(review) });
     setSending(false);
     if (!result.ok) return setSendError(result.message);
@@ -310,6 +322,7 @@ function DonateLayer({
     // The wow moment: golden rivers, then the flow receipt replaces a "sent" toast.
     setLanded(false);
     setArrived(false);
+    setShownAtFlightStart(shownAt);
     setFlow(plan);
   };
 
@@ -422,6 +435,7 @@ function DonateLayer({
           landedKeys={landedKeys}
           origin={origin}
           onRealLookReady={onRealLookReady}
+          onSpreadViewChange={setSpreadView}
         />
       </div>
       <motion.div id="globe-panel" role="tabpanel" aria-labelledby="globe-tab" inert={impact} aria-hidden={impact} initial={false} animate={{ x: impact ? "-100%" : "0%", opacity: impact ? 0 : 1 }} transition={{ duration: reduceMotion ? 0 : 0.26, delay: reduceMotion || impact ? 0 : 0.12, ease: [0.4, 0, 0.2, 1] }} className="pointer-events-none absolute inset-0">

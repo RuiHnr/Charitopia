@@ -115,8 +115,12 @@ _Avoid_: receipt, confirmation, summary card
 ## Globe
 
 **Pin**:
-A project's marker on the globe: a white disc with a ring and the category's icon, all grey. Once the donor has made a project donation to it, its ring and icon take the category colour and it grows with the euros given, slower and slower, up to a cap. That marks "I gave here", not "this project is done". An organization donation doesn't change any pin.
+A project's marker on the globe: a white disc with a ring and the category's icon, all grey. Once the donor has made a project donation to it, its ring and icon take the category colour and it becomes somewhat bigger, the same size whatever the amount. That marks "I gave here", not "this project is done". An organization donation doesn't change any pin. A pin shows roughly where its project is: the spread may move it slightly off the true location.
 _Avoid_: marker, dot, point (for projects); landmark, built (a funded project isn't finished)
+
+**Spread**:
+Pushing pins and headquarters that would overlap on screen slightly apart, by an amount that depends on how far the globe is zoomed out. Every marker stays visible and can still take a coin. The donor origin never moves.
+_Avoid_: cluster, jitter, declutter
 
 **Donor origin**:
 Where the donor's money starts: the browser's location if the donor shares it, otherwise Munich. The flight starts here, the real globe opens over it, and it marks the globe with a gold beacon labelled "You" (or "Munich").
