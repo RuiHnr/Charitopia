@@ -1,8 +1,8 @@
 // The Allocation (GLOSSARY): coins dropped but not yet sent. Pure, so the UI keeps it in useState.
 
-/** The standard coins. The donor can also make a custom coin of any whole euro amount (below). */
+/** The standard coins. The donor can also make a custom coin of any whole dollar amount (below). */
 export const COIN_AMOUNTS = [5, 10, 20, 50, 100] as const;
-/** A coin's value in whole euros: a standard coin or a custom one. */
+/** A coin's value in whole dollars: a standard coin or a custom one. */
 export type CoinAmount = number;
 
 /** The coins a coin stack draws, so the wallet stays calm (ADR 0003). */
@@ -11,9 +11,9 @@ export const MAX_STACK_HEIGHT = 3;
 export const MIN_COIN_EUR = 1;
 export const MAX_COIN_EUR = 500;
 
-/** A custom coin from what the donor typed ("25", "€25"): whole euros from €1 to €500, else null. */
+/** A custom coin from what the donor typed ("25", "$25"): whole dollars from $1 to $500, else null. */
 export function parseCoinAmount(text: string): number | null {
-  const digits = text.trim().replace(/^€\s*/, "");
+  const digits = text.trim().replace(/^\$\s*/, "");
   if (!/^\d+$/.test(digits)) return null;
   const amount = Number(digits);
   return amount >= MIN_COIN_EUR && amount <= MAX_COIN_EUR ? amount : null;

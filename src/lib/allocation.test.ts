@@ -68,12 +68,12 @@ test("a coin can go to a whole organization, next to project coins", () => {
   );
 });
 
-test("a custom coin takes whole euros from €1 to €500", () => {
+test("a custom coin takes whole dollars from $1 to $500", () => {
   assert.equal(MIN_COIN_EUR, 1);
   assert.equal(MAX_COIN_EUR, 500);
   assert.equal(parseCoinAmount("25"), 25);
   assert.equal(parseCoinAmount(" 7 "), 7);
-  assert.equal(parseCoinAmount("€12"), 12);
+  assert.equal(parseCoinAmount("$12"), 12);
   assert.equal(parseCoinAmount("1"), 1);
   assert.equal(parseCoinAmount("500"), 500);
 });

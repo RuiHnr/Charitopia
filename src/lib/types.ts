@@ -38,7 +38,7 @@ export type Project = {
   lat: number;
   lng: number;
   category: Category;
-  /** e.g. { amountEur: 25, label: "school desk" } reads "€25 = 1 school desk". */
+  /** e.g. { amountEur: 25, label: "school desk" } reads "$25 = 1 school desk". */
   impactUnit: { amountEur: number; label: string; source: Source };
   source: Source;
 };
@@ -53,7 +53,7 @@ export type ProjectPin = {
   colorToken: `--cat-${Category}`;
   /** The donor has made a project donation to it, so its pin is bigger and in full colour (GLOSSARY: Pin). */
   funded: boolean;
-  /** Euros the donor earmarked for this project; any amount makes the pin bigger. */
+  /** Dollars the donor earmarked for this project; any amount makes the pin bigger. */
   givenEur: number;
 };
 
@@ -62,7 +62,7 @@ export type HeadquartersMarker = {
   lat: number;
   lng: number;
   label: string;
-  /** Euros the donor sent through this organization; any amount makes the marker bigger. */
+  /** Dollars the donor sent through this organization; any amount makes the marker bigger. */
   givenEur: number;
 };
 
@@ -79,11 +79,11 @@ export type GlobeData = {
 
 /** What the donor has given so far (no balance: they pay at send). Payload of GET /api/donor. */
 export type DonorState = {
-  /** All euros the donor has sent, for the wallet's "Given so far". */
+  /** All dollars the donor has sent, for the wallet's "Given so far". */
   givenTotalEur: number;
-  /** Euros the donor earmarked per project id; a project with an entry is funded. */
+  /** Dollars the donor earmarked per project id; a project with an entry is funded. */
   givenByProjectEur: Record<string, number>;
-  /** Euros the donor sent through each organization id: its project donations plus organization donations. */
+  /** Dollars the donor sent through each organization id: its project donations plus organization donations. */
   givenByOrganizationEur: Record<string, number>;
 };
 
@@ -116,7 +116,7 @@ export type DonorProfile = {
 export type ProjectDetails = {
   projectId: string;
   photos: { src: string; credit: string; source: Source }[];
-  /** Null when the organization publishes no progress. Euro amounts are null when only the percentage is known. */
+  /** Null when the organization publishes no progress. Dollar amounts are null when only the percentage is known. */
   funding: { progressPct: number; raisedEur: number | null; goalEur: number | null; source: Source } | null;
 };
 

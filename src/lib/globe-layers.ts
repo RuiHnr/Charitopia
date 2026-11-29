@@ -6,7 +6,7 @@ import { formatPct } from "./format.ts";
 type Given = Pick<DonorState, "givenByProjectEur" | "givenByOrganizationEur">;
 const NOTHING_GIVEN: Given = { givenByProjectEur: {}, givenByOrganizationEur: {} };
 
-/** `given`: the donor's euros per project and per organization; markers grow with them. */
+/** `given`: the donor's dollars per project and per organization; markers grow with them. */
 export function toGlobeLayers(data: GlobeData, given: Given = NOTHING_GIVEN): GlobeLayers {
   const organizationNames = new Map(data.organizations.map((o) => [o.id, o.name]));
 

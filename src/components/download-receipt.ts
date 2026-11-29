@@ -56,7 +56,7 @@ export async function downloadReceiptPdf(receipt: FlowPlan["receipt"], date = ne
   text("Charitopia", MARGIN, 20, NAVY, "bold");
   text(content.dateLabel, MARGIN + WIDTH, 11, MUTED, "normal", "right");
   y += 8;
-  text("Donation receipt: where every euro went", MARGIN, 12, MUTED);
+  text("Donation receipt: where every dollar went", MARGIN, 12, MUTED);
   y += 12;
 
   for (const entry of content.entries) {

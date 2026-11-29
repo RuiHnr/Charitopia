@@ -40,7 +40,7 @@ type FlowReceiptProps = {
   receipt: FlowPlan["receipt"];
   /** When it was paid: the PDF's date and file name. */
   date: Date;
-  /** Under the title: "Every euro, traced." for a fresh one, the payment date for a past one. */
+  /** Under the title: "Every dollar, traced." for a fresh one, the payment date for a past one. */
   subtitle: string;
   /** A past receipt opened from the history gets a way back to the list. */
   onBack?: () => void;
@@ -50,7 +50,7 @@ type FlowReceiptProps = {
 };
 
 /**
- * Exactly where every euro went (GLOSSARY: Flow receipt). It takes the wallet's middle after a
+ * Exactly where every dollar went (GLOSSARY: Flow receipt). It takes the wallet's middle after a
  * payment, or when a past one is opened from the Receipts tab, with "Download PDF" beside Done.
  */
 export function FlowReceipt({ receipt, date, subtitle, onBack, onDone, glowKey }: FlowReceiptProps) {
